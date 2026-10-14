@@ -648,7 +648,7 @@ AI-integration question are the same question.
 |---|---|
 | Spark Lab DPM registration | **not yet requested** — awaiting the new portal |
 | Spark Lab TCC classification | **not classified** — so no export activity, including beta testing |
-| Deployment reachability | currently a **public address outside the SLB estate**; reachability is a network fact, not a compliance clearance |
+| Target hosting | an **SLB-managed server (Beijing)**. The current public address is a **test deployment only** and is not the production target. Reachability from a given network is a network fact, not a compliance clearance. |
 | AI provider (ACE) | endpoint request outstanding with IT; classification path depends on the answer |
 
 **Open actions:** register in DPM and request classification once the replacement portal is live;
