@@ -1,0 +1,463 @@
+/* ============================================================================
+   Spark Lab — shared shell behaviour (used by the approved homepage and by
+   every other surface in the platform: Catalog, product detail, …)
+
+   Progressive enhancement rule: every page must render its approved design
+   with this file absent. Rendering that depends on data lives in page modules
+   (catalog.js, product.js) which call SPARKLAB.ui for chrome behaviour.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var DATA = window.SPARKLAB_DATA || {};
+  var $  = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------------ utils */
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function icon(id, size, stroke) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="' + (stroke || 1.7) + '" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  }
+  function money(n) {
+    if (n >= 1e6) return '$' + (n / 1e6).toFixed(n >= 1e7 ? 1 : 1) + 'M';
+    if (n >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
+    return '$' + n;
+  }
+  function hours(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(n); }
+  function num(n) { return Number(n).toLocaleString('en-US'); }
+  function dateLong(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function relative(iso) {
+    var d = new Date(iso + 'T00:00:00');
+    if (isNaN(d)) return '';
+    var days = Math.round((Date.now() - d.getTime()) / 86400000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    if (days < 30) return days + ' days ago';
+    var months = Math.round(days / 30);
+    return months + (months === 1 ? ' month ago' : ' months ago');
+  }
+
+  /* ------------------------------------------------------------- icon sprite */
+  /* Every page fetches the one canonical icon set so the platform has exactly
+     one icon definition file. The promise never rejects: page modules wait on it
+     only to guarantee icons are available, never to gate their own rendering. */
+  var spriteStatus = 'pending';
+  function ensureIcons() {
+    if (document.getElementById('sl-icon-sprite')) { spriteStatus = 'present'; return Promise.resolve(); }
+    if (!window.fetch || !window.DOMParser) { spriteStatus = 'unsupported'; return Promise.resolve(); }
+    return fetch('./assets/icons.svg', { cache: 'force-cache' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (markup) {
+        if (!markup || !/^\s*<svg/.test(markup)) { spriteStatus = 'empty-response'; return; }
+        if (!document.body) { spriteStatus = 'no-body'; return; }
+        /* HTML parsing of an inline SVG sprite is the portable path: <defs> and
+           <g id> survive in the HTML parser's SVG foreign-content mode. */
+        var holder = document.createElement('div');
+        holder.id = 'sl-icon-sprite';
+        holder.setAttribute('aria-hidden', 'true');
+        holder.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        holder.innerHTML = markup;
+        if (!holder.querySelector('svg')) { spriteStatus = 'html-parse-failed'; return; }
+        document.body.insertBefore(holder, document.body.firstChild);
+        if (!window.SPARKLAB) window.SPARKLAB = {};
+        window.SPARKLAB.sprite = holder;
+        spriteStatus = 'injected(html,' + holder.querySelectorAll('g[id]').length + ' icons)';
+      })
+      .catch(function (err) { spriteStatus = 'error:' + (err && err.message); });
+  }
+  var iconsReady = ensureIcons().then(function () {
+    if (!window.SPARKLAB) window.SPARKLAB = {};
+    window.SPARKLAB.spriteStatus = spriteStatus;
+    return spriteStatus;
+  });
+
+  /* ---------------------------------------------------------------- toasts */
+  var toastWrap = null;
+  function toast(title, body) {
+    if (!toastWrap) toastWrap = $('#toast-wrap');
+    if (!toastWrap) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = '<span class="toast-dot"></span><span><b>' + esc(title) + '</b>' + esc(body || '') + '</span>';
+    toastWrap.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('is-in'); });
+    setTimeout(function () {
+      el.classList.remove('is-in');
+      setTimeout(function () { el.remove(); }, 320);
+    }, 4200);
+  }
+
+  /* ------------------------------------------------------ reveal on scroll */
+  var revealObserver = null;
+  function observeReveal(root) {
+    var scope = root || document;
+    var nodes = $$('.reveal', scope).filter(function (n) { return !n.classList.contains('is-visible'); });
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      nodes.forEach(function (n) { n.classList.add('is-visible'); });
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add('is-visible');
+          revealObserver.unobserve(en.target);
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+    }
+    nodes.forEach(function (n) { revealObserver.observe(n); });
+  }
+
+  /* ---------------------------------------------------- count-up for metrics */
+  function countUp(nodes) {
+    nodes = nodes || $$('[data-metric]');
+    if (!nodes.length || reducedMotion) return;
+    function format(n, m) {
+      var key = m.getAttribute('data-metric');
+      if (key === 'hours_saved')     return Math.round(n / 1000) + 'K';
+      if (key === 'cost_reduction')  return '$' + (n / 1e6).toFixed(1) + 'M';
+      if (key === 'revenue_enabled') return '$' + (n / 1e6).toFixed(1) + 'M';
+      return Math.round(n).toLocaleString('en-US');
+    }
+    function run(m) {
+      var target = parseFloat(m.getAttribute('data-target'));
+      if (!isFinite(target)) return;
+      var t0 = null, dur = 1100;
+      function step(ts) {
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur);
+        m.textContent = format(target * (1 - Math.pow(1 - p, 3)), m);
+        if (p < 1) requestAnimationFrame(step);
+        else m.textContent = m.getAttribute('data-display');
+      }
+      requestAnimationFrame(step);
+    }
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { run(en.target); io.unobserve(en.target); } });
+    }, { threshold: 0.4 });
+    nodes.forEach(function (n) {
+      if (reducedMotion) return;
+      io.observe(n);
+    });
+  }
+
+  /* -------------------------------------------------------- chrome handlers */
+  function initChrome() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      var action = btn.getAttribute('data-action');
+
+      if (action === 'help') {
+        toast('Guided tour', 'Foundry captures → Sandbox proves → Cognitive Studio builds → Deployment scales. ' +
+          'The Solution Catalog is where proven solutions get reused.');
+        return;
+      }
+      if (action === 'submit-idea') { openModal(); return; }
+      if (action === 'close-modal') { closeModal(); return; }
+      if (action === 'request-access') {
+        var slug = btn.getAttribute('data-listing') || btn.getAttribute('data-slug');
+        var listing = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.get(slug)) || null;
+        toast('Reuse request created', (listing ? listing.name || listing.title : 'Solution') +
+          ' · routed to the Catalog Curator for entitlement approval.');
+        return;
+      }
+      if (action === 'account') {
+        toast('Workspace access', 'Sign in with your SLB account to open Foundry, Sandbox, Cognitive Studio, ' +
+          'Deployment and Catalog operations (SSO + MFA).');
+        return;
+      }
+      if (action === 'menu') {
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        var target = document.getElementById('engines') || document.getElementById('featured');
+        if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        toast('Navigation', 'Overview · Engines · Catalog · Priorities · Pipeline · Impact');
+        return;
+      }
+      if (action === 'copy-link') {
+        var url = btn.getAttribute('data-url') || window.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            toast('Link copied', 'Share this solution with your team.');
+          }).catch(function () { toast('Link', url); });
+        } else {
+          toast('Link', url);
+        }
+        return;
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------- modal */
+  var modal = null, lastFocused = null;
+  function initModal() {
+    modal = $('#idea-modal');
+    if (!modal) return;
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  }
+  function openModal() {
+    if (!modal) return;
+    lastFocused = document.activeElement;
+    modal.hidden = false;
+    requestAnimationFrame(function () { modal.classList.add('is-open'); });
+    var first = $('#idea-text', modal);
+    if (first) setTimeout(function () { first.focus(); }, 90);
+  }
+  function closeModal() {
+    if (!modal || modal.hidden) return;
+    modal.classList.remove('is-open');
+    setTimeout(function () { modal.hidden = true; }, 240);
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  /* ------------------------------------------------------ homepage binding */
+  /* Only runs on the homepage: these elements do not exist elsewhere and the
+     other surfaces must not be touched by page-specific wiring. */
+  function initHome() {
+    var stageFlow = $('#stage-flow');
+    var stageDetail = $('#stage-detail');
+
+    if (stageFlow && stageDetail && Array.isArray(DATA.stages)) {
+      var stages = DATA.stages;
+
+      function renderStages() {
+        stageFlow.innerHTML = stages.map(function (s, i) {
+          var link = i < stages.length - 1 ? '<span class="stage-link" aria-hidden="true"></span>' : '';
+          return '<button class="stage' + (i === 0 ? ' is-active' : '') + '" type="button" role="tab" ' +
+            'aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? '0' : '-1') + '" data-stage="' + esc(s.key) + '">' +
+            '<span class="stage-icon">' + icon(s.icon, 20, 1.6) + '</span>' +
+            '<span class="stage-body"><span class="stage-name">' + esc(s.name) + '</span>' +
+            '<span class="stage-desc">' + esc(s.desc) + '</span></span></button>' + link;
+        }).join('');
+      }
+
+      function renderDetail(stage) {
+        if (!stage) return;
+        stageDetail.innerHTML = '<span class="sd-tag">' + esc(stage.engine) + '</span>' +
+          '<span><b>' + esc(stage.name) + ' gate</b> — ' + esc(stage.detail) + '<br />' +
+          '<span style="color:var(--ink-500);font-size:11.5px;">Evidence required: ' +
+          esc(stage.evidence.join(' · ')) + '</span></span>';
+      }
+
+      function select(index, focus) {
+        var tabs = $$('.stage', stageFlow);
+        tabs.forEach(function (t, i) {
+          var on = i === index;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          if (on && focus) t.focus();
+        });
+        renderDetail(stages[index]);
+      }
+
+      renderStages();
+      renderDetail(stages[0]);
+
+      stageFlow.addEventListener('click', function (e) {
+        var tab = e.target.closest('.stage');
+        if (tab) select($$('.stage', stageFlow).indexOf(tab), false);
+      });
+      stageFlow.addEventListener('keydown', function (e) {
+        var tabs = $$('.stage', stageFlow);
+        var current = tabs.indexOf(document.activeElement.closest ? document.activeElement.closest('.stage') : null);
+        if (current < 0) return;
+        var next = null;
+        if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
+        if (e.key === 'ArrowLeft')  next = (current - 1 + tabs.length) % tabs.length;
+        if (e.key === 'Home')       next = 0;
+        if (e.key === 'End')        next = tabs.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        select(next, true);
+      });
+    }
+
+    var lane = $('#lane');
+    if (lane && Array.isArray(DATA.lanes) && Array.isArray(DATA.stages)) {
+      var byStage = {};
+      DATA.lanes.forEach(function (l) { byStage[l.stage] = l.projects || []; });
+      lane.innerHTML = DATA.stages.map(function (s) {
+        var chips = (byStage[s.key] || []).map(function (p) {
+          return '<span class="project-chip" title="' + esc(p.code + ' · ' + s.name) + '">' +
+            '<i>' + icon(s.icon, 11, 2) + '</i>' + esc(p.code) + '</span>';
+        }).join('');
+        return '<div class="lane-cell" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' + chips + '</div>';
+      }).join('');
+    }
+
+    var row = $('#lane-row');
+    if (row) {
+      row.innerHTML =
+        '<span class="project-chip project-chip--dim" title="Recently admitted"><i>' + icon('i-check-sm', 11, 2.4) + '</i>Project 05 · deployment</span>' +
+        '<span class="project-chip project-chip--dim" title="Awaiting Gate 1 scoring"><i>' + icon('i-bulb', 11, 2) + '</i>Project 18 · intake</span>' +
+        '<span class="project-chip project-chip--dim" title="Parked with reason recorded"><i>' + icon('i-clock', 11, 2) + '</i>Project 11 · parked for FY27</span>';
+    }
+
+    /* Homepage catalog preview.
+       The four approved cards are resolved against the catalog, so
+       stage / maturity / strategic alignment / sponsors always match the
+       deployment layer instead of being a second, drifting copy. */
+    var grid = $('#market-grid');
+    var MP = window.SPARKLAB_CATALOG;
+    if (grid && !grid.children.length && MP && Array.isArray(DATA.catalogPreview)) {
+      grid.innerHTML = DATA.catalogPreview.map(function (ref, index) {
+        var p = MP.get(ref.slug);
+        if (!p) return '';
+        var title = ref.title || p.name;
+        var tagline = ref.tagline || p.tagline;
+        var href = './product.html?p=' + encodeURIComponent(p.slug);
+        return '<article class="glass solution-card reveal" data-delay="' + (index % 4) + '" data-listing="' + esc(p.slug) + '"' +
+            ' data-stage="' + esc(p.stage) + '" data-maturity="' + esc(p.maturity) + '"' +
+            ' data-alignment="' + esc(p.alignment) + '" data-lines="' + esc(p.businessLines.join(' ')) + '">' +
+          '<a class="solution-media" href="' + href + '" aria-label="Open ' + esc(title) + '">' +
+            '<img src="' + window.SPARKLAB_ART.dataUri(p, 720, 320) + '" alt="' + esc(title + ' — ' + tagline) + '" decoding="async" />' +
+            '<span class="product-cat">' + esc(title === p.cardTitle ? 'Product' : p.businessLines[0]) + '</span>' +
+          '</a>' +
+          '<div class="solution-body">' +
+            '<div>' +
+              '<h3 class="solution-title"><a href="' + href + '">' + esc(title) + '</a></h3>' +
+              '<p class="solution-tagline">' + esc(tagline) + '</p>' +
+            '</div>' +
+            '<div class="identity-grid identity-grid--2">' +
+              identityCell('Business Line', p.businessLines.join(' · '), 'i-building') +
+              identityCell('Stage', MP.stageLabel(p.stage), MP.stage(p.stage).icon, true) +
+              identityCell('Alignment', MP.alignmentLabel(p.alignment), 'i-target') +
+              '<div class="identity identity--stats">' +
+                '<span class="identity-key">' + icon('i-users', 11, 2) + 'Adoption</span>' +
+                '<span class="identity-val">' + p.reuse.users.toLocaleString('en-US') + ' users · ' + p.reuse.locations + ' locations</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="solution-foot">' +
+              '<span class="updated">Updated ' + relative(p.lastUpdated) + '</span>' +
+              '<a class="solution-cta" href="' + href + '">Open Product ' + icon('i-arrow-r', 12, 2) + '</a>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+      observeReveal(grid);
+    }
+
+    /* Shared identity cell — also used by the catalog cards. */
+    function identityCell(key, value, iconId, primary) {
+      return '<div class="identity' + (primary ? ' identity--primary' : '') + '">' +
+        '<span class="identity-key">' + icon(iconId, 11, 2) + esc(key) + '</span>' +
+        '<span class="identity-val">' + esc(value) + '</span>' +
+      '</div>';
+    }
+
+    var impact = $('#impact-grid');
+    if (impact && !impact.children.length && Array.isArray(DATA.impact)) {
+      impact.innerHTML = DATA.impact.map(function (m, index) {
+        return '<article class="glass metric-tile reveal" data-delay="' + (index % 3) + '">' +
+          '<span class="metric-icon">' + icon(m.icon, 18, 1.6) + '</span>' +
+          '<span class="metric-value" data-metric="' + esc(m.key) + '" data-target="' + esc(m.value) + '" ' +
+            'data-display="' + esc(m.display) + '">' + esc(m.display) + '</span>' +
+          '<span class="metric-label">' + esc(m.label) + '</span>' +
+          '<span class="metric-delta">' + esc(m.delta || '') + '</span></article>';
+      }).join('');
+      observeReveal(impact);
+    }
+
+    var byKey = {};
+    (DATA.impact || []).forEach(function (m) { byKey[m.key] = m.display; });
+    $$('[data-live]').forEach(function (el) {
+      var v = byKey[el.getAttribute('data-live')];
+      if (v) el.textContent = v;
+    });
+
+    /* In production the API is authoritative for the keys it returns; anything
+       it omits keeps the embedded contract values, so a partial projection can
+       never blank out an approved section. */
+    if (window.fetch) {
+      fetch('/api/v1/projections/homepage', { headers: { accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (model) {
+          if (!model || !Array.isArray(model.impact) || !model.impact.length) return;
+          if (impact) {
+            impact.innerHTML = model.impact.map(function (m, index) {
+              return '<article class="glass metric-tile reveal" data-delay="' + (index % 3) + '">' +
+                '<span class="metric-icon">' + icon(m.icon, 18, 1.6) + '</span>' +
+                '<span class="metric-value" data-metric="' + esc(m.key) + '" data-target="' + esc(m.value) + '" ' +
+                  'data-display="' + esc(m.display) + '">' + esc(m.display) + '</span>' +
+                '<span class="metric-label">' + esc(m.label) + '</span>' +
+                '<span class="metric-delta">' + esc(m.delta || '') + '</span></article>';
+            }).join('');
+            observeReveal(impact);
+            countUp($$('[data-metric]', impact));
+          }
+          var live = {};
+          model.impact.forEach(function (m) { live[m.key] = m.display; });
+          $$('[data-live]').forEach(function (el) {
+            var v = live[el.getAttribute('data-live')];
+            if (v) el.textContent = v;
+          });
+        })
+        .catch(function () { return undefined; });
+    }
+  }
+
+  /* ------------------------------------------------------------ scroll spy */
+  function initSpy() {
+    var links = $$('.nav a[data-spy]');
+    if (!links.length) return;
+    var map = {};
+    links.forEach(function (a) {
+      var el = document.getElementById(a.getAttribute('data-spy'));
+      if (el) map[a.getAttribute('data-spy')] = el;
+    });
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var y = window.scrollY + 120;
+      var activeKey = 'top';
+      Object.keys(map).forEach(function (key) { if (map[key].offsetTop <= y) activeKey = key; });
+      links.forEach(function (a) {
+        if (a.getAttribute('data-spy') === activeKey) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
+  }
+
+  /* ------------------------------------------------------------------ boot */
+  function boot() {
+    initModal();
+    initChrome();
+    initHome();
+    initSpy();
+    observeReveal(document);
+    countUp();
+  }
+
+  /* Public surface for page modules (catalog.js, product.js, …) */
+  window.SPARKLAB = window.SPARKLAB || {};
+  window.SPARKLAB.ui = {
+    esc: esc, icon: icon, toast: toast, money: money, hours: hours, num: num,
+    dateLong: dateLong, relative: relative, observeReveal: observeReveal, countUp: countUp,
+    iconsReady: iconsReady
+  };
+  window.SPARKLAB.data = DATA;
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

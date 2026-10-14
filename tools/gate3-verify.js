@@ -1,0 +1,196 @@
+/**
+ * tools/gate3-verify.js — Gate 3 (Validation) suite.
+ * The binding invariant is I3: a result cannot reach `validated` without a
+ * reproducibility artefact. That is the thing most worth testing.
+ */
+const { spawn } = require('child_process');
+const fs = require('fs'), path = require('path');
+
+const BASE = process.argv[2] || 'http://127.0.0.1:3002';
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const port = 9700 + Math.floor(Math.random() * 250);
+const profile = path.join(__dirname, '.browser', 'g3-' + port);
+fs.mkdirSync(profile, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const chrome = spawn(CHROME, ['--headless=new','--no-sandbox','--disable-gpu','--disable-crash-reporter',
+  '--disable-breakpad','--no-first-run','--no-proxy-server','--proxy-bypass-list=*',
+  '--user-data-dir=' + profile,'--remote-debugging-port=' + port,'--window-size=1440,1500','about:blank'],
+  { stdio: ['ignore','ignore','pipe'] });
+chrome.stderr.on('data', () => {});
+
+const results = [];
+const check = (n, p, d) => results.push({ n, p, d });
+
+(async () => {
+  let ws;
+  for (let i = 0; i < 80; i++) {
+    try {
+      const l = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+      const pg = l.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+      if (pg) { ws = pg.webSocketDebuggerUrl; break; }
+    } catch (_) {}
+    await sleep(300);
+  }
+  const s = new WebSocket(ws);
+  await new Promise((r) => s.addEventListener('open', r));
+  let id = 0; const pend = new Map(); const errs = [];
+  s.addEventListener('message', (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+    else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errs.push(m.params.entry.text);
+  });
+  const send = (m, p = {}) => Promise.race([
+    new Promise((r) => { const i = ++id; pend.set(i, r); s.send(JSON.stringify({ id: i, method: m, params: p })); }),
+    new Promise((r) => setTimeout(() => r({ T: 'timeout' }), 9000))
+  ]);
+  const val = async (e) => {
+    const r = await send('Runtime.evaluate', { expression: `(function(){try{return ${e}}catch(err){return 'ERR:'+err.message}})()`, returnByValue: true });
+    return (r && r.result && r.result.result) ? r.result.result.value : null;
+  };
+
+  await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1500, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: BASE + '/gate3' }); await sleep(3200);
+
+  // ---------------- engine: I3 and the evidence gates ----------------
+  const eng = JSON.parse(await val(`(function(){
+    var G = window.SPARKLAB_GATE3;
+    var exp = { business_scope_label:'Single Team', smallest_experiment:'One rig, one week' };
+    var full = {
+      test_runs:[{params_hash:'a1',outcome:'passed'},{params_hash:'a1',outcome:'passed'}],
+      metrics_before:{'A':'4','B':'9'}, metrics_after:{'A':'1','B':'3'},
+      reproducibility:{notebook_url:'nb://x', commit_sha:'abc123'},
+      peer_review_state:'reviewed',
+      /* the fixture is ops-facing ("One rig"), so HSE clearance is part of a
+         complete evidence set — omitting it is itself a case under test below */
+      hse_review_state:'cleared'
+    };
+    var mk = function(o){ return Object.assign({}, full, o); };
+    return JSON.stringify({
+      completeOk:      G.assess(exp, full).can_validate,
+      noArtefactOk:    G.assess(exp, mk({reproducibility:{}})).can_validate,
+      onlyNotebookOk:  G.assess(exp, mk({reproducibility:{notebook_url:'nb'}})).can_validate,
+      noReviewOk:      G.assess(exp, mk({peer_review_state:'not_reviewed'})).can_validate,
+      challengedOk:    G.assess(exp, mk({peer_review_state:'challenged'})).can_validate,
+      noRunsOk:        G.assess(exp, mk({test_runs:[]})).can_validate,
+      singleRunOk:     G.assess(exp, mk({test_runs:[{params_hash:'a',outcome:'passed'}]})).can_validate,
+      mixedRunsOk:     G.assess(exp, mk({test_runs:[{params_hash:'a',outcome:'passed'},{params_hash:'b',outcome:'failed'}]})).can_validate,
+      mixedOutcome:    G.assess(exp, mk({test_runs:[{params_hash:'a',outcome:'passed'},{params_hash:'b',outcome:'failed'}]})).outcome.key,
+      failedOutcome:   G.assess(exp, mk({test_runs:[{params_hash:'a',outcome:'failed'}]})).recommendation.key,
+      noBeforeAfterOk: G.assess(exp, mk({metrics_before:{},metrics_after:{}})).can_validate,
+      i3Complete:      G.assess(exp, full).i3_satisfied,
+      i3Missing:       G.assess(exp, mk({reproducibility:{}})).i3_satisfied,
+      evidenceCount:   G.EVIDENCE.length,
+      evidenceKeys:    G.EVIDENCE.map(function(e){return e.key;}),
+      opsSingleTeam:   G.isOpsFacing({business_scope_label:'Single Team'}),
+      opsBay:          G.isOpsFacing({business_scope_label:'Single calibration bay'}),
+      hseRequired:     G.assess({business_scope_label:'One calibration bay', smallest_experiment:'x'},
+                        Object.assign({}, full, {hse_review_state:'pending'})).can_validate,
+      hseCleared:      G.assess({business_scope_label:'One calibration bay', smallest_experiment:'x'},
+                        Object.assign({}, full, {hse_review_state:'cleared'})).can_validate,
+      hseBlocked:      G.assess(exp, Object.assign({}, full, {hse_review_state:'blocked'})).can_validate,
+      nonOpsNoHse:     G.assess({business_scope_label:'Single User', smallest_experiment:'one engineer, one morning'},
+                        Object.assign({}, full, {hse_review_state:undefined})).can_validate
+    });
+  })()`));
+
+
+  check('a complete, reproducible, reviewed result can be validated', eng.completeOk === true);
+  check('I3: a result with no reproducibility artefact cannot be validated', eng.noArtefactOk === false);
+  check('I3: a notebook alone is not enough — the code must be pinned too', eng.onlyNotebookOk === false);
+  check('an unreviewed result cannot be validated', eng.noReviewOk === false);
+  check('a challenged result cannot be validated', eng.challengedOk === false);
+  check('a result with no test runs cannot be validated', eng.noRunsOk === false);
+  check('a single passing run is not yet reproducible', eng.singleRunOk === false);
+  check('disagreeing runs cannot be validated', eng.mixedRunsOk === false);
+  check('disagreeing runs are graded inconclusive, not passed', eng.mixedOutcome === 'inconclusive', eng.mixedOutcome);
+  check('a failed hypothesis is returned to Sandbox rather than validated', eng.failedOutcome === 'reopen', eng.failedOutcome);
+  check('missing before/after measurements block validation', eng.noBeforeAfterOk === false);
+  check('I3 status is reported explicitly for the UI', eng.i3Complete === true && eng.i3Missing === false);
+  check('Gate 3 requires exactly the four architecture evidence items',
+    eng.evidenceCount === 4 && eng.evidenceKeys.join(',') === 'test_runs,before_after,reproducibility,peer_review',
+    eng.evidenceKeys.join(','));
+  check('an ops-facing experiment is recognised from its scope OR its experiment description',
+    eng.opsSingleTeam === false && eng.opsBay === true, eng.opsSingleTeam + '/' + eng.opsBay);
+  check('HSE clearance is not required for a non-ops-facing experiment',
+    eng.nonOpsNoHse === true);
+  check('an HSE block prevents validation', eng.hseBlocked === false);
+  check('HSE blocks an ops-facing validation while pending, and clears it when cleared',
+    eng.hseRequired === false && eng.hseCleared === true, eng.hseRequired + '/' + eng.hseCleared);
+
+  // ---------------- decision rules ----------------
+  const dec = JSON.parse(await val(`(function(){
+    var G = window.SPARKLAB_GATE3;
+    var exp = { business_scope_label:'Single Team', smallest_experiment:'One rig' };
+    G.save('T-1', { test_runs:[{params_hash:'a',outcome:'passed'},{params_hash:'a',outcome:'passed'}],
+      metrics_before:{'A':'1','B':'2'}, metrics_after:{'A':'2','B':'3'},
+      reproducibility:{notebook_url:'nb', commit_sha:'c'}, peer_review_state:'reviewed', hse_review_state:'cleared' });
+    G.save('T-2', { test_runs:[] });
+    return JSON.stringify({
+      noOwner:    G.decide('T-1', exp, { key:'validate', reviewed_by:'R. Viewer', reason:'ok' }),
+      noReviewer: G.decide('T-1', exp, { key:'validate', decided_by:'D. Owner', reason:'ok' }),
+      noReason:   G.decide('T-1', exp, { key:'validate', decided_by:'D. Owner', reviewed_by:'R. Viewer' }),
+      samePerson: G.decide('T-1', exp, { key:'validate', decided_by:'Same Person', reviewed_by:'same person', reason:'ok' }),
+      blocked:    G.decide('T-2', exp, { key:'validate', decided_by:'D. Owner', reviewed_by:'R. Viewer', reason:'ok' }),
+      good:       G.decide('T-1', exp, { key:'validate', decided_by:'D. Owner', reviewed_by:'R. Viewer', reason:'Reproducible and reviewed' })
+    });
+  })()`));
+  check('a validation without a named Domain Owner is refused', !!(dec.noOwner && dec.noOwner.error), JSON.stringify(dec.noOwner));
+  check('a validation without an independent reviewer is refused', !!(dec.noReviewer && dec.noReviewer.error));
+  check('a validation without a reason is refused', !!(dec.noReason && dec.noReason.error));
+  check('the reviewer may not be the Domain Owner — otherwise it is not independent',
+    !!(dec.samePerson && dec.samePerson.error) && /independent/i.test(dec.samePerson.error), JSON.stringify(dec.samePerson));
+  check('validation is refused while the evidence gate is closed', !!(dec.blocked && dec.blocked.error), JSON.stringify(dec.blocked));
+  check('a valid validation writes the §7.4 transition sandbox -> validated',
+    dec.good.transition.from === 'sandbox' && dec.good.transition.to === 'validated' && dec.good.transition.gate === 'G3',
+    JSON.stringify(dec.good && dec.good.transition));
+  check('the transition names both the owner and the reviewer',
+    /D\. Owner/.test(dec.good.transition.decided_by) && /R\. Viewer/.test(dec.good.transition.decided_by),
+    dec.good.transition.decided_by);
+  check('the transition records the reproducibility artefact as evidence',
+    (dec.good.transition.evidence_refs || []).indexOf('notebook') >= 0 &&
+    (dec.good.transition.evidence_refs || []).indexOf('commit') >= 0,
+    JSON.stringify(dec.good.transition.evidence_refs));
+
+  // ---------------- page ----------------
+  await send('Page.navigate', { url: BASE + '/gate3' }); await sleep(3000);
+  check('route /gate3 serves the validation queue', /Validation review/.test(await val(`document.body.textContent`)));
+  check('the queue renders one card per experiment',
+    await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`) >= 4,
+    await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`));
+  check('each card shows all four evidence items',
+    await val(`document.querySelectorAll('.gate3-card .gate2-evidence .gate2-ev').length`) ===
+    (await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`)) * 4);
+  check('the I3 rule is stated on the page, not only in code',
+    /cannot reach .*validated.* without a reproducibility artefact/i.test(await val(`document.getElementById('g3-note').textContent`)),
+    (await val(`document.getElementById('g3-note').textContent`) || '').slice(0, 100));
+  check('example experiments are flagged', /Example experiments/.test(await val(`document.getElementById('g3-note').textContent`)));
+  check('KPIs render four cards', await val(`document.querySelectorAll('#gate3-kpis .kpi-card').length`) === 4);
+
+  const first = await val(`(document.querySelector('.gate3-card .exp-code')||{}).textContent`);
+  await send('Page.navigate', { url: BASE + '/gate3?e=' + encodeURIComponent(first) }); await sleep(2600);
+  check('the workbench opens for an experiment',
+    (await val(`document.getElementById('g3-name').textContent`)).length > 2, first);
+  check('the workbench offers a test-run log',
+    await val(`!!document.getElementById('g3-runs') && !!document.querySelector('[data-action="g3-add-run"]')`) === true);
+  check('the workbench asks for the reproducibility artefact',
+    await val(`!!document.getElementById('g3-notebook') && !!document.getElementById('g3-commit')`) === true);
+  check('the workbench requires two distinct signatures',
+    await val(`!!document.getElementById('g3-owner') && !!document.getElementById('g3-reviewer')`) === true);
+  check('the workbench explains why the reviewer must differ from the owner',
+    /not a review/.test(await val(`document.getElementById('g3-body').textContent`)));
+  check('a blocked validation states that I3 is the cause',
+    /Invariant I3 is not satisfied/.test(await val(`document.getElementById('g3-body').textContent`)));
+
+  check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
+
+  const failed = results.filter((r) => !r.p);
+  console.log('\nSpark Lab — Gate 3 verification\n' + '─'.repeat(64));
+  results.forEach((r) => console.log(`${r.p ? ' P' : ' F'}  ${r.n}${r.p || !r.d ? '' : '  → ' + String(r.d).slice(0, 175)}`));
+  console.log('─'.repeat(64));
+  console.log(`${results.length - failed.length}/${results.length} checks passed\n`);
+  chrome.kill('SIGKILL');
+  try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 }); } catch (_) {}
+  process.exit(failed.length ? 1 : 0);
+})().catch((e) => { console.error('FAIL', e.message); process.exit(2); });

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sandbox · Spark Lab — Experiment Workbench</title>
+<meta name="description" content="The Spark Lab Sandbox is the controlled experimentation environment where an admitted pilot is run, its metrics are read against baseline and target, and the result is recorded. Sandbox validates; it does not deploy, fund or approve." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/style.css" />
+<link rel="stylesheet" href="./assets/product-components.css" />
+<link rel="stylesheet" href="./assets/catalog.css" />
+<link rel="stylesheet" href="./assets/sandbox.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="./index.html" aria-label="SLB Spark Lab home">
+      <span class="brand-mark"><span class="logo-text">SLB</span></span>
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./index.html">Overview</a>
+      <a href="./index.html#engines">Engines</a>
+      <a href="./catalog.html">Catalog</a>
+      <a href="./index.html#priorities">Priorities</a>
+      <a href="./pipeline.html">Pipeline</a>
+      <a href="./sandbox.html" aria-current="page">Sandbox</a>
+      <a href="./gate2.html">Gate 2</a>
+      <a href="./gate3.html">Gate 3</a>
+      <a href="./impact.html">Impact</a>
+      <a href="./admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap mp-hero" aria-labelledby="sbx-title">
+    <div class="mp-hero-grid">
+      <div class="reveal">
+        <p class="eyebrow">Stage: Sandbox · Experiment Workbench</p>
+        <h1 class="mp-title" id="sbx-title">
+          <span class="grad">Prove it, or fail fast.</span>
+        </h1>
+        <p class="mp-lead">
+          Admission defines what we will try to prove. This is where the experiment runs, the metrics
+          are read against baseline and target, and the result is recorded. Sandbox validates — it does
+          not deploy, fund or approve anything.
+        </p>
+      </div>
+      <aside class="glass sbx-loop reveal" data-delay="1" aria-label="How validation works">
+        <p class="reuse-loop-title">Validation, not governance</p>
+        <div class="reuse-steps">
+          <div class="reuse-step">
+            <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chart"/></svg></i>
+            <span>Read the metrics<em>Each one against its baseline and target</em></span>
+          </div>
+          <div class="reuse-step">
+            <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-doc"/></svg></i>
+            <span>Record what happened<em>Observations, and any blocker that got in the way</em></span>
+          </div>
+          <div class="reuse-step">
+            <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg></i>
+            <span>Grade the result<em>Validated · Partially Validated · Not Validated</em></span>
+          </div>
+          <div class="reuse-step">
+            <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-timeline"/></svg></i>
+            <span>Recommend the next step<em>Continue, iterate, or stop and record the learning</em></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="kpi-strip" id="sandbox-kpis" aria-label="Sandbox key metrics"><!-- rendered --></div>
+  </section>
+
+  <section class="section wrap" id="experiments" aria-labelledby="exp-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Experiments</p>
+        <h2 class="mp-title" id="exp-h" style="font-size:30px">In the Sandbox now</h2>
+      </div>
+      <div class="sbx-filters" id="outcome-filters" role="group" aria-label="Filter by outcome"><!-- rendered --></div>
+    </div>
+    <p class="sbx-note" id="example-note"><!-- rendered --></p>
+    <div class="experiment-grid" id="experiment-grid"><!-- rendered --></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <p class="foot-eyebrow">Fail Fast</p>
+        <p class="foot-title">Fail Fast</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Field Validation</p>
+        <p class="foot-title">Field Validation</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Ready For Scale</p>
+        <p class="foot-title">Ready For Scale</p>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Sandbox — the controlled experimentation environment of CHG Well Construction</span>
+      <nav aria-label="Footer">
+        <a href="./index.html">Overview</a>
+        <a href="./catalog.html">Catalog</a>
+        <a href="./pipeline.html">Pipeline</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js"></script>
+<script src="./assets/catalog-data.js"></script>
+<script src="./assets/catalog-art.js"></script>
+<script src="./assets/sandbox-pilot.js"></script>
+<script src="./assets/app.js"></script>
+<script src="./assets/sandbox.js"></script>
+</body>
+</html>

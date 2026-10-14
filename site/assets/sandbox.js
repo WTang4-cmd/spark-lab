@@ -1,0 +1,392 @@
+/* ============================================================================
+   Spark Lab — Sandbox surfaces
+     sandbox.html             experiment list (outcome filters + KPI strip)
+     sandbox.html?e=<code>    experiment workbench (editable readings + result)
+
+   Rendering only. All judgement lives in sandbox-pilot.js so it can be tested
+   without a browser.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var P = window.SPARKLAB_SANDBOX_PILOT;
+  var C = window.SPARKLAB_CATALOG;
+  var ui = window.SPARKLAB.ui;
+  if (!P || !ui) return;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var state = { filter: 'all', id: null, exp: null };
+
+  function lineLabel(key) { return key || '—'; }
+  function alignmentLabel(key) {
+    if (!key) return '—';
+    if (C && C.alignmentLabel) return C.alignmentLabel(key);
+    return key;
+  }
+  /* matches the real .kpi-card markup used by the catalog and pipeline */
+  function kpi(value, label, note, icon) {
+    return '<article class="glass kpi-card reveal" data-delay="0">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-flask', 18, 1.6) + '</span>' +
+      '<span class="kpi-figure">' +
+        '<span class="kpi-value">' + ui.esc(String(value)) + '</span>' +
+      '</span>' +
+      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
+      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    '</article>';
+  }
+
+  /* ------------------------------------------------------------------- list */
+  function renderKpis() {
+    var s = P.stats();
+    $('#sandbox-kpis').innerHTML =
+      kpi(s.total, 'Experiments', 'in the Sandbox now', 'i-flask') +
+      kpi(s.running, 'In Progress', 'still collecting readings', 'i-hourglass') +
+      kpi(s.validated, 'Validated', 'hypothesis supported', 'i-check') +
+      kpi(s.partial + s.failed, 'Needs A Decision', 'partial or not validated', 'i-target');
+  }
+
+  function renderFilters() {
+    var s = P.stats();
+    var groups = [
+      { key: 'all', label: 'All', count: s.total },
+      { key: 'running', label: 'In Progress', count: s.running },
+      { key: 'validated', label: 'Validated', count: s.validated },
+      { key: 'partial', label: 'Partially Validated', count: s.partial },
+      { key: 'failed', label: 'Not Validated', count: s.failed }
+    ];
+    $('#outcome-filters').innerHTML = groups.map(function (g) {
+      return '<button class="sbx-chip" type="button" data-outcome="' + g.key + '" aria-pressed="' +
+        (state.filter === g.key) + '">' + ui.esc(g.label) +
+        ' <span class="sbx-chip-count">' + g.count + '</span></button>';
+    }).join('');
+  }
+
+  function metricBars(exp) {
+    var v = P.validate(exp);
+    if (!v.verdicts.length) return '';
+    return '<div class="exp-metrics">' + v.verdicts.map(function (m) {
+      var pct = m.progress === null ? 0 : Math.round(m.progress * 100);
+      var reading = m.reading ? m.reading : 'no reading yet';
+      return '<div class="exp-metric">' +
+        '<div class="exp-metric-head">' +
+          '<span class="exp-metric-name">' + ui.esc(m.name) + '</span>' +
+          '<span class="exp-metric-val' + (m.reached ? ' is-reached' : '') + '">' + ui.esc(reading) + '</span>' +
+        '</div>' +
+        '<div class="exp-bar"><span class="exp-bar-fill" data-reached="' + m.reached + '"' +
+          (m.progress === null ? ' data-none="true"' : '') +
+          ' style="width:' + pct + '%"></span></div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderList() {
+    var list = P.all();
+    var shown = state.filter === 'all' ? list : list.filter(function (e) { return e.outcome.key === state.filter; });
+
+    var examples = P.stats().examples;
+    $('#example-note').innerHTML = examples
+      ? '<strong>Example data.</strong> ' + examples + ' of these experiments are seeded samples so the workbench can be ' +
+        'demonstrated before pilots complete. Anything admitted from the Foundry in this session appears alongside them ' +
+        'and is marked as live. Nothing here is a real measurement.'
+      : '';
+
+    if (!shown.length) {
+      $('#experiment-grid').innerHTML = '<p class="sbx-note">No experiments with that outcome.</p>';
+      return;
+    }
+
+    $('#experiment-grid').innerHTML = shown.map(function (e, i) {
+      var exp = P.bySlugOrCode(e.code);
+      return '<article class="experiment-card reveal" data-delay="' + (i % 4) + '">' +
+        '<div class="exp-top">' +
+          '<span class="exp-code">' + ui.esc(e.code) + '</span>' +
+          (e.isExample ? '<span class="exp-flag">Example</span>' : '<span class="exp-flag">Live</span>') +
+        '</div>' +
+        '<h3 class="exp-name">' + ui.esc(e.name) + '</h3>' +
+        '<p class="exp-hyp">' + ui.esc(exp.hypothesis) + '</p>' +
+        '<span class="exp-outcome" data-outcome="' + ui.esc(e.outcome.key) + '">' + ui.esc(e.outcome.label) + '</span>' +
+        metricBars(exp) +
+        '<div class="exp-foot">' +
+          '<span class="exp-meta">' + ui.esc(e.business_line || '—') + ' · ' + ui.esc(e.scope || '—') +
+            ' · ' + ui.esc(e.duration || '—') + '</span>' +
+          '<a class="exp-link" href="./sandbox.html?e=' + encodeURIComponent(e.code) + '">Open workbench ' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
+          '</a>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    if (ui.observeReveal) ui.observeReveal();
+  }
+
+  /* -------------------------------------------------------------- workbench */
+  function renderWorkbench() {
+    var exp = state.exp;
+    var v = P.validate(exp);
+
+    var metricRows = (exp.metrics || []).map(function (m, i) {
+      var reading = (exp.readings || {})[m.name] || '';
+      var verdict = v.verdicts[i];
+      var pct = verdict.progress === null ? 0 : Math.round(verdict.progress * 100);
+      return '<div class="wb-metric" data-metric="' + ui.esc(m.name) + '">' +
+        '<div class="wb-metric-top">' +
+          '<span class="wb-metric-name">' + ui.esc(m.name) + '</span>' +
+          '<span class="level-chip" data-tier="' + (verdict.reached ? '1' : verdict.progress > 0 ? '2' : '3') + '">' +
+            (verdict.reached ? 'Target Met' : verdict.progress > 0 ? 'In Progress' : 'Below Target') + '</span>' +
+        '</div>' +
+        '<div class="wb-metric-scale">' +
+          '<span>Baseline <strong>' + ui.esc(m.baseline || '—') + '</strong></span>' +
+          '<span>Target <strong>' + ui.esc(m.target || '—') + '</strong></span>' +
+          (m.unit ? '<span>Unit ' + ui.esc(m.unit) + '</span>' : '') +
+        '</div>' +
+        '<input class="wb-metric-input" type="text" data-reading="' + ui.esc(m.name) + '" ' +
+          'placeholder="Actual reading, e.g. ' + ui.esc(m.target || '0') + '" value="' + ui.esc(reading) + '" />' +
+        '<div class="wb-readout">' +
+          '<span class="wb-readout-lbl">' + (verdict.measurable
+            ? 'Progress from baseline to target'
+            : 'Not yet comparable — enter a reading on the same basis as the baseline') + '</span>' +
+          '<span class="exp-metric-val' + (verdict.reached ? ' is-reached' : '') + '">' +
+            (verdict.measurable ? pct + '%' : '—') + '</span>' +
+        '</div>' +
+        '<div class="exp-bar"><span class="exp-bar-fill" data-reached="' + verdict.reached + '"' +
+          (verdict.measurable ? '' : ' data-none="true"') + ' style="width:' + pct + '%"></span></div>' +
+      '</div>';
+    }).join('');
+
+    $('#wb-code').textContent = exp.code;
+    $('#wb-name').textContent = exp.name;
+    $('#wb-flag').textContent = exp.isExample ? 'Example experiment — seeded for demonstration' : 'Live experiment — admitted in this session';
+
+    $('#wb-body').innerHTML =
+      '<div class="wb-grid">' +
+        '<div>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">What we set out to prove</p>' +
+            '<p class="wb-hyp">' + ui.esc(exp.hypothesis) + '</p>' +
+            '<p class="wb-sub">Smallest proving experiment</p>' +
+            '<p class="wb-smallest">' + ui.esc(exp.smallest_experiment || '—') + '</p>' +
+            '<p class="wb-h">Success metrics — read against baseline and target</p>' +
+            '<div id="wb-metrics">' + (metricRows || '<p class="sbx-note">No success metric was defined at admission.</p>') + '</div>' +
+          '</section>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">What actually happened</p>' +
+            '<textarea class="wb-textarea" id="wb-observations" rows="4" ' +
+              'placeholder="Observations from the experiment — what worked, what did not, and anything that surprised you.">' +
+              ui.esc(exp.observations || '') + '</textarea>' +
+            '<p class="wb-h" style="margin-top:18px">Blockers</p>' +
+            '<textarea class="wb-textarea" id="wb-blockers" rows="2" ' +
+              'placeholder="One blocker per line. Leave empty if the experiment ran cleanly.">' +
+              ui.esc((exp.blockers || []).join('\n')) + '</textarea>' +
+          '</section>' +
+        '</div>' +
+        '<div>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">Validation</p>' +
+            '<div id="wb-verdict"></div>' +
+            '<p class="wb-h" style="margin-top:18px">Result graded on four dimensions</p>' +
+            '<div class="assessment-rows" id="wb-dims"></div>' +
+          '</section>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">Experiment</p>' +
+            '<div class="assessment-rows">' +
+              '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(lineLabel(exp.business_line)) + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Alignment</span><span class="assessment-value">' + ui.esc(alignmentLabel(exp.alignment)) + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Scope</span><span class="assessment-value">' + ui.esc(exp.business_scope_label || '—') + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Duration</span><span class="assessment-value">' + ui.esc(exp.duration_label || '—') + '</span></div>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+      '</div>' +
+      '<div class="wb-actions">' +
+        '<span class="wb-actions-key">Sandbox Validation Actions</span>' +
+        '<button class="btn btn-primary btn-sm" type="button" data-action="wb-save">Save Readings</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="wb-continue">Continue To Deployment Review</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="wb-iterate">Iterate The Experiment</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="wb-stop">Stop And Record The Learning</button>' +
+      '</div>' +
+      '<p class="wb-disclaimer">Sandbox validates a hypothesis; it does not deploy, fund or approve anything. ' +
+        'Continuing means the evidence is ready for a deployment readiness review, where the decision is made by others.</p>';
+
+    refreshVerdict(v);
+  }
+
+  /* Update ONLY the parts that depend on the validation. The metric inputs are
+     never re-rendered, so typing in them is not interrupted. */
+  function refreshVerdict(v) {
+    var dims = ['hypothesis_answered', 'metric_outcome', 'evidence_strength', 'operational_fit'];
+    var dimLabels = {
+      hypothesis_answered: 'Hypothesis Answered',
+      metric_outcome: 'Metric Outcome',
+      evidence_strength: 'Evidence Strength',
+      operational_fit: 'Operational Fit'
+    };
+    var dimRows = dims.map(function (k) {
+      var d = v.dimensions[k];
+      var tier = d.level === 'High' ? '1' : d.level === 'Medium' ? '2' : '3';
+      return '<div class="assessment-row" title="' + ui.esc(d.note) + '">' +
+        '<span class="assessment-key">' + ui.esc(dimLabels[k]) + '</span>' +
+        '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(d.level) + '</span>' +
+      '</div>';
+    }).join('');
+
+    var verdictHost = $('#wb-verdict');
+    if (verdictHost) {
+      verdictHost.innerHTML =
+        '<div class="wb-rec">' +
+          '<span class="readiness-value" data-readiness="' + ui.esc(v.outcome.key === 'validated' ? 'sandbox' : v.outcome.key === 'failed' ? 'backlog' : 'clarify') + '">' +
+            ui.esc(v.outcome.label) + '</span>' +
+          '<span class="wb-rec-note">' + ui.esc(v.recommendation.label) + ' — ' + ui.esc(v.recommendation.reason) + '</span>' +
+        '</div>';
+    }
+    var dimHost = $('#wb-dims');
+    if (dimHost) dimHost.innerHTML = dimRows;
+
+    /* per-metric verdict chip + progress, without touching the input value */
+    Array.prototype.forEach.call(document.querySelectorAll('.wb-metric'), function (row) {
+      var name = row.getAttribute('data-metric');
+      var verdict = null;
+      for (var i = 0; i < v.verdicts.length; i++) {
+        if (v.verdicts[i].name === name) { verdict = v.verdicts[i]; break; }
+      }
+      if (!verdict) return;
+      var chip = row.querySelector('.level-chip');
+      if (chip) {
+        chip.textContent = verdict.reached ? 'Target Met' : verdict.progress > 0 ? 'In Progress' : 'Below Target';
+        chip.setAttribute('data-tier', verdict.reached ? '1' : verdict.progress > 0 ? '2' : '3');
+      }
+      var pct = verdict.progress === null ? 0 : Math.round(verdict.progress * 100);
+      var bar = row.querySelector('.exp-bar-fill');
+      if (bar) {
+        bar.style.width = pct + '%';
+        bar.setAttribute('data-reached', String(verdict.reached));
+        if (verdict.measurable) bar.removeAttribute('data-none');
+        else bar.setAttribute('data-none', 'true');
+      }
+      var out = row.querySelector('.exp-metric-val');
+      if (out) {
+        out.textContent = verdict.measurable ? pct + '%' : '—';
+        out.className = 'exp-metric-val' + (verdict.reached ? ' is-reached' : '');
+      }
+      var lbl = row.querySelector('.wb-readout-lbl');
+      if (lbl) {
+        lbl.textContent = verdict.measurable
+          ? 'Progress from baseline to target'
+          : 'Not yet comparable — enter a reading on the same basis as the baseline';
+      }
+    });
+  }
+
+  function readWorkbench() {
+    var readings = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-reading]'), function (input) {
+      readings[input.getAttribute('data-reading')] = input.value;
+    });
+    var blockers = ($('#wb-blockers') || {}).value || '';
+    return {
+      readings: readings,
+      observations: ($('#wb-observations') || {}).value || '',
+      blockers: blockers.split('\n').map(function (b) { return b.trim(); }).filter(Boolean)
+    };
+  }
+
+  /* ---------------------------------------------------------------- events */
+  function initList() {
+    renderKpis();
+    renderFilters();
+    renderList();
+    $('#outcome-filters').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-outcome]');
+      if (!b) return;
+      state.filter = b.getAttribute('data-outcome');
+      renderFilters();
+      renderList();
+    });
+  }
+
+  function initWorkbench() {
+    var save = function () {
+      var patch = readWorkbench();
+      P.update(state.exp.code, patch);
+      state.exp = Object.assign({}, state.exp, patch);
+      ui.toast('Readings saved', state.exp.code + ' · validation recalculated from the readings you entered.');
+      renderWorkbench();
+    };
+
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-action]');
+      if (!b) return;
+      var a = b.getAttribute('data-action');
+      if (a.indexOf('wb-') !== 0) return;
+      var v = P.validate(state.exp);
+      if (a === 'wb-save') return save();
+      if (a === 'wb-continue') {
+        if (v.outcome.key !== 'validated') {
+          ui.toast('Not yet validated', 'The result is "' + v.outcome.label + '". Record readings that meet every target before continuing.');
+          return;
+        }
+        ui.toast('Ready for deployment review', state.exp.code + ' — validated. The readiness decision belongs to the deployment gate, not to Sandbox.');
+        return;
+      }
+      if (a === 'wb-iterate') {
+        ui.toast('Iterate the experiment', 'Narrow the experiment and rerun. Current result: ' + v.outcome.label + '.');
+        return;
+      }
+      if (a === 'wb-stop') {
+        ui.toast('Stop and record the learning', state.exp.code + ' — the learning is recorded either way. No experiment is wasted.');
+        return;
+      }
+    });
+
+    /* live recalculation as readings are typed */
+    var live = function () {
+      var patch = readWorkbench();
+      P.update(state.exp.code, patch);
+      state.exp = Object.assign({}, state.exp, patch);
+      /* update the verdicts only — the inputs keep their focus and caret */
+      refreshVerdict(P.validate(state.exp));
+    };
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-reading')) return live();
+      /* observations and blockers also feed the result */
+      if (e.target && (e.target.id === 'wb-observations' || e.target.id === 'wb-blockers')) return live();
+    });
+  }
+
+  function boot() {
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('e');
+    if (id) {
+      state.exp = P.bySlugOrCode(id);
+      if (!state.exp) {
+        $('#experiment-grid') && ($('#experiment-grid').innerHTML = '<p class="sbx-note">No experiment with that code.</p>');
+        initList();
+        return;
+      }
+      document.body.classList.add('is-workbench');
+      var host = $('#experiment-grid');
+      /* rebuild the page into workbench shape */
+      var section = $('#experiments');
+      section.setAttribute('aria-labelledby', 'wb-name');
+      section.innerHTML =
+        '<div class="wb-head">' +
+          '<div>' +
+            '<p class="eyebrow" id="wb-code"></p>' +
+            '<h2 class="mp-title" id="wb-name" style="font-size:30px"></h2>' +
+            '<p class="sbx-note" id="wb-flag" style="margin-top:12px"></p>' +
+          '</div>' +
+          '<a class="btn btn-ghost btn-sm" href="./sandbox.html">Back to experiments</a>' +
+        '</div>' +
+        '<div id="wb-body"></div>';
+      renderKpis();
+      renderWorkbench();
+      initWorkbench();
+      return;
+    }
+    initList();
+
+  }
+
+  if (ui.iconsReady && ui.iconsReady.then) ui.iconsReady.then(boot, boot);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

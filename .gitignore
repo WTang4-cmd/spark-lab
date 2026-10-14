@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# Runtime data — DO NOT COMMIT
+# data/ holds records.json (colleagues' submitted ideas) and audit.json (the
+# mutation trail). That is user data, not source, and it belongs to this
+# deployment. Point a deployment elsewhere with:
+#   SPARKLAB_DATA_DIR=/var/lib/sparklab node server.js
+# ---------------------------------------------------------------------------
+data/
+data/*.json
+
+# ---------------------------------------------------------------------------
+# Browser profiles created by the verification suites. Each run makes a
+# throwaway Chrome profile (3-8 MB each) and they regenerate every time.
+# ---------------------------------------------------------------------------
+.browser/
+.chrome-profile*/
+.chrome-home/
+tools/.browser/
+tools/.chrome-profile*/
+tools/.chrome-home/
+
+# ---------------------------------------------------------------------------
+# Generated screenshots — re-creatable by re-running the capture scripts, and
+# they bloat clone size. design/reference-homepage.jpg is deliberately NOT
+# ignored: that is the approved homepage reference, an input rather than output.
+# ---------------------------------------------------------------------------
+design/shots/
+design/handover/
+
+# ---------------------------------------------------------------------------
+# Node / OS / editor
+# ---------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,348 @@
+/* ============================================================================
+   Spark Lab — shared product components
+   ----------------------------------------------------------------------------
+   Used by both surfaces that present a solution: the approved homepage preview
+   grid and the Catalog + product detail pages. Kept separate from
+   catalog.css so the homepage can reuse the components without inheriting
+   the whole deployment-layer layout.
+   ========================================================================= */
+
+/* ==========================================================================
+   The four facts that answer "can I use this, and where?"
+   Business Line · Development Stage · Status · Strategic Alignment
+   ========================================================================== */
+.identity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: rgba(37, 99, 235, 0.10);
+  border: 1px solid rgba(37, 99, 235, 0.10);
+}
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.72);
+  min-width: 0;
+}
+.identity--primary { background: rgba(37, 99, 235, 0.065); }
+.identity-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-300);
+}
+.identity-key svg { color: var(--brand-400); flex: 0 0 auto; }
+.identity--primary .identity-key { color: var(--brand-500); }
+.identity-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-800);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.identity--primary .identity-val { color: var(--brand-600); }
+
+/* small uppercase key used above the sponsor pair */
+.spec-key {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-300);
+}
+
+/* ==========================================================================
+   Product Sponsor — the business + technical pair
+   ========================================================================== */
+.sponsor-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(37, 99, 235, 0.09);
+}
+.sponsor-list { display: flex; flex-wrap: wrap; gap: 7px 14px; }
+.sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  min-width: 0;
+}
+.sponsor-name { font-weight: 600; color: var(--ink-700); }
+.sponsor-kind {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--brand-500);
+  background: rgba(37, 99, 235, 0.09);
+  border-radius: var(--r-pill);
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.sponsor-panel { display: flex; flex-direction: column; gap: 12px; }
+.sponsor-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  background: rgba(37, 99, 235, 0.05);
+  border: 1px solid rgba(37, 99, 235, 0.09);
+}
+.sponsor-kind-tag {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-500);
+  margin-bottom: 2px;
+}
+.sponsor-card-name { font-size: 13.5px; font-weight: 700; color: var(--brand-800); }
+.sponsor-card-role { font-size: 11px; color: var(--ink-400); }
+
+/* ==========================================================================
+   Development stage marks — the three operating engines
+   ========================================================================== */
+.phase-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: linear-gradient(140deg, var(--brand-500), var(--brand-700));
+  box-shadow: 0 10px 20px -14px rgba(29, 78, 216, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.phase-chip--foundry { background: linear-gradient(140deg, #6ea8e6, var(--brand-600)); }
+.phase-chip--sandbox { background: linear-gradient(140deg, var(--accent-cyan), var(--brand-500)); }
+.phase-chip--studio  { background: linear-gradient(140deg, var(--brand-500), var(--brand-700)); }
+
+/* small status dot / stage mark used inside filter rows */
+.stage-mark {
+  width: 8px; height: 8px; border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(11, 42, 109, 0.10);
+}
+.stage-mark--foundry { background: #6ea8e6; }
+.stage-mark--sandbox { background: var(--accent-cyan); }
+.stage-mark--studio  { background: var(--brand-600); }
+
+/* stage pill sitting on a product thumbnail */
+.product-stage-pill {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(6, 26, 63, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+/* adoption rank — earned from measured adoption, never authored */
+.feature-rank {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  min-width: 34px;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: linear-gradient(140deg, var(--brand-500), var(--brand-700));
+  box-shadow: 0 10px 20px -12px rgba(29, 78, 216, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+/* keep the stage badge clear of the small product code printed on the artwork */
+.feature-stage { z-index: 2; }
+
+/* same mark on the large featured cards */
+.feature-stage {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-700);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 18px -12px rgba(11, 42, 109, 0.85);
+}
+
+/* readiness sentence on the detail hero */
+.detail-readiness {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 9px 13px;
+  border-radius: var(--r-md);
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.10);
+  font-size: 12px;
+  color: var(--brand-700);
+  max-width: 78ch;
+}
+.detail-readiness svg { flex: 0 0 auto; margin-top: 2px; color: var(--brand-400); }
+.updated-note { font-size: 11px; color: var(--ink-300); }
+
+/* identity strip on the large featured cards: 2x2 so four facts stay legible
+   at the narrower card width instead of truncating */
+.feature-identity {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: 1px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: rgba(37, 99, 235, 0.10);
+  border: 1px solid rgba(37, 99, 235, 0.10);
+  margin-top: 2px;
+}
+
+/* homepage preview cards are narrower: keep the identity grid compact */
+.solution-body .identity-grid { margin-top: 2px; }
+.solution-body .identity { padding: 8px 10px; }
+.solution-body .identity-val { font-size: 11.5px; }
+.solution-body .sponsor-block { padding-top: 9px; }
+
+/* On phones the four facts stay 2x2: a 430px card has room for two columns, and
+   stacking them to four rows made every card very tall. Only very narrow phones
+   fall back to a single column. */
+@media (max-width: 360px) {
+  .identity-grid { grid-template-columns: 1fr; }
+  .feature-identity { grid-template-columns: 1fr; }
+}
+
+/* the metric word trails the rank number at a lighter weight */
+.feature-rank-unit {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* ==========================================================================
+   Catalogue card identity block (2x2) + adoption row
+   ========================================================================== */
+.identity-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.identity--stats { grid-column: 1 / -1; }
+.identity--stats .identity-val { font-variant-numeric: tabular-nums; }
+
+/* why a product is featured — earned from its own ranking */
+.feature-why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.feature-why-key {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-300);
+  margin-right: 2px;
+}
+.feature-why-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--brand-700);
+  background: rgba(37, 99, 235, 0.09);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+}
+.feature-why-detail {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--ink-400);
+}
+.feature-why-detail::before {
+  content: "· ";
+  color: var(--brand-300);
+}
+
+/* ==========================================================================
+   Catalog availability — is this solution adoptable yet?
+   ========================================================================== */
+.detail-availability {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 15px;
+  margin-bottom: 14px;
+  border-radius: var(--r-md);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.detail-availability svg { flex: 0 0 auto; }
+.detail-availability b { font-weight: 700; }
+.detail-availability a {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.detail-availability.is-listed {
+  color: var(--brand-700);
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+.detail-availability.is-proving {
+  color: #8a5f10;
+  background: rgba(240, 161, 50, 0.12);
+  border: 1px solid rgba(240, 161, 50, 0.28);
+}
+.detail-availability.is-proving a { color: #8a5f10; }
+
+/* label above the reuse / pilot metric band */
+.adoption-band-title {
+  grid-column: 1 / -1;
+  margin: 0 0 -4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--brand-600);
+}

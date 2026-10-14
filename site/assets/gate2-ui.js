@@ -1,0 +1,457 @@
+/* ============================================================================
+   Spark Lab — Gate 2 surface
+     gate2.html                decision queue
+     gate2.html?a=<code>       the review workbench for one admission
+
+   Rendering only. The evidence grading and decision recording live in gate2.js.
+
+   The one rule this file must never break: Spark Lab may RECOMMEND, but it must
+   never present its own recommendation as the decision. Every decided item shows
+   the named human who decided and why.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var G = window.SPARKLAB_GATE2;
+  var P = window.SPARKLAB_SANDBOX_PILOT;
+  var C = window.SPARKLAB_CATALOG;
+  var ui = window.SPARKLAB.ui;
+  if (!G || !ui) return;
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var state = { filter: 'all', code: null, admission: null };
+
+  function alignmentLabel(key) {
+    if (!key) return '—';
+    if (C && C.alignmentLabel) return C.alignmentLabel(key);
+    return key;
+  }
+
+  /* ------------------------------------------------------------ the queue --- */
+  /* A Gate 2 item is an admission that has been submitted. Seeded admissions let
+     the queue be demonstrated before anyone submits a real one. */
+  function queueItems() {
+    var items = [];
+
+    /* anything admitted from the Foundry in this session */
+    if (P) {
+      P.experiments().filter(function (e) { return e.source === 'session'; }).forEach(function (e) {
+        items.push({
+          code: e.code,
+          name: e.name,
+          business_line: e.business_line,
+          alignment: e.alignment,
+          submitted_at: e.admitted_at || new Date().toISOString(),
+          isExample: false,
+          source: 'session',
+          evidence_source: e
+        });
+      });
+    }
+
+    /* seeded examples, derived from the real Sandbox-stage products */
+    if (P) {
+      P.seedExperiments().forEach(function (e) {
+        items.push({
+          code: e.code,
+          name: e.name,
+          business_line: e.business_line,
+          alignment: e.alignment,
+          submitted_at: new Date(Date.now() - (11 - items.length * 3) * 86400000).toISOString(),
+          isExample: true,
+          source: 'example',
+          /* The evidence must reflect the admission that was actually submitted,
+             so the duration, the scope and the resources are carried through
+             rather than invented here — otherwise the queue contradicts the
+             record it is reviewing. */
+          evidence_source: {
+            metrics: e.metrics,
+            hypothesis: e.hypothesis,
+            smallest_experiment: e.smallest_experiment,
+            duration_label: e.duration_label,
+            business_scope_label: e.business_scope_label,
+            resources: [
+              { key: 'data_availability', level: e.data_access || 'Medium' },
+              { key: 'systems_access', level: e.systems_access || 'High' }
+            ],
+            readiness: null,
+            recommendation: null
+          }
+        });
+      });
+    }
+
+    return items.map(function (it) {
+      var prep = G.prepare(it.evidence_source);
+      var decision = G.decisionFor(it.code);
+      return {
+        code: it.code, name: it.name,
+        business_line: it.business_line, alignment: it.alignment,
+        submitted_at: it.submitted_at, isExample: it.isExample,
+        prep: prep,
+        decision: decision,
+        status: decision ? decision.outcome : 'waiting',
+        sla: G.sla(it.submitted_at, decision ? decision.decided_at : null)
+      };
+    }).sort(function (a, b) {
+      /* undecided and overdue first — the queue exists to surface what is waiting */
+      var rank = function (x) {
+        if (x.status === 'waiting' && x.sla.status === 'overdue') return 0;
+        if (x.status === 'waiting') return 1;
+        return 2;
+      };
+      return rank(a) - rank(b) || new Date(a.submitted_at) - new Date(b.submitted_at);
+    });
+  }
+
+  function kpi(value, label, note, icon) {
+    return '<article class="glass kpi-card reveal" data-delay="0">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-shield', 18, 1.6) + '</span>' +
+      '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(value)) + '</span></span>' +
+      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
+      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    '</article>';
+  }
+
+  function renderLegend() {
+    $('#g2-evidence-legend').innerHTML = G.EVIDENCE.map(function (e) {
+      return '<div class="reuse-step">' +
+        '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
+        '<span>' + ui.esc(e.label) + '<em>' + ui.esc(e.question) + '</em></span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderKpis() {
+    var list = queueItems();
+    var waiting = list.filter(function (x) { return x.status === 'waiting'; });
+    var overdue = waiting.filter(function (x) { return x.sla.status === 'overdue'; });
+    var decided = list.filter(function (x) { return x.status !== 'waiting'; });
+    $('#gate2-kpis').innerHTML =
+      kpi(waiting.length, 'Awaiting Decision', 'submitted for Sandbox admission', 'i-hourglass') +
+      kpi(overdue.length, 'Past The 10-Day SLA', 'no decision recorded yet', 'i-clock') +
+      kpi(list.filter(function (x) { return x.status === 'admitted'; }).length, 'Admitted', 'cleared for Sandbox', 'i-check') +
+      kpi(decided.length, 'Decisions Recorded', 'each with a name and a reason', 'i-doc');
+  }
+
+  function renderFilters() {
+    var list = queueItems();
+    var count = function (k) { return list.filter(function (x) { return k === 'all' || x.status === k; }).length; };
+    var groups = [
+      { key: 'all', label: 'All' },
+      { key: 'waiting', label: 'Awaiting Decision' },
+      { key: 'admitted', label: 'Admitted' },
+      { key: 'parked', label: 'Parked' }
+    ];
+    $('#g2-filters').innerHTML = groups.map(function (g) {
+      return '<button class="sbx-chip" type="button" data-status="' + g.key + '" aria-pressed="' +
+        (state.filter === g.key) + '">' + ui.esc(g.label) +
+        ' <span class="sbx-chip-count">' + count(g.key) + '</span></button>';
+    }).join('');
+  }
+
+  function evidenceStrip(prep) {
+    return '<div class="gate2-evidence">' + G.EVIDENCE.map(function (e) {
+      var got = prep.evidence[e.key];
+      var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
+      return '<div class="gate2-ev" title="' + ui.esc(e.label + ': ' + got.note) + '">' +
+        '<span class="gate2-ev-key">' + ui.esc(e.label) + '</span>' +
+        '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(got.level) + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderQueue() {
+    var list = queueItems();
+    var shown = state.filter === 'all' ? list : list.filter(function (x) { return x.status === state.filter; });
+    var examples = list.filter(function (x) { return x.isExample; }).length;
+
+    $('#g2-note').innerHTML = (examples
+      ? '<strong>Example admissions.</strong> ' + examples + ' of these were seeded so the queue can be demonstrated before real ' +
+        'submissions exist. Decisions you record here are stored for the session only, and nothing is a real governance outcome. '
+      : '') +
+      'Gate 2 does not score or decide. It shows the required evidence, states its readiness, and records the Domain Owner\u2019s call.';
+
+    if (!shown.length) {
+      $('#gate2-grid').innerHTML = '<p class="sbx-note">Nothing in the queue with that status.</p>';
+      return;
+    }
+
+    $('#gate2-grid').innerHTML = shown.map(function (it, i) {
+      var rec = it.prep.recommendation;
+      var slaClass = it.sla.status;
+      return '<article class="gate2-card reveal" data-delay="' + (i % 4) + '">' +
+        '<div class="gate2-card-top">' +
+          '<span class="exp-code">' + ui.esc(it.code) + '</span>' +
+          (it.isExample ? '<span class="exp-flag">Example</span>' : '<span class="exp-flag">Live</span>') +
+        '</div>' +
+        '<h3 class="exp-name">' + ui.esc(it.name) + '</h3>' +
+        '<div class="gate2-meta">' + ui.esc(it.business_line || '—') + ' · ' +
+          ui.esc(alignmentLabel(it.alignment)) + '</div>' +
+
+        '<div class="gate2-status">' +
+          '<span class="exp-outcome" data-outcome="' +
+            (it.status === 'admitted' ? 'validated' : it.status === 'parked' ? 'failed' : 'running') + '">' +
+            (it.status === 'admitted' ? 'Admitted To Sandbox' : it.status === 'parked' ? 'Parked' : 'Awaiting Decision') +
+          '</span>' +
+          (it.status === 'waiting'
+            ? '<span class="gate2-sla" data-sla="' + ui.esc(slaClass) + '">' + ui.esc(it.sla.label) + '</span>'
+            : '<span class="gate2-sla" data-sla="closed">' + ui.esc(it.sla.label) + '</span>') +
+        '</div>' +
+
+        evidenceStrip(it.prep) +
+
+        (it.status === 'waiting'
+          ? '<div class="gate2-rec" data-rec="' + ui.esc(rec.key) + '">' +
+              '<span class="gate2-rec-key">Spark Lab readiness</span>' +
+              '<span class="gate2-rec-val">' + ui.esc(rec.label) + '</span>' +
+              '<span class="gate2-rec-note">' + ui.esc(rec.reason) + '</span>' +
+            '</div>'
+          : '<div class="gate2-decided">' +
+              '<span class="gate2-decided-by">Recorded by ' + ui.esc(it.decision.decided_by) + '</span>' +
+              '<span class="gate2-decided-reason">' + ui.esc(it.decision.reason) + '</span>' +
+            '</div>') +
+
+        '<div class="exp-foot">' +
+          '<span class="exp-meta">Submitted ' + ui.esc(new Date(it.submitted_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })) + '</span>' +
+          '<a class="exp-link" href="./gate2.html?a=' + encodeURIComponent(it.code) + '">' +
+            (it.status === 'waiting' ? 'Review and decide' : 'Open record') + ' ' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
+          '</a>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    if (ui.observeReveal) ui.observeReveal();
+  }
+
+  /* --------------------------------------------------------- the workbench -- */
+  function renderWorkbench() {
+    var it = state.item;
+    var prep = it.prep;
+    var decision = it.decision;
+
+    var evRows = G.EVIDENCE.map(function (e) {
+      var got = prep.evidence[e.key];
+      var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
+      return '<div class="assessment-row" title="' + ui.esc(e.question) + '">' +
+        '<span class="assessment-key">' + ui.esc(e.label) + '</span>' +
+        '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(got.level) + '</span>' +
+      '</div>' +
+      '<p class="gate2-ev-note">' + ui.esc(got.note) + '</p>';
+    }).join('');
+
+    var decisionPanel;
+    if (decision) {
+      decisionPanel =
+        '<section class="wb-panel">' +
+          '<p class="wb-h">Decision recorded</p>' +
+          '<div class="gate2-verdict" data-outcome="' +
+            (decision.outcome === 'admitted' ? 'validated' : decision.outcome === 'parked' ? 'failed' : 'running') + '">' +
+            ui.esc(decision.decision_label) +
+          '</div>' +
+          '<div class="assessment-rows" style="margin-top:14px">' +
+            '<div class="assessment-row"><span class="assessment-key">Decided by</span><span class="assessment-value">' + ui.esc(decision.decided_by) + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Decided at</span><span class="assessment-value">' + ui.esc(new Date(decision.decided_at).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span></div>' +
+            (decision.sandbox_engineer ? '<div class="assessment-row"><span class="assessment-key">Sandbox Engineer</span><span class="assessment-value">' + ui.esc(decision.sandbox_engineer) + '</span></div>' : '') +
+          '</div>' +
+          '<p class="wb-sub" style="margin-top:14px">Reason</p>' +
+          '<p class="gate2-reason">' + ui.esc(decision.reason) + '</p>' +
+          '<p class="wb-h" style="margin-top:18px">Stage transition</p>' +
+          '<div class="gate2-transition">' +
+            '<code>' + ui.esc(decision.transition.from) + '</code>' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
+            '<code>' + ui.esc(decision.transition.to) + '</code>' +
+            '<span class="gate2-transition-gate">' + ui.esc(decision.transition.gate) + '</span>' +
+          '</div>' +
+          '<p class="wb-disclaimer">This record is the audit trail. It names who decided, when, and why.</p>' +
+          '<div class="wb-actions">' +
+            '<span class="wb-actions-key">Gate 2 Actions</span>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-revise">Revise The Decision</button>' +
+          '</div>' +
+        '</section>';
+    } else {
+      decisionPanel =
+        '<section class="wb-panel">' +
+          '<p class="wb-h">Domain Owner decision</p>' +
+          '<div class="gate2-readiness" data-rec="' + ui.esc(prep.recommendation.key) + '">' +
+            '<span class="gate2-rec-key">Spark Lab readiness</span>' +
+            '<span class="gate2-rec-val">' + ui.esc(prep.recommendation.label) + '</span>' +
+            '<span class="gate2-rec-note">' + ui.esc(prep.recommendation.reason) + '</span>' +
+          '</div>' +
+          '<p class="gate2-advisory">This is a readiness statement, not a decision. The decision below belongs to the Domain Owner.</p>' +
+
+          '<div class="field" style="margin-top:16px">' +
+            '<label>Decision</label>' +
+            '<div class="gate2-choices" id="g2-choices">' +
+              G.DECISIONS.map(function (d) {
+                return '<label class="gate2-choice">' +
+                  '<input type="radio" name="g2-decision" value="' + ui.esc(d.key) + '" />' +
+                  '<span class="gate2-choice-body">' +
+                    '<span class="gate2-choice-label">' + ui.esc(d.label) + '</span>' +
+                    '<span class="gate2-choice-help">' + ui.esc(d.help) + '</span>' +
+                  '</span>' +
+                '</label>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="g2-decided-by">Decided by <span class="gate2-req">required</span></label>' +
+            '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" placeholder="Domain Owner, e.g. Sarah Chen" />' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="g2-reason">Reason <span class="gate2-req">required — this is the audit trail</span></label>' +
+            '<textarea id="g2-reason" class="wb-textarea" rows="3" maxlength="500" ' +
+              'placeholder="Why this decision, in a sentence someone can read a year from now."></textarea>' +
+          '</div>' +
+
+          '<div class="field">' +
+            '<label for="g2-engineer">Sandbox Engineer <span class="gate2-opt">if admitted</span></label>' +
+            '<input id="g2-engineer" class="wb-metric-input" type="text" maxlength="80" placeholder="Who runs the experiment" />' +
+          '</div>' +
+
+          '<div class="wb-actions">' +
+            '<span class="wb-actions-key">Gate 2 Actions</span>' +
+            '<button class="btn btn-primary btn-sm" type="button" data-action="g2-record">Record Decision</button>' +
+          '</div>' +
+          '<p class="wb-disclaimer">Recording a decision does not deploy anything. Parked ideas keep their record ' +
+            'and can return to prioritisation with new evidence.</p>' +
+        '</section>';
+    }
+
+    $('#g2-name').textContent = it.name;
+    $('#g2-code').textContent = it.code + (it.isExample ? ' · example admission' : ' · live admission');
+    $('#g2-flag').textContent = it.isExample
+      ? 'Example admission — seeded so the queue can be demonstrated. Not a real governance record.'
+      : 'Live admission — submitted from the Foundry in this session.';
+
+    $('#g2-body').innerHTML =
+      '<div class="wb-grid">' +
+        '<div>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">What is being proposed</p>' +
+            '<p class="wb-hyp">' + ui.esc(state.source.hypothesis || '—') + '</p>' +
+            '<p class="wb-sub">Smallest proving experiment</p>' +
+            '<p class="wb-smallest">' + ui.esc(state.source.smallest_experiment || '—') + '</p>' +
+            '<div class="assessment-rows">' +
+              '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Alignment</span><span class="assessment-value">' + ui.esc(alignmentLabel(it.alignment)) + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Scope</span><span class="assessment-value">' + ui.esc(state.source.business_scope_label || '—') + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Duration</span><span class="assessment-value">' + ui.esc(state.source.duration_label || '—') + '</span></div>' +
+              '<div class="assessment-row"><span class="assessment-key">Measurable Metrics</span><span class="assessment-value">' + it.prep.measurable_metrics + '</span></div>' +
+            '</div>' +
+          '</section>' +
+          '<section class="wb-panel">' +
+            '<p class="wb-h">Evidence required at Gate 2</p>' +
+            '<div class="gate2-ev-list">' + evRows + '</div>' +
+          '</section>' +
+        '</div>' +
+        '<div>' + decisionPanel + '</div>' +
+      '</div>';
+  }
+
+  /* ---------------------------------------------------------------- events -- */
+  function initQueue() {
+    renderLegend();
+    renderKpis();
+    renderFilters();
+    renderQueue();
+    $('#g2-filters').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-status]');
+      if (!b) return;
+      state.filter = b.getAttribute('data-status');
+      renderFilters();
+      renderQueue();
+    });
+  }
+
+  function initWorkbench() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-action]');
+      if (!b) return;
+      var a = b.getAttribute('data-action');
+      if (a === 'g2-record') {
+        var picked = document.querySelector('input[name="g2-decision"]:checked');
+        if (!picked) {
+          ui.toast('Choose a decision', 'Admit, defer, or decline — the Domain Owner picks one.');
+          return;
+        }
+        var entry = G.record(state.item.code, {
+          key: picked.value,
+          decided_by: ($('#g2-decided-by') || {}).value || '',
+          reason: ($('#g2-reason') || {}).value || '',
+          sandbox_engineer: ($('#g2-engineer') || {}).value || ''
+        });
+        if (entry && entry.error) {
+          ui.toast('Cannot record that', entry.error);
+          return;
+        }
+        state.item.decision = entry;
+        ui.toast(entry.decision_label,
+          entry.decided_by + ' · ' + (entry.outcome === 'admitted'
+            ? 'the pilot is admitted to Sandbox'
+            : entry.outcome === 'parked'
+              ? 'parked with the reason recorded — it can return with new evidence'
+              : 'deferred pending further evidence'));
+        renderWorkbench();
+        return;
+      }
+      if (a === 'g2-revise') {
+        G.clear(state.item.code);
+        state.item.decision = null;
+        ui.toast('Decision reopened', 'The previous record is cleared for this session so the call can be revised.');
+        renderWorkbench();
+        return;
+      }
+    });
+  }
+
+  function boot() {
+    var code = new URLSearchParams(window.location.search).get('a');
+    if (!code) { initQueue(); return; }
+
+    var items = queueItems();
+    var found = items.filter(function (x) { return x.code === code; })[0];
+    var section = $('#queue');
+
+    if (!found) {
+      section.innerHTML = '<p class="sbx-note">No admission with that code.</p>';
+      renderLegend(); renderKpis();
+      return;
+    }
+
+    /* the source admission, for the fields the queue does not carry */
+    var source = (P && P.experiments().filter(function (e) { return e.code === code; })[0]) || null;
+    state.source = {
+      hypothesis: source ? source.hypothesis : '',
+      smallest_experiment: source ? source.smallest_experiment : '',
+      business_scope_label: source ? source.business_scope_label : '',
+      duration_label: source ? source.duration_label : ''
+    };
+    state.item = found;
+    document.body.classList.add('is-workbench');
+
+    section.setAttribute('aria-labelledby', 'g2-name');
+    section.innerHTML =
+      '<div class="wb-head">' +
+        '<div>' +
+          '<p class="eyebrow" id="g2-code"></p>' +
+          '<h2 class="mp-title" id="g2-name" style="font-size:30px"></h2>' +
+          '<p class="sbx-note" id="g2-flag" style="margin-top:12px"></p>' +
+        '</div>' +
+        '<a class="btn btn-ghost btn-sm" href="./gate2.html">Back to queue</a>' +
+      '</div>' +
+      '<div id="g2-body"></div>';
+
+    renderLegend();
+    renderKpis();
+    renderWorkbench();
+    initWorkbench();
+  }
+
+  if (ui.iconsReady && ui.iconsReady.then) ui.iconsReady.then(boot, boot);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

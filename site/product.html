@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solution — Spark Lab Solution Catalog</title>
+<meta name="description" content="Solution detail: overview, problem statement, business value, screenshots, owner, deployment status, adoption evidence and related solutions." />
+<meta name="theme-color" content="#0f3d99" />
+<base href="/" />
+<!-- <base href="/"> lets clean routes (/catalog/<slug>) and the flat
+     pages (catalog.html, product.html?p=) share one set of relative asset
+     paths. Remove it only if the site is hosted from a sub-path. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/style.css" />
+<link rel="stylesheet" href="./assets/product-components.css" />
+<link rel="stylesheet" href="./assets/catalog.css" />
+</head>
+<body>
+
+<!-- ======================= HEADER ======================= -->
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="./index.html" aria-label="SLB Spark Lab home">
+      <span class="brand-mark">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="slbGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1750c8"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 2.6 27.6 9v14L16 29.4 4.4 23V9z" fill="url(#slbGrad)"/>
+          <path d="M16 6.6 23.8 11v10L16 25.4 8.2 21V11z" fill="#0b2a6d" opacity=".55"/>
+          <path d="M9.6 18.6c3.2-2.4 5.4-5.2 6.6-8.4 1.2 3.2 3.4 6 6.6 8.4-2.4-.7-4.6-.9-6.6-.5-2-.4-4.2-.2-6.6.5z" fill="#eaf5ff"/>
+        </svg>
+        <span class="logo-text">SLB</span>
+      </span>
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="./index.html">Overview</a>
+      <a href="./index.html#engines">Engines</a>
+      <a href="./catalog.html" aria-current="true">Catalog</a>
+      <a href="./index.html#priorities">Priorities</a>
+      <a href="./pipeline.html">Pipeline</a>
+      <a href="./sandbox.html">Sandbox</a>
+      <a href="./gate2.html">Gate 2</a>
+      <a href="./gate3.html">Gate 3</a>
+      <a href="./impact.html">Impact</a>
+      <a href="./admin.html">Admin</a>
+    </nav>
+
+    <div class="head-tools">
+      <a class="tool-link" href="./index.html#about">About</a>
+      <button class="icon-btn" type="button" data-action="help" aria-label="Help and guided tour">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-help"/></svg>
+      </button>
+      <button class="avatar-btn" type="button" data-action="account" aria-label="Account menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Open navigation" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="product-root">
+  <!-- rendered by product.js; static fallback keeps the page meaningful if JS is unavailable -->
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="./index.html">Spark Lab</a>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev-r"/></svg>
+    <a href="./catalog.html">Solution Catalog</a>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chev-r"/></svg>
+    <span class="current">Product</span>
+  </nav>
+  <div class="glass notfound" id="product-fallback">
+    <p class="eyebrow">Solution Catalog</p>
+    <h1 class="h2">Loading product…</h1>
+    <p class="sub">If this page does not load, open the <a href="./catalog.html" style="color:var(--brand-500);font-weight:600">Catalog catalogue</a> to browse every published solution.</p>
+  </div>
+</main>
+
+<!-- ======================= FOOTER ======================= -->
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <p class="foot-eyebrow">One Platform</p>
+        <p class="foot-title">One Platform</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">One Pipeline</p>
+        <p class="foot-title">One Pipeline</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Infinite Innovation</p>
+        <p class="foot-title">Infinite Innovation</p>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Solution Catalog — the deployment layer of CHG Well Construction</span>
+      <nav aria-label="Footer">
+        <a href="./index.html#engines">Engines</a>
+        <a href="./catalog.html">Solution Catalog</a>
+        <a href="./index.html#priorities">Priorities</a>
+        <a href="./pipeline.html">Pipeline</a>
+        <a href="./index.html#impact">Impact</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js"></script>
+<script src="./assets/catalog-data.js"></script>
+<script src="./assets/catalog-art.js"></script>
+<script src="./assets/app.js"></script>
+<script src="./assets/product.js"></script>
+</body>
+</html>

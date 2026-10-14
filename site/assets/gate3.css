@@ -1,0 +1,36 @@
+/* ============================================================================
+   Gate 3 — validation review. Reuses .mp-hero, .kpi-strip, .wb-panel,
+   .gate2-evidence, .gate2-readiness, .level-chip, .exp-outcome.
+   ========================================================================== */
+.gate3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 18px; }
+.gate3-card {
+  display: flex; flex-direction: column;
+  padding: 20px 22px 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(240, 246, 254, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 44px -34px rgba(11, 42, 109, 0.8), inset 0 1px 0 #fff;
+}
+.g3-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.g3-table th {
+  text-align: left; padding: 6px 8px;
+  font-size: 8.5px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase;
+  color: var(--ink-300); border-bottom: 1px solid rgba(37, 99, 235, 0.1);
+}
+.g3-table td { padding: 7px 8px; font-size: 11.5px; color: var(--ink-700); border-bottom: 1px solid rgba(37, 99, 235, 0.06); }
+.g3-table td code { padding: 2px 6px; border-radius: var(--r-sm); background: rgba(37, 99, 235, 0.07); color: var(--brand-700); font-size: 11px; }
+.g3-table .wb-metric-input { padding: 5px 8px; font-size: 11.5px; }
+.g3-empty { color: var(--ink-300); font-style: italic; padding: 12px 8px !important; }
+.g3-add { display: grid; grid-template-columns: 1.2fr 1fr 0.7fr auto; gap: 8px; align-items: center; margin-top: 4px; }
+.g3-add .wb-metric-input { padding: 7px 9px; font-size: 11.5px; }
+.g3-blocker {
+  margin: 12px 0 4px; padding: 10px 12px;
+  border-radius: var(--r-sm);
+  font-size: 11px; line-height: 1.5; font-weight: 600;
+  color: #8a5f10; background: rgba(240, 161, 50, 0.14);
+  border: 1px solid rgba(240, 161, 50, 0.28);
+}
+@media (max-width: 720px) {
+  .gate3-grid { grid-template-columns: 1fr; }
+  .g3-add { grid-template-columns: 1fr; }
+}

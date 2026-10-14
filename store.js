@@ -1,0 +1,267 @@
+/* ============================================================================
+   Spark Lab — record store
+   ----------------------------------------------------------------------------
+   The portal's write path. Colleagues submit ideas; the Foundry, Gate 2, Gate 3
+   and Benefit surfaces all read and update the same records. Without this the
+   portal can only demonstrate — it cannot collect.
+
+   Design constraints, deliberately chosen:
+     · ZERO dependencies. Node's own fs only. The server must run on the
+       colleague's box with nothing to install.
+     · SINGLE FILE per collection, written atomically (tmp + rename). A crash
+       mid-write must never leave a half-written records file.
+     · SERIALISED writes. Node is single-threaded but `await` interleaves, so
+       every mutation goes through one promise chain. Two simultaneous
+       submissions must not lose one of them.
+     · The store is NOT under the static root, so it can never be fetched as an
+       asset. Path traversal in a code parameter is refused.
+     · Shape follows SPARK-LAB-ARCHITECTURE.md §5.2.1 (InnovationRecord) rather
+       than a shape invented here.
+
+   NOT DONE, and deliberately not faked: authentication. There is no login yet,
+   so `created_by` is self-declared and recorded as such. Real identity needs an
+   IT decision (SSO/Entra); claiming otherwise would be a false assurance.
+   ========================================================================== */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATA_DIR = process.env.SPARKLAB_DATA_DIR || path.join(__dirname, 'data');
+const RECORDS_FILE = path.join(DATA_DIR, 'records.json');
+const AUDIT_FILE = path.join(DATA_DIR, 'audit.json');
+
+/* §5.2.1 enumerations — kept here so an invalid stage cannot be written. */
+const STAGES = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', 'deployed', 'realised', 'parked', 'rejected'];
+const STATUSES = ['draft', 'active', 'blocked', 'on_hold', 'closed'];
+const TYPES = ['digital_product', 'ai_model', 'automation', 'analytics', 'process'];
+const SENSITIVITY = ['open', 'domain', 'confidential'];
+const PRIORITIES = ['half-the-cost', 'double-the-value', 'continuous-improvement'];
+
+function ensureDir() {
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
+}
+
+function readJson(file, fallback) {
+  try {
+    const raw = fs.readFileSync(file, 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed;
+  } catch (e) {
+    /* a missing file is normal on first run; a corrupt file must not be hidden */
+    if (e && e.code === 'ENOENT') return fallback;
+    console.error('[store] could not read ' + path.basename(file) + ':', e.message);
+    return fallback;
+  }
+}
+
+/* Atomic write: write beside the target then rename, which is atomic on POSIX.
+   A reader either sees the old file or the new one, never a partial one. */
+function writeJsonAtomic(file, value) {
+  ensureDir();
+  const tmp = file + '.tmp-' + process.pid + '-' + Date.now();
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+/* ------------------------------------------------------------------ queue ---
+   One chain for every mutation. Without this, two concurrent POSTs can both
+   read the same array and the second write silently drops the first record. */
+let chain = Promise.resolve();
+function serialise(fn) {
+  const run = chain.then(fn, fn);
+  /* keep the chain alive even if a task rejects */
+  chain = run.catch(() => {});
+  return run;
+}
+
+/* ---------------------------------------------------------------- records --- */
+function loadRecords() {
+  const file = readJson(RECORDS_FILE, { version: 1, records: [] });
+  if (!file || !Array.isArray(file.records)) return { version: 1, records: [] };
+  return file;
+}
+
+function nextCode(records) {
+  const year = new Date().getFullYear();
+  const prefix = 'SLB-WC-' + year + '-';
+  let max = 0;
+  records.forEach((r) => {
+    const code = String(r.code || '');
+    if (code.indexOf(prefix) === 0) {
+      const n = parseInt(code.slice(prefix.length), 10);
+      if (isFinite(n) && n > max) max = n;
+    }
+  });
+  return prefix + String(max + 1).padStart(4, '0');
+}
+
+/* Validation kept server-side. The client validates for UX; the server validates
+   because a client can be bypassed. */
+function validateRecord(input) {
+  const problems = [];
+  const t = (v) => String(v == null ? '' : v).trim();
+
+  if (!t(input.title)) problems.push('title is required');
+  else if (t(input.title).length > 120) problems.push('title must be 120 characters or fewer');
+  if (!t(input.problem_statement)) problems.push('problem_statement is required');
+  if (t(input.priority_id) && PRIORITIES.indexOf(t(input.priority_id)) < 0) {
+    problems.push('priority_id must be one of ' + PRIORITIES.join(', '));
+  }
+  if (input.stage && STAGES.indexOf(input.stage) < 0) problems.push('unknown stage');
+  if (input.status && STATUSES.indexOf(input.status) < 0) problems.push('unknown status');
+  if (input.type && TYPES.indexOf(input.type) < 0) problems.push('unknown type');
+  if (input.sensitivity && SENSITIVITY.indexOf(input.sensitivity) < 0) problems.push('unknown sensitivity');
+
+  return problems;
+}
+
+function createRecord(input, actor) {
+  return serialise(() => {
+    const problems = validateRecord(input);
+    if (problems.length) return { error: problems.join('; '), problems };
+
+    const file = loadRecords();
+    const now = new Date().toISOString();
+    /* Only these may come from the client. id, code, audit fields and the
+       transition log are server-owned: a caller must not be able to choose its
+       own identity or forge history. */
+    const CLIENT_FIELDS = ['title', 'problem_statement', 'hypothesis', 'priority_id', 'domain',
+      'type', 'stage', 'status', 'sensitivity', 'owner_id', 'sponsor_id', 'contributors',
+      'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text',
+      'derived', 'scores', 'maturity'];
+    const clean = {};
+    CLIENT_FIELDS.forEach((k) => { if (k in input) clean[k] = input[k]; });
+    const record = Object.assign({}, clean, {
+      id: crypto.randomUUID(),
+      code: nextCode(file.records),
+      /* §5.2.1: stage and status are required; an unset stage is `idea` */
+      stage: clean.stage || 'idea',
+      status: clean.status || 'draft',
+      type: clean.type || 'digital_product',
+      sensitivity: clean.sensitivity || 'open',
+      maturity: clean.maturity || 'unscored',
+      stage_entered_at: now,
+      created_at: now,
+      updated_at: now,
+      created_by: actor || input.created_by || null,
+      /* recorded explicitly, because there is no real authentication yet */
+      identity_note: 'self-declared — no login is wired up yet',
+      transitions: [{
+        from: null, to: clean.stage || 'idea', gate: null,
+        decided_by: actor || input.created_by || null,
+        reason: 'record created',
+        at: now
+      }]
+    });
+    file.records.push(record);
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: now, action: 'record.created', code: record.code, by: actor || null });
+    return record;
+  });
+}
+
+function listRecords(filter) {
+  const f = filter || {};
+  const file = loadRecords();
+  let out = file.records.slice();
+  if (f.stage) out = out.filter((r) => r.stage === f.stage);
+  if (f.status) out = out.filter((r) => r.status === f.status);
+  if (f.priority_id) out = out.filter((r) => r.priority_id === f.priority_id);
+  if (f.q) {
+    const q = String(f.q).toLowerCase();
+    out = out.filter((r) => (String(r.title) + ' ' + String(r.code)).toLowerCase().indexOf(q) >= 0);
+  }
+  /* newest first — the inbox wants the latest submission on top */
+  out.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  return {
+    total: file.records.length,
+    returned: out.length,
+    records: out.map((r) => ({
+      id: r.id, code: r.code, title: r.title, stage: r.stage, status: r.status,
+      priority_id: r.priority_id, type: r.type, domain: r.domain || null,
+      created_at: r.created_at, updated_at: r.updated_at, created_by: r.created_by || null
+    }))
+  };
+}
+
+function getRecord(code) {
+  const file = loadRecords();
+  return file.records.filter((r) => r.code === code)[0] || null;
+}
+
+function updateRecord(code, patch, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const idx = file.records.findIndex((r) => r.code === code);
+    if (idx < 0) return { error: 'No record with code ' + code };
+
+    const before = file.records[idx];
+    const now = new Date().toISOString();
+    const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
+      'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
+      'scores', 'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
+      'derived', 'readings', 'observations', 'blockers'];
+    const next = Object.assign({}, before);
+    const changed = [];
+    allowed.forEach((k) => {
+      if (k in patch && JSON.stringify(patch[k]) !== JSON.stringify(before[k])) {
+        next[k] = patch[k];
+        changed.push(k);
+      }
+    });
+    if (!changed.length) return { unchanged: true, record: before };
+
+    /* §I1: a stage change must be recorded as a transition, not just overwritten */
+    if (patch.stage && patch.stage !== before.stage) {
+      if (STAGES.indexOf(patch.stage) < 0) return { error: 'unknown stage' };
+      next.transitions = (before.transitions || []).concat([{
+        from: before.stage, to: patch.stage, gate: patch.gate || null,
+        decided_by: actor || null, reason: patch.reason || null, at: now
+      }]);
+      next.stage_entered_at = now;
+    }
+    next.updated_at = now;
+    file.records[idx] = next;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: now, action: 'record.updated', code: code, fields: changed, by: actor || null });
+    return { record: next, changed };
+  });
+}
+
+/* ------------------------------------------------------------------ audit --- */
+function appendAudit(entry) {
+  try {
+    ensureDir();
+    const log = readJson(AUDIT_FILE, []);
+    const list = Array.isArray(log) ? log : [];
+    list.push(entry);
+    /* keep the log bounded; this is an operational trail, not an archive */
+    const trimmed = list.length > 5000 ? list.slice(list.length - 5000) : list;
+    writeJsonAtomic(AUDIT_FILE, trimmed);
+  } catch (e) {
+    console.error('[store] audit write failed:', e.message);
+  }
+}
+
+function listAudit(limit) {
+  const log = readJson(AUDIT_FILE, []);
+  const list = Array.isArray(log) ? log : [];
+  const n = Math.max(1, Math.min(Number(limit) || 100, 1000));
+  return list.slice(Math.max(0, list.length - n)).reverse();
+}
+
+function stats() {
+  const file = loadRecords();
+  const byStage = {};
+  file.records.forEach((r) => { byStage[r.stage] = (byStage[r.stage] || 0) + 1; });
+  return { total: file.records.length, by_stage: byStage, data_dir: DATA_DIR };
+}
+
+module.exports = {
+  DATA_DIR, RECORDS_FILE, AUDIT_FILE,
+  STAGES, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
+  createRecord, listRecords, getRecord, updateRecord,
+  listAudit, appendAudit, stats, validateRecord
+};

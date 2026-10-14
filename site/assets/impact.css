@@ -1,0 +1,89 @@
+/* ============================================================================
+   Impact Cockpit. Reuses .mp-hero, .kpi-strip, .kpi-card, .sbx-note, .wb-h.
+   ========================================================================== */
+
+.impact-priority {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.impact-prio {
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(240, 246, 254, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 44px -34px rgba(11, 42, 109, 0.8), inset 0 1px 0 #fff;
+}
+.impact-prio-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+.impact-prio-name { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--brand-800); }
+.impact-prio-value { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand-700); font-variant-numeric: tabular-nums; }
+.impact-prio-meta {
+  display: flex; flex-wrap: wrap; gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 10.5px; color: var(--ink-400);
+}
+.impact-prio-share { color: var(--brand-600); font-weight: 700; }
+.impact-prio-note { margin: 8px 0 0; font-size: 10.5px; line-height: 1.45; color: var(--ink-300); }
+
+.impact-bar {
+  height: 7px; border-radius: var(--r-pill);
+  background: rgba(37, 99, 235, 0.1);
+  overflow: hidden;
+}
+.impact-bar-fill {
+  display: block; height: 100%; border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--brand-400), var(--brand-600));
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.impact-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.impact-panel {
+  padding: 20px 22px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(240, 246, 254, 0.84));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 44px -34px rgba(11, 42, 109, 0.8), inset 0 1px 0 #fff;
+}
+.impact-lede { margin: 0 0 14px; font-size: 11.5px; line-height: 1.5; color: var(--ink-400); }
+.impact-row { margin-bottom: 13px; }
+.impact-row--empty { opacity: 0.55; }
+.impact-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.impact-row-label { font-size: 12px; font-weight: 600; color: var(--ink-700); }
+.impact-row-count { font-size: 12px; font-weight: 700; color: var(--brand-700); font-variant-numeric: tabular-nums; }
+.impact-foot { margin: 12px 0 0; font-size: 10px; line-height: 1.45; color: var(--ink-300); font-style: italic; }
+
+.impact-stat { padding: 13px 0; border-bottom: 1px solid rgba(37, 99, 235, 0.08); }
+.impact-stat:last-child { border-bottom: 0; }
+.impact-stat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.impact-stat-label { font-size: 12px; font-weight: 600; color: var(--ink-700); }
+.impact-stat-value { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--brand-700); }
+.impact-stat-note { margin: 5px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--ink-400); }
+.impact-reasons { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(37, 99, 235, 0.1); }
+.impact-reason { margin: 0 0 8px; font-size: 11.5px; line-height: 1.5; color: var(--ink-700); }
+.impact-reason-by { color: var(--ink-300); }
+
+.impact-recon { padding: 20px 22px; border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 16px 34px -30px rgba(11, 42, 109, 0.8), inset 0 1px 0 #fff; }
+.impact-recon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.impact-recon-col { display: flex; flex-direction: column; gap: 4px; }
+.impact-recon-key { font-size: 9.5px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--brand-500); }
+.impact-recon-val { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; color: var(--brand-800); }
+.impact-recon-detail { font-size: 10.5px; color: var(--ink-400); }
+.impact-recon-col--delta .impact-recon-val { color: var(--ink-500); }
+.impact-recon-explain {
+  margin: 18px 0 0; padding-top: 15px;
+  border-top: 1px solid rgba(37, 99, 235, 0.1);
+  font-size: 12px; line-height: 1.6; color: var(--ink-500);
+}
+
+@media (max-width: 720px) {
+  .impact-recon-val { font-size: 22px; }
+  .impact-prio-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+}

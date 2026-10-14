@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+/**
+ * Spark Lab — local preview server (Phase 0 deliverable harness)
+ *
+ *   node server.js            → http://localhost:3002
+ *   PORT=3010 node server.js  → http://localhost:3010
+ *
+ * Zero dependencies: static files from ./site + a projection API stub that
+ * mirrors the read-model contract in SPARK-LAB-ARCHITECTURE.md §8.4.
+ * The site works with the stub disabled (it falls back to embedded values),
+ * which is why every number renders in the approved design out of the box.
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const store = require('./store.js');
+
+const PORT = Number(process.env.PORT || 3002);
+const HOST = process.env.HOST || '127.0.0.1';
+const ROOT = path.join(__dirname, 'site');
+const LIVE_PROJECTION = process.env.LIVE_PROJECTION === '1';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8'
+};
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, {
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    ...headers
+  });
+  res.end(body);
+}
+
+function serveFile(res, filePath) {
+  fs.readFile(filePath, (err, buf) => {
+    if (err) return send(res, 404, 'Not found', { 'content-type': 'text/plain; charset=utf-8' });
+    send(res, 200, buf, {
+      'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+      'cache-control': 'no-cache'
+    });
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = decodeURIComponent(url.pathname);
+  const log = `${new Date().toISOString()} ${req.method} ${pathname}`;
+
+  // --- ops endpoints -------------------------------------------------------
+  if (pathname === '/health') {
+    console.log(`${log} → 200`);
+    return send(res, 200, JSON.stringify({ status: 'ok', service: 'spark-lab-preview', port: PORT }),
+      { 'content-type': 'application/json' });
+  }
+
+  // --- read-model projection contract (architecture §5.4 / §8.4) -----------
+  if (pathname === '/api/v1/projections/homepage') {
+    if (!LIVE_PROJECTION) {
+      // Stub disabled → the client keeps the embedded contract values.
+      console.log(`${log} → 204 (stub disabled; client uses embedded projection)`);
+      return send(res, 204, '');
+    }
+    const model = {
+      generatedAt: new Date().toISOString(),
+      source: 'projection-stub',
+      impact: [
+        { key: 'ideas_submitted',    value: 234,      display: '234',    label: 'Ideas Submitted',    icon: 'i-bulb',   delta: '+38 this quarter' },
+        { key: 'projects_validated', value: 56,       display: '56',     label: 'Projects Validated', icon: 'i-check',  delta: '+11 this quarter' },
+        { key: 'products_deployed',  value: 32,       display: '32',     label: 'Products Deployed',  icon: 'i-rocket', delta: '+6 this quarter' },
+        { key: 'hours_saved',        value: 18000,    display: '18K',    label: 'Hours Saved',        icon: 'i-clock',  delta: 'finance validated' },
+        { key: 'cost_reduction',     value: 4200000,  display: '$4.2M',  label: 'Cost Reduction',     icon: 'i-dollar', delta: 'Half The Cost' },
+        { key: 'revenue_enabled',    value: 12700000, display: '$12.7M', label: 'Revenue Enabled',    icon: 'i-chart',  delta: 'Double The Value' }
+      ]
+    };
+    console.log(`${log} → 200 (live projection)`);
+    return send(res, 200, JSON.stringify(model), { 'content-type': 'application/json' });
+  }
+
+  /* --- record API: the write path. Colleagues submit; everyone reads. --------
+     Shape follows SPARK-LAB-ARCHITECTURE.md §5.2.1. No authentication yet, so
+     `created_by` is self-declared and the record says so. */
+  if (pathname === '/api/v1/records' || pathname.startsWith('/api/v1/records/')) {
+    const actor = req.headers['x-sparklab-actor'] || null;
+    const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+
+    /* Over-size bodies are answered with 413 rather than dropped mid-stream: a
+       client that gets a connection reset cannot tell a size limit from an
+       outage. The listener stays attached so the socket is drained cleanly. */
+    const readBody = () => new Promise((resolve) => {
+      let raw = '';
+      let settled = false;
+      const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+      req.on('data', (chunk) => {
+        raw += chunk;
+        if (raw.length > 512 * 1024 && !settled) finish({ error: 'payload too large', too_large: true });
+      });
+      req.on('end', () => {
+        if (settled) return;
+        if (!raw) return finish({});
+        try { finish(JSON.parse(raw)); } catch (e) { finish({ error: 'body was not valid JSON' }); }
+      });
+      req.on('error', () => finish({ error: 'request stream failed' }));
+    });
+
+    const codeOf = () => decodeURIComponent(pathname.replace('/api/v1/records', '').replace(/^\//, ''));
+    /* refuse anything that is not a plain record code — the code reaches the store */
+    const safeCode = (c) => /^[A-Za-z0-9._-]{1,64}$/.test(c);
+
+    if (pathname === '/api/v1/records') {
+      if (req.method === 'POST') {
+        return readBody().then((body) => {
+          if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+          return store.createRecord(body, actor).then((result) => {
+            if (result && result.error) return json(422, { error: result.error, problems: result.problems });
+            console.log(`${log} → 201 ${result.code}`);
+            return json(201, { record: result });
+          });
+        }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
+      }
+      if (req.method === 'GET') {
+        return json(200, store.listRecords({
+          stage: url.searchParams.get('stage'),
+          status: url.searchParams.get('status'),
+          priority_id: url.searchParams.get('priority_id'),
+          q: url.searchParams.get('q')
+        }));
+      }
+      return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
+    }
+
+    const code = codeOf();
+    if (!safeCode(code)) return json(400, { error: 'invalid record code' });
+
+    if (req.method === 'GET') {
+      const found = store.getRecord(code);
+      if (!found) return json(404, { error: 'No record with code ' + code });
+      return json(200, { record: found });
+    }
+    if (req.method === 'PATCH' || req.method === 'PUT') {
+      return readBody().then((body) => {
+        if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+        return store.updateRecord(code, body, actor).then((result) => {
+          if (result && result.error) return json(404, { error: result.error });
+          console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);
+          return json(200, result);
+        });
+      }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
+    }
+    return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
+  }
+
+  if (pathname === '/api/v1/stats') {
+    return send(res, 200, JSON.stringify(store.stats()), { 'content-type': 'application/json' });
+  }
+
+  /* how many ideas have actually been collected — the honest funnel input */
+  if (pathname === '/api/v1/audit') {
+    return send(res, 200, JSON.stringify({ entries: store.listAudit(url.searchParams.get('limit')) }),
+      { 'content-type': 'application/json' });
+  }
+
+  if (pathname.startsWith('/api/')) {
+    return send(res, 404, JSON.stringify({ error: 'not_implemented', path: pathname }),
+      { 'content-type': 'application/json' });
+  }
+
+  // --- clean platform routes ------------------------------------------------
+  // /catalog                  → the deployment layer (Solution Catalog)
+  // /catalog/<product-slug>   → that solution's detail page
+  // /pipeline                 → Foundry / Sandbox work not yet in the catalog
+  // /marketplace[...]         → permanent redirect to /catalog[...]
+  if (pathname === '/marketplace' || pathname.startsWith('/marketplace/')) {
+    const to = pathname.replace('/marketplace', '/catalog') + (url.search || '');
+    console.log(`${log} → 308 ${to}`);
+    res.writeHead(308, { location: to, 'cache-control': 'no-store' });
+    return res.end();
+  }
+
+  if (pathname === '/gate3' || pathname === '/gate3/') {
+    return serveFile(res, path.join(ROOT, 'gate3.html'));
+  }
+
+  if (pathname === '/admin' || pathname === '/admin/') {
+    return serveFile(res, path.join(ROOT, 'admin.html'));
+  }
+
+  if (pathname === '/impact' || pathname === '/impact/') {
+    return serveFile(res, path.join(ROOT, 'impact.html'));
+  }
+
+  if (pathname === '/gate2' || pathname === '/gate2/') {
+    return serveFile(res, path.join(ROOT, 'gate2.html'));
+  }
+
+  if (pathname === '/sandbox' || pathname === '/sandbox/') {
+    return serveFile(res, path.join(ROOT, 'sandbox.html'));
+  }
+
+  if (pathname === '/pipeline' || pathname === '/pipeline/') {
+    console.log(`${log} → 200 (pipeline)`);
+    return serveFile(res, path.join(ROOT, 'pipeline.html'));
+  }
+
+  if (pathname === '/catalog' || pathname === '/catalog/') {
+    console.log(`${log} → 200 (catalog)`);
+    return serveFile(res, path.join(ROOT, 'catalog.html'));
+  }
+
+  const productMatch = /^\/catalog\/([a-z0-9-]+)\/?$/i.exec(pathname);
+  if (productMatch) {
+    const slug = productMatch[1].toLowerCase();
+    const dataFile = path.join(ROOT, 'assets', 'catalog-data.js');
+    const known = fs.existsSync(dataFile) &&
+      fs.readFileSync(dataFile, 'utf8').includes(`slug: '${slug}'`);
+    if (!known) {
+      console.log(`${log} → 404 (unknown solution slug)`);
+      return send(res, 404, 'Unknown solution', { 'content-type': 'text/plain; charset=utf-8' });
+    }
+    console.log(`${log} → 200 (solution: ${slug})`);
+    return serveFile(res, path.join(ROOT, 'product.html'));
+  }
+
+  // --- static site ---------------------------------------------------------
+  const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const target = path.resolve(ROOT, rel);
+  if (!target.startsWith(ROOT)) return send(res, 403, 'Forbidden', { 'content-type': 'text/plain' });
+
+  fs.stat(target, (err, stat) => {
+    if (!err && stat.isFile()) {
+      console.log(`${log} → 200`);
+      return serveFile(res, target);
+    }
+    if (!err && stat.isDirectory()) {
+      const idx = path.join(target, 'index.html');
+      if (fs.existsSync(idx)) { console.log(`${log} → 200 (index)`); return serveFile(res, idx); }
+    }
+    // SPA-style fallback for unknown document routes
+    if (!path.extname(pathname)) {
+      console.log(`${log} → 200 (fallback index.html)`);
+      return serveFile(res, path.join(ROOT, 'index.html'));
+    }
+    console.log(`${log} → 404`);
+    send(res, 404, 'Not found', { 'content-type': 'text/plain; charset=utf-8' });
+  });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`\n  Spark Lab — Innovation Operating System`);
+  console.log(`  Local preview : http://localhost:${PORT}`);
+  console.log(`  Serving       : ${ROOT}`);
+  console.log(`  Record store  : ${store.DATA_DIR}`);
+  console.log(`  Projection API: /api/v1/projections/homepage ${LIVE_PROJECTION ? '(live stub)' : '(stub off → client uses embedded contract)'}`);
+  console.log(`  Stop with Ctrl+C\n`);
+});

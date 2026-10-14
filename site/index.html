@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spark Lab — Innovation Operating System for CHG Well Construction</title>
+<meta name="description" content="Spark Lab turns ideas into deployed products, automation and measurable value. Foundry → Sandbox → Cognitive Studio → Deployment. One platform, one pipeline, infinite innovation." />
+<meta name="theme-color" content="#0f3d99" />
+<meta property="og:title" content="Spark Lab — Accelerating Innovation Through Ideas, Experimentation and AI" />
+<meta property="og:description" content="The Innovation Operating System for CHG Well Construction." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<!-- Typography: local-first (offline-safe on localhost). Add the SLB brand webfont
+     here when the licensed font files are available from the design system. -->
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/style.css" />
+<link rel="stylesheet" href="./assets/product-components.css" />
+<link rel="stylesheet" href="./assets/foundry-intake.css" />
+</head>
+<body>
+
+<!-- ======================= SVG ICON SPRITE ======================= -->
+
+<!-- ======================= HEADER ======================= -->
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="#top" aria-label="SLB Spark Lab home">
+      <span class="brand-mark">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="slbGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1750c8"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 2.6 27.6 9v14L16 29.4 4.4 23V9z" fill="url(#slbGrad)"/>
+          <path d="M16 6.6 23.8 11v10L16 25.4 8.2 21V11z" fill="#0b2a6d" opacity=".55"/>
+          <path d="M9.6 18.6c3.2-2.4 5.4-5.2 6.6-8.4 1.2 3.2 3.4 6 6.6 8.4-2.4-.7-4.6-.9-6.6-.5-2-.4-4.2-.2-6.6.5z" fill="#eaf5ff"/>
+        </svg>
+        <span class="logo-text">SLB</span>
+      </span>
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#top" data-spy="top" aria-current="true">Overview</a>
+      <a href="#engines" data-spy="engines">Engines</a>
+      <a href="#catalog" data-spy="catalog">Catalog</a>
+      <a href="#priorities" data-spy="priorities">Priorities</a>
+      <a href="./pipeline.html">Pipeline</a>
+      <a href="./sandbox.html">Sandbox</a>
+      <a href="./gate2.html">Gate 2</a>
+      <a href="./gate3.html">Gate 3</a>
+      <a href="#impact" data-spy="impact">Impact</a>
+    </nav>
+
+    <div class="head-tools">
+      <a class="tool-link" href="#about">About</a>
+      <button class="icon-btn" type="button" data-action="help" aria-label="Help and guided tour">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-help"/></svg>
+      </button>
+      <button class="avatar-btn" type="button" data-action="account" aria-label="Account menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" type="button" data-action="menu" aria-label="Open navigation" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><use href="#i-menu"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ======================= HERO ======================= -->
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-grid">
+    <div class="hero-copy reveal">
+      <p class="eyebrow" style="letter-spacing:.24em;font-size:12px;">Spark Lab</p>
+      <h1 class="hero-title" id="hero-title">
+        <span class="grad">Accelerating Innovation</span><br />
+        Through Ideas,<br />
+        <span class="grad">Experimentation</span> and AI
+      </h1>
+      <p class="hero-lead">Transforming ideas into deployable products, automation and measurable value.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#engines">
+          Explore Innovation
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>
+        </a>
+        <button class="btn btn-ghost" type="button" data-action="submit-idea">Submit Idea</button>
+      </div>
+    </div>
+
+    <!-- Signature glass-layered architecture -->
+    <div class="layer-stack reveal" data-delay="1" aria-label="The four operating layers of Spark Lab">
+      <span class="connector" aria-hidden="true"></span>
+
+      <!-- LAYER 1 — FOUNDRY -->
+      <article class="layer layer--foundry">
+        <div class="layer-head">
+          <span class="layer-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"/></svg>
+          </span>
+          <h2 class="layer-title">Foundry</h2>
+        </div>
+        <div class="layer-body">
+          <div class="mini">
+            <div class="mini-label">Ideas</div>
+            <div class="dot-row" style="margin-bottom:8px;">
+              <span class="dot dot--cyan"></span><span class="dot"></span><span class="dot dot--blue"></span><span class="dot"></span>
+            </div>
+            <div class="line-rows"><span class="line w84"></span><span class="line w52"></span></div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Status</div>
+            <div class="stat-inline"><b data-live="ideas_submitted">234</b><span>captured</span></div>
+            <div class="line-rows" style="margin-top:7px;"><span class="line w70"></span><span class="line w38"></span></div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Timeline</div>
+            <div class="avatar-row">
+              <span class="avatar avatar--a">JD</span>
+              <div class="line-rows" style="flex:1;gap:5px;"><span class="line w84" style="height:5px"></span><span class="line w52" style="height:5px"></span></div>
+            </div>
+            <div class="avatar-stack" style="margin-top:9px;">
+              <span class="avatar avatar--b">ML</span><span class="avatar avatar--c">SC</span><span class="avatar avatar--plain">+4</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 2 — SANDBOX -->
+      <article class="layer layer--sandbox">
+        <div class="layer-head">
+          <span class="layer-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flask"/></svg>
+          </span>
+          <h2 class="layer-title">Sandbox</h2>
+        </div>
+        <div class="layer-body">
+          <div class="mini">
+            <div class="mini-label">Test Run</div>
+            <div class="gauge">
+              <span class="gauge-ring" data-value="78%"></span>
+              <div class="line-rows" style="flex:1;gap:5px;">
+                <span class="line w84" style="height:5px"></span><span class="line w52" style="height:5px"></span>
+              </div>
+            </div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Validation</div>
+            <div class="line-rows" style="gap:7px;">
+              <span class="dot-row" style="gap:7px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#14a06a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+                <span class="line w84" style="flex:1;height:5px"></span>
+              </span>
+              <span class="dot-row" style="gap:7px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#14a06a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+                <span class="line w70" style="flex:1;height:5px"></span>
+              </span>
+              <span class="dot-row" style="gap:7px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#14a06a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+                <span class="line w52" style="flex:1;height:5px"></span>
+              </span>
+            </div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Data Flow</div>
+            <div class="node-map">
+              <svg viewBox="0 0 100 44" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <g stroke="rgba(59,111,224,.5)" stroke-width="1.1" fill="none">
+                  <path d="M14 10 L44 22 L14 34"/><path d="M44 22 L82 8"/><path d="M44 22 L82 24"/><path d="M44 22 L78 38"/>
+                </g>
+                <g>
+                  <circle cx="14" cy="10" r="6" fill="#dbeafe" stroke="#60a5fa"/><circle cx="14" cy="34" r="5" fill="#dbeafe" stroke="#60a5fa"/>
+                  <circle cx="44" cy="22" r="9" fill="#2563eb"/><path d="M40.5 22l2.6 2.6 4.6-5.2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                  <circle cx="82" cy="8" r="5" fill="#dbeafe" stroke="#60a5fa"/><circle cx="82" cy="24" r="6" fill="#bfdbfe" stroke="#3b82f6"/><circle cx="78" cy="38" r="5" fill="#dbeafe" stroke="#60a5fa"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 3 — COGNITIVE STUDIO -->
+      <article class="layer layer--studio">
+        <div class="layer-head">
+          <span class="layer-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"/></svg>
+          </span>
+          <h2 class="layer-title">Cognitive Studio</h2>
+        </div>
+        <div class="layer-body">
+          <div class="mini">
+            <div class="mini-label">Models</div>
+            <div class="line-rows" style="gap:6px;">
+              <span class="dot-row" style="gap:6px;">Model <span class="dot dot--blue" style="margin-left:auto"></span></span>
+              <span class="dot-row" style="gap:6px;">Version <span class="dot dot--cyan" style="margin-left:auto"></span></span>
+              <span class="dot-row" style="gap:6px;">Drift <span class="dot" style="margin-left:auto"></span></span>
+            </div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Insights</div>
+            <div class="bar-stack" aria-hidden="true">
+              <i style="height:40%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:86%"></i><i style="height:70%"></i><i style="height:100%"></i>
+            </div>
+            <div class="line-rows" style="margin-top:8px;"><span class="line w70"></span></div>
+          </div>
+          <div class="mini">
+            <div class="mini-label">Automation</div>
+            <div class="node-map">
+              <svg viewBox="0 0 120 44" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <g stroke="rgba(59,111,224,.45)" stroke-width="1.1" fill="none">
+                  <path d="M28 22 H52"/><path d="M78 22 H96"/><path d="M52 22 C60 8 68 8 78 22"/><path d="M52 22 C60 36 68 36 78 22"/>
+                </g>
+                <rect x="10" y="14" width="20" height="16" rx="4" fill="#fff" stroke="#93c5fd"/>
+                <rect x="96" y="14" width="18" height="16" rx="4" fill="#fff" stroke="#93c5fd"/>
+                <circle cx="65" cy="22" r="10" fill="#2563eb"/>
+                <path d="M61 22h8M65 18v8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="30" cy="8" r="3.5" fill="#bfdbfe" stroke="#60a5fa"/>
+                <circle cx="30" cy="36" r="3.5" fill="#bfdbfe" stroke="#60a5fa"/>
+                <circle cx="90" cy="34" r="3.5" fill="#bfdbfe" stroke="#60a5fa"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 4 — PRODUCTS -->
+      <article class="layer layer--products">
+        <div class="layer-head">
+          <span class="layer-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"/></svg>
+          </span>
+          <h2 class="layer-title">Products</h2>
+        </div>
+        <div class="layer-body">
+          <span class="solution-chip"><i></i>DPC</span>
+          <span class="solution-chip"><i></i>Drilling Engineering Plus</span>
+          <span class="solution-chip"><i></i>Surface Data Portal</span>
+          <span class="solution-chip"><i></i>Failure Report Generator</span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= ENGINES ======================= -->
+<section class="section wrap" id="engines" aria-labelledby="engines-h">
+  <div class="sec-head reveal">
+    <p class="eyebrow">Three Core Engines</p>
+    <h2 class="h2" id="engines-h">Three engines. One platform.</h2>
+    <p class="sub">Spark Lab is built on three powerful engines that turn ideas into impact.</p>
+  </div>
+  <div class="engine-grid">
+    <article class="glass engine-card reveal">
+      <p class="engine-key">Foundry</p>
+      <h3 class="engine-title">Idea Factory</h3>
+      <p class="engine-desc">Capture, prioritize, and challenge the best ideas.</p>
+      <div class="engine-caps">
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bulb"/></svg></span><span class="cap-label">Capture</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-target"/></svg></span><span class="cap-label">Prioritize</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg></span><span class="cap-label">Challenge</span></div>
+      </div>
+    </article>
+
+    <article class="glass engine-card reveal" data-delay="1">
+      <p class="engine-key">Sandbox</p>
+      <h3 class="engine-title">Experimentation Hub</h3>
+      <p class="engine-desc">Prototype, pilot, and validate solutions at speed.</p>
+      <div class="engine-caps">
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flask"/></svg></span><span class="cap-label">Prototype</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-rocket"/></svg></span><span class="cap-label">Pilot</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span><span class="cap-label">Validation</span></div>
+      </div>
+    </article>
+
+    <article class="glass engine-card reveal" data-delay="2">
+      <p class="engine-key">Cognitive Studio</p>
+      <h3 class="engine-title">AI &amp; Digital Intelligence</h3>
+      <p class="engine-desc">Empower decision makers and build digital products with AI.</p>
+      <div class="engine-caps">
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></span><span class="cap-label">Automation</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"/></svg></span><span class="cap-label">Digital Products</span></div>
+        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chart"/></svg></span><span class="cap-label">Decision Support</span></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ======================= MARKETPLACE ======================= -->
+<section class="section wrap" id="catalog" aria-labelledby="market-h">
+  <div class="sec-head reveal">
+    <p class="eyebrow">Solution Catalog</p>
+    <h2 class="h2" id="market-h">Solutions built to scale.</h2>
+    <p class="sub">Built solutions available for adoption and reuse across SLB.</p>
+  </div>
+  <div class="market-grid" id="market-grid"><!-- rendered from assets/data.js projection --></div>
+</section>
+
+<!-- ======================= PRIORITIES ======================= -->
+<section class="section wrap" id="priorities" aria-labelledby="priorities-h">
+  <div class="sec-head reveal">
+    <p class="eyebrow">Strategic Priorities</p>
+    <h2 class="h2" id="priorities-h">Focus areas that drive impact.</h2>
+    <p class="sub">Every innovation is aligned with our core strategic priorities.</p>
+  </div>
+  <div class="priority-grid">
+    <article class="priority-card reveal">
+      <span class="priority-icon" aria-hidden="true">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.4"/><path d="M11 5V2.4M19 13h2.6"/><path d="m17.6 6.4 2.6-2.6"/><path d="M6 8 3.4 5.4"/><path d="M17.6 6.4 12.4 11.6"/></svg>
+      </span>
+      <h3 class="priority-title">Half<br />The Cost</h3>
+      <p class="priority-sub">Step-change efficiency.</p>
+      <div class="priority-stat"><b>-$4.2M</b><span>validated</span></div>
+    </article>
+
+    <article class="priority-card reveal" data-delay="1">
+      <span class="priority-icon" aria-hidden="true">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6.5 20v-6.5M11.5 20V9M16.5 20v-4.5"/><path d="m5 11 4.5-5 3.5 3.5L19.5 3"/><path d="M15.6 3h3.9v3.9"/></svg>
+      </span>
+      <h3 class="priority-title">Double<br />The Value</h3>
+      <p class="priority-sub">More production. Better outcomes.</p>
+      <div class="priority-stat"><b>+$12.7M</b><span>revenue enabled</span></div>
+    </article>
+
+    <article class="priority-card reveal" data-delay="2">
+      <span class="priority-icon" aria-hidden="true">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M19.6 14.6a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.3 1.1z"/></svg>
+      </span>
+      <h3 class="priority-title">Continuous<br />Improvement</h3>
+      <p class="priority-sub">Incremental impact at scale.</p>
+      <div class="priority-stat"><b>18K</b><span>hours saved</span></div>
+    </article>
+  </div>
+</section>
+
+<!-- ======================= PIPELINE ======================= -->
+<section class="section wrap" id="pipeline" aria-labelledby="pipeline-h">
+  <div class="sec-head reveal">
+    <p class="eyebrow">Innovation Pipeline</p>
+    <h2 class="h2" id="pipeline-h">From idea to impact.</h2>
+    <p class="sub">Track innovations through every stage — or open the full <a href="./pipeline.html" style="color:var(--brand-500);font-weight:600">Innovation Pipeline</a> to see what each operating layer is holding.</p>
+  </div>
+  <div class="glass pipeline-wrap reveal" id="pipeline-board">
+    <div class="stage-flow" role="tablist" aria-label="Innovation lifecycle stages" id="stage-flow"><!-- rendered --></div>
+    <div class="stage-detail" id="stage-detail" role="tabpanel" aria-live="polite"><!-- rendered --></div>
+
+    <div class="lane-track">
+      <span class="lane-axis" aria-hidden="true"></span>
+      <span class="lane-cap">Live pipeline</span>
+      <div class="lane" id="lane"><!-- rendered --></div>
+    </div>
+
+    <div class="lane-row" id="lane-row"><!-- rendered --></div>
+  </div>
+</section>
+
+<!-- ======================= IMPACT ======================= -->
+<section class="section wrap" id="impact" aria-labelledby="impact-h">
+  <div class="sec-head reveal">
+    <p class="eyebrow">Impact Dashboard</p>
+    <h2 class="h2" id="impact-h">Impact at a glance.</h2>
+    <p class="sub">Executive metrics that matter.</p>
+  </div>
+  <div class="impact-grid" id="impact-grid"><!-- rendered from projection --></div>
+</section>
+</main>
+
+<!-- ======================= FOOTER ======================= -->
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <p class="foot-eyebrow">One Platform</p>
+        <p class="foot-title">One Platform</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">One Pipeline</p>
+        <p class="foot-title">One Pipeline</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Infinite Innovation</p>
+        <p class="foot-title">Infinite Innovation</p>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Innovation Operating System for CHG Well Construction</span>
+      <nav aria-label="Footer">
+        <a href="#engines">Engines</a>
+        <a href="#catalog">Catalog</a>
+        <a href="#priorities">Priorities</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#impact">Impact</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<!-- ======================= SUBMIT IDEA MODAL ======================= -->
+<div class="modal-backdrop" id="idea-modal" role="dialog" aria-modal="true" aria-labelledby="idea-modal-title" hidden>
+  <div class="glass modal modal--foundry">
+    <!-- ============ STEP 1 · INTAKE — exactly one required field ============ -->
+    <div class="foundry-step" id="foundry-intake">
+      <h2 class="modal-title" id="idea-modal-title">Submit an idea to the Foundry</h2>
+      <p class="modal-sub">Describe it in your own words. The Foundry structures it into an
+        Innovation Record draft — nothing here is submitted to a gate.</p>
+
+      <form id="idea-form" novalidate>
+        <div class="field">
+          <label for="idea-text">Your idea</label>
+          <textarea id="idea-text" name="idea" rows="7" maxlength="1200"
+            placeholder="Describe your idea in your own words." required></textarea>
+        </div>
+        <p class="idea-example">
+          <span class="idea-example-key">For example</span>
+          “Every morning engineers spend nearly two hours compiling reports for the morning
+          meeting. I believe AI could automatically consolidate overnight data and prepare a
+          draft summary.”
+          <button class="idea-example-use" type="button" data-action="use-example">Use this example</button>
+        </p>
+        <div class="modal-foot">
+          <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="submit" id="foundry-generate">Generate Innovation Brief</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ============ STEP 2 · AI STRUCTURING ============ -->
+    <div class="foundry-step" id="foundry-progress" hidden>
+      <h2 class="modal-title">Structuring your idea…</h2>
+      <p class="modal-sub" id="foundry-progress-note">Reading the idea and extracting signals.</p>
+      <div class="foundry-progress-track"><i id="foundry-progress-bar"></i></div>
+      <div class="foundry-skeleton" id="foundry-skeleton"><!-- revealed field by field --></div>
+    </div>
+
+    <!-- An unfinished draft is offered back rather than silently discarded -->
+    <div class="foundry-draft-banner" id="foundry-draft-banner" hidden></div>
+
+    <!-- ============ STEP 3 + 4 · BRIEF, FOUNDRY REVIEW PACK, ACTIONS ============ -->
+    <div class="foundry-step" id="foundry-result" hidden>
+      <header class="foundry-result-head">
+        <div>
+          <p class="foundry-record-code" id="foundry-record-code"></p>
+          <h2 class="modal-title" id="foundry-record-title"></h2>
+          <p class="foundry-save-state" id="foundry-save-state"></p>
+        </div>
+        <div class="foundry-head-tools">
+          <span class="foundry-record-type">Innovation Record draft · stage: Foundry</span>
+          <button class="foundry-close" type="button" data-action="close-modal" aria-label="Close without submitting">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="foundry-body" id="foundry-fields"><!-- rendered --></div>
+
+      <div class="foundry-actions">
+        <button class="btn btn-primary btn-sm" type="button" data-action="view-spark-card">View Review Pack</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="detailed-brief">Request Detailed Brief</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="request-clarification">Request Clarification</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Start over</button>
+      </div>
+      <p class="foundry-disclaimer">A structured draft for review. Prioritisation at Gate 1 belongs to the
+        Foundry Lead, the challenger panel and the Portfolio Council; admission to Sandbox is a Gate 2 decision
+        for the domain owner.</p>
+    </div>
+
+    <!-- ============ SANDBOX ADMISSION ============
+         Begins after Foundry selects "Move to Sandbox". Sandbox is a controlled
+         experimentation environment — this is not deployment, funding or governance. -->
+    <div class="foundry-step" id="sandbox-admission" hidden>
+      <header class="foundry-result-head">
+        <div>
+          <p class="foundry-record-code" id="sbx-code"></p>
+          <h2 class="modal-title">Sandbox Admission</h2>
+          <p class="modal-sub">Define the pilot before resources are committed.</p>
+        </div>
+        <span class="foundry-record-type">Stage: Sandbox · controlled experiment</span>
+      </header>
+
+      <!-- 1 · Sandbox Summary (read-only, carried from Foundry) -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">1</span>Sandbox Summary</h3>
+        <div class="sbx-summary" id="sbx-summary"><!-- rendered --></div>
+      </section>
+
+      <!-- 2 · Pilot Definition -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">2</span>Pilot Definition</h3>
+        <div class="field">
+          <label for="sbx-hypothesis">What are we trying to prove?</label>
+          <textarea id="sbx-hypothesis" rows="3" maxlength="600"
+            placeholder="Can we reduce report generation effort?"></textarea>
+          <p class="field-hint sbx-hint">Minimum 50 characters. Examples: can we reduce report generation effort? · can we eliminate manual data collection? · can AI create a usable first draft?
+            <span class="sbx-count" id="sbx-hypothesis-count">0 / 50</span></p>
+        </div>
+        <div class="field">
+          <label for="sbx-smallest">What is the smallest experiment that would prove this?</label>
+          <textarea id="sbx-smallest" rows="2" maxlength="300"
+            placeholder="One rig, one engineer, one week, one report type."></textarea>
+          <p class="field-hint sbx-hint">Examples: one rig · one engineer · one week · one report type</p>
+        </div>
+      </section>
+
+      <!-- 3 · Success Metrics -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">3</span>Success Metrics <span class="sbx-req">at least one required</span></h3>
+        <div class="sbx-metrics" id="sbx-metrics"><!-- rows rendered --></div>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="sbx-add-metric">Add metric</button>
+      </section>
+
+      <!-- 4 · Pilot Scope -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">4</span>Pilot Scope</h3>
+        <div class="sbx-two">
+          <div class="field">
+            <label for="sbx-scope">Business Scope</label>
+            <select id="sbx-scope"><!-- rendered --></select>
+          </div>
+          <div class="field">
+            <label for="sbx-duration">Expected Duration</label>
+            <select id="sbx-duration"><!-- rendered --></select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 · Resources Required -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">5</span>Resources Required</h3>
+        <div class="sbx-resources" id="sbx-resources"><!-- rendered --></div>
+      </section>
+
+      <!-- 6 · Sandbox Readiness Assessment (automatic) -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">6</span>Sandbox Readiness Assessment <span class="sbx-req">generated</span></h3>
+        <div class="gate1-rows" id="sbx-readiness"><!-- rendered --></div>
+      </section>
+
+      <!-- 7 · Sandbox Recommendation (automatic) -->
+      <section class="sbx-section">
+        <h3 class="sbx-h"><span class="sbx-num">7</span>Sandbox Recommendation</h3>
+        <div class="sbx-recommendation" id="sbx-recommendation"><!-- rendered --></div>
+      </section>
+
+      <!-- 8 · Sandbox Admission Actions -->
+      <div class="foundry-actions foundry-actions--gate">
+        <span class="foundry-actions-key">Sandbox Admission Actions</span>
+        <button class="btn btn-primary btn-sm" type="button" data-action="sbx-submit">Submit For Sandbox Review</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="sbx-revision">Request Revision</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="sbx-return">Return To Foundry</button>
+      </div>
+      <p class="foundry-disclaimer">Sandbox is a controlled experimentation environment for rapid prototyping, field
+        validation and fail-fast testing. Submitting does not deploy anything, fund anything or approve anything.</p>
+    </div>
+
+    <!-- ============ SANDBOX ADMISSION PACK (the official record) ============ -->
+    <div class="foundry-step" id="sandbox-pack" hidden>
+      <header class="foundry-result-head">
+        <div>
+          <p class="foundry-record-code" id="sbx-pack-code"></p>
+          <h2 class="modal-title" id="sbx-pack-title"></h2>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="sbx-back">Back to admission</button>
+      </header>
+      <div class="sixpager" id="sbx-pack-body"><!-- rendered --></div>
+      <div class="foundry-actions">
+        <button class="btn btn-primary btn-sm" type="button" data-action="sbx-print">Print / Save as PDF</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="sbx-restart">New admission</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Close</button>
+      </div>
+    </div>
+
+    <!-- ============ STEP 3 · FOUNDRY REVIEW PACK (one screen, no internal scroll) ============ -->
+    <div class="foundry-step" id="foundry-sparkcard-view" hidden>
+      <header class="foundry-result-head">
+        <div>
+          <p class="foundry-record-code" id="spark-code"></p>
+          <span class="spark-card-eyebrow">Foundry Review Pack · executive summary</span>
+        </div>
+        <div class="foundry-head-tools">
+          <button class="btn btn-ghost btn-sm" type="button" data-action="back-to-brief">Back to brief</button>
+          <button class="foundry-close" type="button" data-action="close-modal" aria-label="Close without submitting">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </header>
+      <section class="spark-card" id="foundry-sparkcard" aria-labelledby="spark-card-h">
+        <div class="spark-title-row">
+          <h3 class="spark-card-title" id="spark-card-h"></h3>
+          <input class="spark-card-title-input" id="spark-card-title-input" type="text" readonly
+            maxlength="120" aria-label="Idea title" />
+          <button class="foundry-adjust" type="button" data-action="edit-title">Edit</button>
+        </div>
+        <div class="spark-card-cols">
+          <div class="spark-card-grid" id="spark-card-body"><!-- rendered --></div>
+          <aside class="exec-assessment" id="exec-assessment" aria-labelledby="assessment-h">
+            <header class="assessment-head">
+              <span class="assessment-eyebrow">Executive Assessment</span>
+              <p class="assessment-sub" id="assessment-sub"></p>
+            </header>
+            <div class="assessment-rows" id="assessment-rows"><!-- rendered --></div>
+            <div class="assessment-step" id="assessment-step"><!-- rendered --></div>
+          </aside>
+        </div>
+
+        <!-- Gate 1 Assessment: prioritisation, not approval. Grades only —
+             no numeric score and no percentage is ever rendered. -->
+        <section class="gate1" id="gate1-panel" aria-labelledby="gate1-h">
+          <div class="gate1-cols">
+            <div class="gate1-rows" id="gate1-rows"><!-- rendered --></div>
+            <div class="gate1-side">
+              <div class="gate1-head">
+                <h4 class="gate1-eyebrow" id="gate1-h">Gate 1 Assessment</h4>
+                <p class="gate1-sub" id="gate1-sub">Foundry prioritises and recommends. Humans decide.</p>
+              </div>
+              <span class="gate1-readiness" id="gate1-readiness"><!-- rendered --></span>
+            </div>
+          </div>
+          <div class="gate1-rationale">
+            <span class="gate1-rationale-key">Rationale</span>
+            <p class="gate1-rationale-body" id="gate1-rationale"><!-- rendered --></p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Step 4 · Foundry Actions. Prioritisation, not approval: there is no
+           Approve or Reject anywhere in this flow. -->
+      <div class="foundry-actions foundry-actions--gate">
+        <span class="foundry-actions-key">Foundry Actions</span>
+        <button class="btn btn-primary btn-sm" type="button" data-action="move-to-sandbox">Move to Sandbox</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="request-clarification">Request Clarification</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="keep-in-foundry">Keep in Foundry</button>
+      </div>
+      <div class="foundry-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-action="detailed-brief">Request Detailed Brief</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="print-brief">Print / Save as PDF</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Close</button>
+      </div>
+      <p class="foundry-disclaimer">Foundry generates and prioritises; Sandbox validates. Nothing here is an
+        approval — Gate 1 prioritisation sits with the Foundry Lead and the challenger panel, and Gate 2 admission
+        with the domain owner.</p>
+    </div>
+
+    <!-- ============ STEP 5 · SIX-PAGER (presentation only) ============ -->
+    <div class="foundry-step" id="foundry-sixpager" hidden>
+      <header class="foundry-result-head">
+        <div>
+          <p class="foundry-record-code" id="sixpager-code"></p>
+          <h2 class="modal-title" id="sixpager-title"></h2>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="back-to-brief">Back to brief</button>
+      </header>
+      <div class="sixpager" id="sixpager-body"><!-- rendered --></div>
+      <div class="foundry-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-action="print-brief">Print / Save as PDF</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js"></script>
+<script src="./assets/catalog-data.js"></script>
+<script src="./assets/catalog-art.js"></script>
+<script src="./assets/app.js"></script>
+<script src="./assets/foundry-intake.js"></script>
+<script src="./assets/foundry-intake-ui.js"></script>
+<script src="./assets/sandbox-admission.js"></script>
+<script src="./assets/sandbox-admission-ui.js"></script>
+</body>
+</html>

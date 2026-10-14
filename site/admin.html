@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin · Spark Lab — Governance configuration</title>
+<meta name="description" content="Spark Lab administration: the Gate 1 dimension weights, the Gate 2 admission window and SLA, and the portfolio taxonomy. Every change is attributed and audited." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/style.css" />
+<link rel="stylesheet" href="./assets/product-components.css" />
+<link rel="stylesheet" href="./assets/catalog.css" />
+<link rel="stylesheet" href="./assets/sandbox.css" />
+<link rel="stylesheet" href="./assets/impact.css" />
+<link rel="stylesheet" href="./assets/admin.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="./index.html" aria-label="SLB Spark Lab home">
+      <span class="brand-mark"><span class="logo-text">SLB</span></span>
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./index.html">Overview</a>
+      <a href="./index.html#engines">Engines</a>
+      <a href="./catalog.html">Catalog</a>
+      <a href="./index.html#priorities">Priorities</a>
+      <a href="./pipeline.html">Pipeline</a>
+      <a href="./sandbox.html">Sandbox</a>
+      <a href="./gate2.html">Gate 2</a>
+      <a href="./gate3.html">Gate 3</a>
+      <a href="./impact.html">Impact</a>
+      <a href="./admin.html" aria-current="page">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap mp-hero" aria-labelledby="ad-title">
+    <div class="mp-hero-grid">
+      <div class="reveal">
+        <p class="eyebrow">Administration</p>
+        <h1 class="mp-title" id="ad-title">
+          <span class="grad">The rules behind the engine.</span>
+        </h1>
+        <p class="mp-lead">
+          Gate 1 weights, the Gate 2 window and SLA, and the display names of the portfolio axes.
+          These are not decoration — the engines read them, so a change here changes what the
+          system reports. Every change is attributed and appended to the audit trail.
+        </p>
+      </div>
+      <aside class="glass sbx-loop reveal" data-delay="1" aria-label="Who may change what">
+        <p class="reuse-loop-title">Configuration scope</p>
+        <div class="reuse-steps">
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-target"/></svg></i><span>Gate 1 weights<em>Strategic alignment carries 30% at present</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-timeline"/></svg></i><span>Gate 2 thresholds<em>The six-week window and the 10-day SLA</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-tag"/></svg></i><span>Taxonomy names<em>How the priorities read on screen</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-doc"/></svg></i><span>Audit trail<em>What changed, from what, by whom</em></span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section wrap" id="weights" aria-labelledby="adw-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Gate definitions</p>
+        <h2 class="mp-title" id="adw-h" style="font-size:30px">Gate 1 dimension weights</h2>
+      </div>
+      <div class="ad-total" id="ad-total"><!-- rendered --></div>
+    </div>
+    <p class="sbx-note" id="weights-note"><!-- rendered --></p>
+    <div class="ad-panel">
+      <div class="ad-weights" id="ad-weights"><!-- rendered --></div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="thresholds" aria-labelledby="adt-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Gate definitions</p>
+        <h2 class="mp-title" id="adt-h" style="font-size:30px">Gate 2 thresholds</h2>
+      </div>
+    </div>
+    <div class="ad-split">
+      <div class="ad-panel">
+        <p class="wb-h">Admission window and SLA</p>
+        <div class="ad-fields" id="ad-gate2"><!-- rendered --></div>
+      </div>
+      <div class="ad-panel">
+        <p class="wb-h">Taxonomy display names</p>
+        <div class="ad-fields" id="ad-taxonomy"><!-- rendered --></div>
+        <p class="impact-foot">The keys (WCD, WCF, WCM, WCE and the priority keys) are fixed definitions. Only how they read on screen is configurable, so records stay comparable.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" id="actions" aria-labelledby="ada-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Apply</p>
+        <h2 class="mp-title" id="ada-h" style="font-size:30px">Save configuration</h2>
+      </div>
+    </div>
+    <div class="ad-panel">
+      <div class="wb-actions" style="margin-top:0;border-top:0;padding-top:0">
+        <span class="wb-actions-key">Administration Actions</span>
+        <button class="btn btn-primary btn-sm" type="button" data-action="ad-save">Save Configuration</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="ad-reset">Restore Defaults</button>
+      </div>
+      <div class="field" style="margin-top:16px">
+        <label for="ad-by">Changed by <span class="gate2-req">required — this is the audit trail</span></label>
+        <input id="ad-by" class="wb-metric-input" type="text" maxlength="80" placeholder="Administrator, e.g. Sarah Chen" />
+      </div>
+      <p class="wb-disclaimer">Saving a configuration does not re-grade anything already recorded. Gate 1 grades each dimension by rule, so the
+        weights set stated priority rather than a score — and no numeric score is ever displayed, per the Gate 1 definition.</p>
+    </div>
+  </section>
+
+  <section class="section wrap" id="audit" aria-labelledby="adu-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Accountability</p>
+        <h2 class="mp-title" id="adu-h" style="font-size:30px">Audit trail</h2>
+      </div>
+    </div>
+    <div class="ad-panel" id="ad-audit"><!-- rendered --></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <p class="foot-eyebrow">Definitions</p>
+        <p class="foot-title">Definitions</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Thresholds</p>
+        <p class="foot-title">Thresholds</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Audit</p>
+        <p class="foot-title">Audit</p>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Administration — the rules the engines read</span>
+      <nav aria-label="Footer">
+        <a href="./gate2.html">Gate 2</a>
+        <a href="./impact.html">Impact</a>
+        <a href="./index.html">Overview</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js"></script>
+<script src="./assets/catalog-data.js"></script>
+<script src="./assets/catalog-art.js"></script>
+<script src="./assets/admin.js"></script>
+<script src="./assets/app.js"></script>
+<script src="./assets/admin-ui.js"></script>
+</body>
+</html>
