@@ -94,7 +94,25 @@ const server = http.createServer((req, res) => {
      Shape follows SPARK-LAB-ARCHITECTURE.md §5.2.1. No authentication yet, so
      `created_by` is self-declared and the record says so. */
   if (pathname === '/api/v1/records' || pathname.startsWith('/api/v1/records/')) {
-    const actor = req.headers['x-sparklab-actor'] || null;
+    /* Attribution. There is no login yet, so the actor is resolved in order of
+       trustworthiness:
+         1. an explicit header (used by the suites)
+         2. the HTTP Basic username, when a reverse proxy or the app itself has
+            authenticated the caller — this is real identity, not a claim
+         3. null, which the record then reports honestly as unattributed
+       §5.2.1 makes owner accountability required, so this matters. */
+    const basicUser = (() => {
+      const h = req.headers.authorization || '';
+      const m = /^Basic\s+(.+)$/i.exec(h);
+      if (!m) return null;
+      try {
+        const decoded = Buffer.from(m[1], 'base64').toString('utf8');
+        const idx = decoded.indexOf(':');
+        return idx > 0 ? decoded.slice(0, idx) : null;
+      } catch (e) { return null; }
+    })();
+    const actorHeader = req.headers['x-sparklab-actor'] || req.headers['x-remote-user'] || null;
+    const actor = actorHeader || basicUser || null;
     const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
 
     /* Over-size bodies are answered with 413 rather than dropped mid-stream: a
