@@ -543,6 +543,29 @@ Each decision writes the §7.4 transition row — `from · to · gate · decided
 at` — and the workbench renders it. The 10-day SLA from §7.2 is shown per item, with
 overdue items sorted to the top.
 
+#### Trade compliance (TCC)
+
+Architecture §7.6. TCC (Trade & Compliance) requires that **all SLB software be classified before
+any export activity — including beta testing**. This is a delivery constraint, not a formality:
+classification runs through **DPM** registration with a quoted **3–4 week lead time** (4–6 when
+busy), so the lifecycle records classification state from `productising` rather than discovering
+the gap at release.
+
+Written into the architecture as **invariant I7** (no `deployed` without a classification or a
+recorded exemption) and **I8** (content reaching a service outside the estate needs a recorded
+egress assessment). `DigitalProduct` carries `dpm_id`, `tcc_classification`, `tcc_restrictions[]`
+and review dates; `ModelCard` carries `egress_assessment`.
+
+> **Recorded assumption (business owner).** Sending an employee's idea description to an external
+> AI service is accepted, because submissions are ideas about SLB's own business and contain no
+> customer data. Recorded explicitly because it is the precondition for the provider seam, with a
+> stated revisit trigger — customer-identifying data, well or field data, or controlled technical
+> detail would invalidate it. The provider seam already returns `unconfirmed` for cloud paths
+> rather than asserting them safe.
+
+**Current status: Spark Lab is not classified, so no export activity including beta testing.**
+Registration is pending the replacement TCC portal.
+
 #### The write path — record store and API
 
 Until this existed the portal could only **demonstrate**: a colleague's submission lived in

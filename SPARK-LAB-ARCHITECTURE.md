@@ -353,6 +353,8 @@ StrategicPriority 1──* Mission 1──* Idea
 - I4: Transition to `deployed` requires a `Release` + rollback plan + named operational owner.
 - I5: Transition to `realised` requires ≥1 Finance-validated `BenefitCase`.
 - I6: `type = ai_model` always carries ≥1 `ModelCard`, current within 180 days.
+- I7: Transition to `deployed` requires a **Trade Compliance (TCC) classification** in state `classified`, or a recorded exemption, referenced by `DPM` id. No export activity — **including beta testing** — precedes classification.
+- I8: Any flow of record content to a service outside the SLB estate (including a model endpoint) requires a recorded **egress assessment** and, where TCC applies, a classification that permits it.
 
 #### 5.2.2 `Idea` vs `InnovationRecord`
 An `Idea` is the *pre-admission* view: unstructured submission (problem, who feels it, rough value). On Gate 1 admission it is promoted in place — the same row gains a hypothesis, scores and stage. No copy, no second system.
@@ -368,9 +370,11 @@ An `Idea` is the *pre-admission* view: unstructured submission (problem, who fee
 
 #### 5.2.6 `ModelCard`
 `model_id`, `version`, `purpose`, `intended_use`, `out_of_scope_use`, `training_data_lineage[]`, `evaluation_metrics{}`, `bias_checks{}`, `drift_policy (metric, threshold, monitor_window)`, `human_in_the_loop` (bool), `approved_by[]`, `last_reviewed_at`, `next_review_due`.
+`egress_assessment` (where the model runs, what content reaches it, which classification permits it, and who accepted that), `provider_classification_ref` (TCC/DPM reference when the provider is outside the estate).
 
 #### 5.2.7 `DigitalProduct`
 `id`, `record_id`, `name`, `description`, `category`, `components[] (model | automation | ui | connector)`, `interfaces[] (api, event, ui)`, `dependencies[]`, `data_classification`, `release_channel`, `adoption_metrics{}`, `sla`, `rollback_plan`, `owner_id`, `operations_owner_id`, `status` (`build · pilot · live · deprecated · retired`).
+`dpm_id`, `tcc_classification` (`unregistered · requested · classified · exempt · restricted`), `tcc_restrictions[]` (movement / use / support), `tcc_reviewed_at`, `tcc_next_review_due`, `tcc_ref`.
 
 #### 5.2.8 `Deployment` / `Release`
 `id`, `product_id`, `version`, `scope` (`global · region · asset · rig`), `rollout_plan`, `readiness_checklist_result`, `deployed_at`, `deployed_by`, `telemetry_connector`, `adoption_snapshot{}`, `incidents[]`, `rollback_ref`.
@@ -390,8 +394,8 @@ An `Idea` is the *pre-admission* view: unstructured submission (problem, who fee
 | `prioritised` | scores ≥3, hypothesis, value thesis | Gate 2 Sandbox Admission | Domain Owner |
 | `sandbox` | experiment plan, data access approval | Gate 3 Validation | Domain Owner + reviewer |
 | `validated` | validation result, reproducibility artefact | Gate 4 Productisation | Product Owner + Council |
-| `productising` | model card (if AI), architecture, interfaces | Gate 5 Deployment Readiness | Platform Ops + HSE if ops-facing |
-| `deployed` | release, rollback plan, ops owner, telemetry | Gate 6 Benefit Realisation | Finance Partner |
+| `productising` | model card (if AI), architecture, interfaces, **DPM registration + TCC classification requested** | Gate 5 Deployment Readiness | Platform Ops + HSE if ops-facing |
+| `deployed` | release, rollback plan, ops owner, telemetry, **TCC classification (I7)** | Gate 6 Benefit Realisation | Finance Partner |
 | `realised` | validated benefit case + metric observations | — (continuous) | Portfolio Council |
 
 ### 5.4 Derived metrics (the homepage contract)
@@ -542,8 +546,8 @@ Required fields for publish: title, tagline, kind, domain, capability, criticali
 | `prioritised` | Scored by ≥3 (incl. 1 SME), decision = advance | Admitted with owner + experiment plan, or parked with reason | 10 d | Foundry Lead / Domain Owner |
 | `sandbox` | Owner + hypothesis + data access + environment | ValidationResult recorded or hypothesis falsified | 6 weeks | Sandbox Engineer |
 | `validated` | ≥1 passed validation + reproducibility artefact | Productisation approved (business case + design) | 3 weeks | Product Owner |
-| `productising` | Build plan + guardrails + model card (AI) | Readiness checklist passed | 8–12 weeks | Studio teams |
-| `deployed` | Release live with rollback + ops owner + telemetry | Benefit case validated by Finance | 1–2 quarters | Solution Owner |
+| `productising` | Build plan + guardrails + model card (AI) + DPM registration | Readiness checklist passed, **TCC classification granted** | 8–12 weeks + TCC lead time | Studio teams |
+| `deployed` | Release live with rollback + ops owner + telemetry + **TCC classification** | Benefit case validated by Finance | 1–2 quarters | Solution Owner |
 | `realised` | Validated benefit + metric observations | Continuous; re-scored quarterly | ongoing | Finance Partner |
 | `parked` / `rejected` | Decision recorded with reason and review date | Re-enter `prioritised` if conditions change | — | Council |
 
@@ -555,7 +559,7 @@ Required fields for publish: title, tagline, kind, domain, capability, criticali
 | **G2 Admit to Sandbox** | Can we test this in 6 weeks? | Hypothesis, data access, environment, effort estimate | Domain Owner |
 | **G3 Validate** | Did it actually work, reproducibly? | Test runs, metrics before/after, reproducibility artefact, peer review | Domain Owner + reviewer |
 | **G4 Productise** | Should we build it for real? | Business case, architecture, interfaces, model card (AI), guardrails | Product Owner + Council |
-| **G5 Deploy** | Can operations safely carry it? | Readiness checklist, rollback, ops owner, telemetry, HSE/risk sign-off | Platform Ops (+HSE) |
+| **G5 Deploy** | Can operations safely carry it? | Readiness checklist, rollback, ops owner, telemetry, HSE/risk sign-off, **TCC classification (I7)** | Platform Ops (+HSE, +TCC) |
 | **G6 Realise** | Did we get the value? | Benefit case with baseline/actual, finance validation, adoption data | Finance Partner |
 
 ### 7.4 Lifecycle state machine (binding transitions)
@@ -578,6 +582,79 @@ Every transition writes a `StageTransition` row: `from, to, gate, decided_by, re
 - Kill discipline: % parked/rejected and the reasons (a healthy signal, not a failure).
 - Reuse multiplier: % of deployments that consume a marketplace listing (the "Double The Value" engine).
 - Value per priority: allocation vs realised benefit for Half The Cost / Double The Value / Continuous Improvement.
+
+---
+
+### 7.6 Trade compliance (TCC)
+
+**TCC** (Trade & Compliance) operates the *Software Classification Request Portal*. Its rule is
+unconditional:
+
+> "All software, products, and technologies developed by Schlumberger companies must be
+> classified for Trade Compliance purposes **before any export activity — including Beta
+> Testing**."
+
+Spark Lab is SLB-developed software, so this applies to the portal itself and to anything it
+produces. Three consequences shape the design:
+
+**1. Registration precedes classification.** Software must be registered in **DPM** (Digital
+Portfolio Management); since April 2024 a classification request is initiated in DPM
+automatically when the application is registered. Only **major versions** require
+classification.
+
+**2. Classification has a lead time.** TCC review is quoted at **3–4 weeks**, or **4–6 weeks**
+in busy periods. This is a delivery constraint, not a formality: a release date planned without
+it will slip. The lifecycle therefore records classification state from `productising`, so a
+missing classification is visible while there is still time to act.
+
+**3. "Including Beta Testing" extends the gate upstream.** If a pilot or beta spans borders or
+entities, classification is required **before the pilot**, not before general availability. On
+that reading Gate 2 can be blocked by an outstanding classification even though §7.3 lists TCC
+at Gate 5. The rule is stated at G5; the pilot-level case is confirmed per experiment with TCC.
+
+| `tcc_classification` | Meaning |
+|---|---|
+| `unregistered` | Not in DPM. No export activity, including beta testing. |
+| `requested` | In review. Lead time applies. |
+| `classified` | Satisfies I7. `tcc_restrictions[]` must be read and respected. |
+| `exempt` | A recorded exemption, with the reason and the authority who gave it. |
+| `restricted` | Classified **with restrictions** — movement, use or support limits apply. |
+
+`tcc_restrictions[]` records **movement / use / support** constraints, which are country- and
+sanctions-driven and change without notice. They are export-control restrictions only: BIS/OFAC
+lists (denied party, MEU, entity lists) are **not** reflected in a TCC classification and must be
+checked separately. Related questionnaires — **DPQP, SAQP, LegalQP and Cyber Hygiene QP** —
+are separate reviews reached through DPM, not substitutes.
+
+#### Data egress to an AI service
+
+Invariant **I8** requires a recorded `egress_assessment` whenever record content reaches a
+service outside the SLB estate. This is the point where the trade-compliance question and the
+AI-integration question are the same question.
+
+> **Recorded assumption (2026-10-14, business owner).** Sending an employee's idea description
+> to an external AI service is accepted, on the basis that submissions are ideas about SLB's own
+> business and **contain no customer data**. Recorded here rather than left implicit, because it
+> is a judgement a reviewer will ask about and it is the precondition for the provider seam.
+>
+> **Revisit if:** a submission begins to carry customer-identifying data, well or field data,
+> third-party confidential material, or controlled technical detail. At that point the assumption
+> fails and the flow must be re-assessed before further use — the provider seam already returns
+> `unconfirmed` for cloud paths rather than asserting they are safe.
+
+#### Current status
+
+| Item | State |
+|---|---|
+| Spark Lab DPM registration | **not yet requested** — awaiting the new portal |
+| Spark Lab TCC classification | **not classified** — so no export activity, including beta testing |
+| Deployment reachability | currently a **public address outside the SLB estate**; reachability is a network fact, not a compliance clearance |
+| AI provider (ACE) | endpoint request outstanding with IT; classification path depends on the answer |
+
+**Open actions:** register in DPM and request classification once the replacement portal is live;
+confirm with the TCC representative whether a cross-border pilot needs classification at Gate 2;
+and settle the provider question with IT so that I8 can be satisfied with a named, classified
+endpoint rather than an assumption.
 
 ---
 
@@ -715,6 +792,7 @@ Rendering strategy: **ISR / server components for public projections** (fast, ca
 5. **Approve Marketplace as the reuse engine** with adoption (not download) as the success metric. *(§6.4)*
 6. **Approve the technical direction** — modular monolith first, Next.js + PostgreSQL + event-driven projections, Entra ID. *(§8.1, §8.3)*
 7. **Confirm metric definitions** with Finance so the homepage numbers are contractually sound. *(§5.4)*
+8. **Approve the trade-compliance gate (TCC)** — that no export activity, including beta testing, precedes classification; and confirm the recorded assumption that idea text may reach an external AI service because submissions carry no customer data. *(§7.6, I7, I8)*
 
 ---
 
