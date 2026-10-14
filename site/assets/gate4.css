@@ -1,0 +1,41 @@
+/* Cognitive Studio / Gate 4. Reuses gate2/gate3/card/panel/evidence classes. */
+.g4-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 18px; }
+
+/* --- model card block: the artefact reviewers ask for --- */
+.g4-card {
+  padding: 14px 15px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+}
+.g4-card + .g4-card { margin-top: 10px; }
+.g4-card-key {
+  font-size: 8.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--brand-500);
+}
+.g4-missing {
+  margin: 10px 0 0; padding: 9px 11px;
+  border-radius: var(--r-sm);
+  font-size: 11px; line-height: 1.5; font-weight: 600;
+  color: #8a5f10; background: rgba(240, 161, 50, 0.14);
+  border: 1px solid rgba(240, 161, 50, 0.28);
+}
+.g4-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.g4-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: var(--r-pill);
+  font-size: 11px; font-weight: 600;
+  color: var(--brand-700); background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+.g4-chip button {
+  font-size: 12px; line-height: 1; color: var(--ink-300); cursor: pointer;
+}
+.g4-chip button:hover { color: #b4432f; }
+.g4-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.g4-required-note {
+  margin: 0 0 10px; font-size: 11px; line-height: 1.5;
+  color: var(--ink-500);
+}
+.g4-toggle { display: flex; align-items: center; gap: 9px; margin: 10px 0 4px; font-size: 12px; color: var(--ink-700); }
+.g4-toggle input { accent-color: var(--brand-600); }

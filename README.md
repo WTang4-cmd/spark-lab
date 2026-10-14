@@ -258,6 +258,8 @@ spark-lab/
 │       ├── catalog-data.js         Catalog: 12 solutions, facets, KPIs, reuse/adoption, pipeline
 │       ├── catalog-art.js          Procedural artwork + detail screenshots (SVG)
 │       ├── app.js                  Shell: shared ui API, sprite, toasts, modal, homepage rendering
+│       ├── gate4.js                Gate 4 productisation (I6 model card, I7 DPM/TCC)
+│       ├── gate4-ui.js             Cognitive Studio queue + workbench rendering
 │       ├── gate3.js                Gate 3 validation engine (I3 gate, HSE, peer review)
 │       ├── gate3-ui.js             Gate 3 queue + validation workbench rendering
 │       ├── admin.js                Governance config (weights, thresholds, taxonomy) + audit
@@ -288,6 +290,7 @@ spark-lab/
 │   ├── admin-verify.js             Administration suite (23 checks)
 │   ├── gate3-verify.js             Gate 3 suite (38 checks)
 │   ├── store-verify.js             Record store / write path suite (45 checks)
+│   ├── gate4-verify.js             Gate 4 suite (47 checks)
 │   ├── capture-all.js              Full-page screenshots of every surface (one Chrome session)
 │   └── art-probe.js                Loads every generated artwork in-browser and reports failures
 └── design/
@@ -310,6 +313,7 @@ node tools/impact-verify.js                   # Impact Cockpit suite (26 checks)
 node tools/admin-verify.js                    # Administration suite (23 checks)
 node tools/gate3-verify.js                    # Gate 3 suite (38 checks)
 node tools/store-verify.js                    # Record store / API suite (45 checks)
+node tools/gate4-verify.js                    # Gate 4 suite (47 checks)
 ```
 
 `tools/browser.js` launches headless Chrome with a **timestamped throwaway profile**,
@@ -542,6 +546,39 @@ labels are the only ones in the flow — "reject" is deliberately absent.
 Each decision writes the §7.4 transition row — `from · to · gate · decided_by · reason ·
 at` — and the workbench renders it. The 10-day SLA from §7.2 is shown per item, with
 overdue items sorted to the top.
+
+#### Cognitive Studio — Gate 4 Productisation
+
+§7.3: *"Should we build it for real?"* — evidence: business case, architecture, interfaces,
+model card (AI), guardrails. **Decision rights: Product Owner + Council.**
+
+A validated result is evidence, not a product. Five artefacts, each graded:
+
+| Artefact | High when |
+|---|---|
+| Business Case | a value thesis with **baseline, target and unit** — so Gate 6 can validate it later |
+| Architecture & Interfaces | components and interfaces both specified |
+| **Model Card** | required only for `ai_model`, and then it must be **complete and current** |
+| Guardrails | recorded (an AI model needs more than one) |
+| **Trade Compliance** | DPM registered and classification granted |
+
+**Three invariants are enforced here, not documented:**
+
+- **I6** — an `ai_model` carries a ModelCard, **current within 180 days**. A card that was never
+  reviewed, or last reviewed 200 days ago, **cannot** satisfy the gate. So can a card missing
+  `purpose`, `intended_use`, `out_of_scope_use` or `approved_by` — and the gate names the
+  specific missing fields rather than saying "incomplete".
+- **I7** — no productisation without DPM registration (§7.6). `requested` is **not** a
+  classification, so the 3–4 week TCC lead time becomes a visible delivery constraint.
+- **I8** — a model that runs outside the SLB estate needs a recorded egress assessment.
+
+**One judgement worth stating:** a classification **with restrictions still permits**
+productisation. TCC `restricted` means movement/use/support limits apply, not that the software
+is forbidden — so the restrictions are carried forward and displayed rather than blocking the
+gate. Blocking would have been the easy and wrong choice.
+
+Approving creates a `DigitalProduct` in status `build`, carrying the model card and the TCC
+classification forward, and writes the transition `validated → productising`.
 
 #### Trade compliance (TCC)
 

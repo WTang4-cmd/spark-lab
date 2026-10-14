@@ -1,0 +1,423 @@
+/* ============================================================================
+   Spark Lab — Cognitive Studio (Gate 4) rendering.
+   Grading and the I6/I7 gates live in gate4.js.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var G = window.SPARKLAB_GATE4;
+  var P = window.SPARKLAB_SANDBOX_PILOT;
+  var G3 = window.SPARKLAB_GATE3;
+  var C = window.SPARKLAB_CATALOG;
+  var ui = window.SPARKLAB.ui;
+  if (!G || !P || !ui) return;
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var state = { filter: 'all', code: null, exp: null, item: null };
+
+  function alignmentLabel(k) {
+    if (!k) return '—';
+    return (C && C.alignmentLabel) ? C.alignmentLabel(k) : k;
+  }
+  function kpi(v, label, note, icon) {
+    return '<article class="glass kpi-card reveal" data-delay="0">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-cube', 18, 1.6) + '</span>' +
+      '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(v)) + '</span></span>' +
+      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
+      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') + '</article>';
+  }
+
+  /* Gate 4 reviews what Gate 3 validated. */
+  function queueItems() {
+    var validated = P.experiments().filter(function (e) {
+      var v = G3 && G3.forCode(e.code);
+      return v && v.decision === 'validate';
+    });
+    /* Seed the queue so the surface is demonstrable before real validations exist */
+    var seeds = P.seedExperiments().filter(function (e) {
+      return !validated.some(function (v) { return v.code === e.code; });
+    }).slice(0, 3).map(function (e) { return Object.assign({}, e, { __seed: true }); });
+
+    return validated.concat(seeds).map(function (e) {
+      var draft = G.forCode(e.code) || {};
+      var a = G.assess(draft, {});
+      return {
+        code: e.code, name: e.name, isExample: !!e.isExample || !!e.__seed,
+        business_line: e.business_line, alignment: e.alignment,
+        hypothesis: e.hypothesis, scope: e.business_scope_label, duration: e.duration_label,
+        draft: draft, assessment: a,
+        state: draft.approved ? 'productising'
+          : a.can_productise ? 'ready'
+          : (draft.decision && !draft.approved) ? 'rejected'
+          : 'incomplete'
+      };
+    });
+  }
+
+  function renderLegend() {
+    $('#g4-legend').innerHTML = G.EVIDENCE.map(function (e) {
+      return '<div class="reuse-step">' +
+        '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
+        '<span>' + ui.esc(e.label) + '<em>' + ui.esc(e.question) + '</em></span></div>';
+    }).join('');
+  }
+
+  function renderKpis() {
+    var list = queueItems();
+    $('#gate4-kpis').innerHTML =
+      kpi(list.length, 'Awaiting A Build Decision', 'validated results', 'i-flask') +
+      kpi(list.filter(function (x) { return x.state === 'ready'; }).length, 'Ready To Productise', 'all artefacts in place', 'i-check') +
+      kpi(list.filter(function (x) { return x.state === 'productising'; }).length, 'In Productisation', 'approved for build', 'i-cube') +
+      kpi(list.filter(function (x) { return x.assessment.model_card_required; }).length, 'Need A Model Card', 'AI models (invariant I6)', 'i-brain');
+  }
+
+  function renderFilters() {
+    var list = queueItems();
+    var count = function (k) { return list.filter(function (x) { return k === 'all' || x.state === k; }).length; };
+    $('#g4-filters').innerHTML = [
+      { key: 'all', label: 'All' },
+      { key: 'ready', label: 'Ready To Productise' },
+      { key: 'incomplete', label: 'Artefacts Incomplete' },
+      { key: 'productising', label: 'In Productisation' }
+    ].map(function (g) {
+      return '<button class="sbx-chip" type="button" data-state="' + g.key + '" aria-pressed="' +
+        (state.filter === g.key) + '">' + ui.esc(g.label) + ' <span class="sbx-chip-count">' + count(g.key) + '</span></button>';
+    }).join('');
+  }
+
+  function renderQueue() {
+    var list = queueItems();
+    var shown = state.filter === 'all' ? list : list.filter(function (x) { return x.state === state.filter; });
+    $('#g4-note').innerHTML =
+      '<strong>Example entries</strong> are seeded so this surface can be demonstrated before real validations exist. ' +
+      'Gate 4 enforces <strong>I6</strong> (an AI model carries a current model card) and <strong>I7</strong> ' +
+      '(no productisation without DPM registration) — they are gates, not reminders.';
+
+    if (!shown.length) { $('#gate4-grid').innerHTML = '<p class="sbx-note">Nothing with that state.</p>'; return; }
+
+    $('#gate4-grid').innerHTML = shown.map(function (it, i) {
+      var badge = it.state === 'ready' ? { t: 'validated', l: 'Ready To Productise' }
+        : it.state === 'productising' ? { t: 'validated', l: 'Productising' }
+        : it.state === 'rejected' ? { t: 'failed', l: 'Not For Build' }
+        : { t: 'running', l: 'Artefacts Incomplete' };
+      return '<article class="gate3-card reveal" data-delay="' + (i % 4) + '">' +
+        '<div class="gate2-card-top"><span class="exp-code">' + ui.esc(it.code) + '</span>' +
+          (it.isExample ? '<span class="exp-flag">Example</span>' : '<span class="exp-flag">Live</span>') + '</div>' +
+        '<h3 class="exp-name">' + ui.esc(it.name) + '</h3>' +
+        '<div class="gate2-meta">' + ui.esc(it.business_line || '—') + ' · ' + ui.esc(alignmentLabel(it.alignment)) +
+          ' · ' + ui.esc(it.draft.type || 'type not set') + '</div>' +
+        '<div class="gate2-status"><span class="exp-outcome" data-outcome="' + badge.t + '">' + ui.esc(badge.l) + '</span>' +
+          (it.assessment.model_card_required ? '<span class="gate2-sla" data-sla="due-soon">Model card required</span>' : '') + '</div>' +
+        '<div class="gate2-evidence">' + G.EVIDENCE.map(function (e) {
+          var got = it.assessment.evidence[e.key];
+          var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
+          return '<div class="gate2-ev" title="' + ui.esc(e.label + ': ' + got.note) + '">' +
+            '<span class="gate2-ev-key">' + ui.esc(e.label) + '</span>' +
+            '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(got.level) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="gate2-rec" data-rec="' + ui.esc(it.assessment.recommendation.key) + '">' +
+          '<span class="gate2-rec-key">Spark Lab readiness</span>' +
+          '<span class="gate2-rec-val">' + ui.esc(it.assessment.recommendation.label) + '</span>' +
+          '<span class="gate2-rec-note">' + ui.esc(it.assessment.recommendation.reason) + '</span></div>' +
+        '<div class="exp-foot"><span class="exp-meta">' + ui.esc(it.scope || '—') + '</span>' +
+          '<a class="exp-link" href="./gate4.html?e=' + encodeURIComponent(it.code) + '">Open Studio ' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg></a></div>' +
+      '</article>';
+    }).join('');
+    if (ui.observeReveal) ui.observeReveal();
+  }
+
+  /* ------------------------------------------------------------ workbench -- */
+  function field(label, attrs, value, note) {
+    return '<div class="field"><label>' + label + '</label>' +
+      '<input class="wb-metric-input" ' + attrs + ' value="' + ui.esc(value || '') + '" />' +
+      (note ? '<p class="ad-field-note">' + ui.esc(note) + '</p>' : '') + '</div>';
+  }
+  function chipList(list, kind) {
+    if (!list.length) return '<p class="g4-required-note">None yet.</p>';
+    return '<div class="g4-chips">' + list.map(function (v, i) {
+      return '<span class="g4-chip">' + ui.esc(v) +
+        '<button type="button" data-action="g4-del" data-kind="' + kind + '" data-idx="' + i + '" aria-label="Remove">×</button></span>';
+    }).join('') + '</div>';
+  }
+
+  function renderWorkbench() {
+    var it = state.item;
+    var d = it.draft || {};
+    var a = it.assessment;
+    var mc = d.model_card || {};
+    var tcc = d.tcc || {};
+    var decided = !!d.decision;
+
+    var modelCardPanel = a.model_card_required
+      ? '<section class="wb-panel"><p class="wb-h">Model card <span class="gate2-req">required — invariant I6</span></p>' +
+        '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days.</p>' +
+        '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
+          '<input class="wb-metric-input" data-mc="purpose" value="' + ui.esc(mc.purpose || '') + '" /></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Intended use</span>' +
+          '<input class="wb-metric-input" data-mc="intended_use" value="' + ui.esc(mc.intended_use || '') + '" /></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Out-of-scope use</span>' +
+          '<input class="wb-metric-input" data-mc="out_of_scope_use" value="' + ui.esc(mc.out_of_scope_use || '') + '" />' +
+          '<p class="ad-field-note">What this model must never be used for. Reviewers ask for this first.</p></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Accountable approver</span>' +
+          '<input class="wb-metric-input" data-mc="approved_by" value="' + ui.esc((mc.approved_by || []).join(', ')) + '" />' +
+          '<p class="ad-field-note">Comma-separated names.</p></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Last reviewed (YYYY-MM-DD)</span>' +
+          '<input class="wb-metric-input" data-mc="last_reviewed_at" placeholder="' + new Date().toISOString().slice(0, 10) + '" value="' + ui.esc((mc.last_reviewed_at || '').slice(0, 10)) + '" /></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Human in the loop</span>' +
+          '<label class="g4-toggle"><input type="checkbox" data-mc="human_in_the_loop"' + (mc.human_in_the_loop ? ' checked' : '') + ' /> A person reviews the output before it is used</label></div>' +
+        '<div class="g4-card"><span class="g4-card-key">Runs outside the SLB estate?</span>' +
+          '<label class="g4-toggle"><input type="checkbox" data-mc="runs_outside_estate"' + (mc.runs_outside_estate ? ' checked' : '') + ' /> Content reaches an external service</label>' +
+          '<input class="wb-metric-input" style="margin-top:8px" data-mc="egress_assessment" placeholder="Egress assessment (invariant I8)" value="' + ui.esc(mc.egress_assessment || '') + '" /></div>' +
+        (a.model_card_missing.length ? '<p class="g4-missing">Missing required fields: ' + ui.esc(a.model_card_missing.join(', ')) + '</p>' : '') +
+        '</section>'
+      : '';
+
+    var decisionPanel = decided
+      ? '<section class="wb-panel"><p class="wb-h">Decision recorded</p>' +
+        '<div class="gate2-verdict" data-outcome="' + (d.approved ? 'validated' : 'running') + '">' + ui.esc(d.decision_label) + '</div>' +
+        '<div class="assessment-rows" style="margin-top:14px">' +
+          '<div class="assessment-row"><span class="assessment-key">Product Owner</span><span class="assessment-value">' + ui.esc(d.product_owner) + '</span></div>' +
+          '<div class="assessment-row"><span class="assessment-key">Council member</span><span class="assessment-value">' + ui.esc(d.council_member) + '</span></div>' +
+          (d.product ? '<div class="assessment-row"><span class="assessment-key">Product status</span><span class="assessment-value">' + ui.esc(d.product.status) + '</span></div>' : '') +
+          (d.product ? '<div class="assessment-row"><span class="assessment-key">TCC classification</span><span class="assessment-value">' + ui.esc(d.product.tcc_classification) + '</span></div>' : '') +
+        '</div>' +
+        '<p class="wb-sub" style="margin-top:14px">Reason</p>' +
+        '<p class="gate2-reason">' + ui.esc(d.reason) + '</p>' +
+        '<p class="wb-h" style="margin-top:18px">Stage transition</p>' +
+        '<div class="gate2-transition"><code>' + ui.esc(d.transition.from) + '</code>' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
+          '<code>' + ui.esc(d.transition.to) + '</code><span class="gate2-transition-gate">' + ui.esc(d.transition.gate) + '</span></div>' +
+        '<div class="wb-actions"><span class="wb-actions-key">Studio Actions</span>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-reopen">Reopen Decision</button></div></section>'
+      : '<section class="wb-panel"><p class="wb-h">Gate 4 decision</p>' +
+        '<div class="gate2-readiness" data-rec="' + ui.esc(a.recommendation.key) + '">' +
+          '<span class="gate2-rec-key">Spark Lab readiness</span>' +
+          '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
+          '<span class="gate2-rec-note">' + ui.esc(a.recommendation.reason) + '</span></div>' +
+        field('Product Owner <span class="gate2-req">required</span>', 'id="g4-owner" maxlength="80" placeholder="Name"', '') +
+        field('Council member <span class="gate2-req">required</span>', 'id="g4-council" maxlength="80" placeholder="someone other than the Product Owner"', '', 'G4 carries two decision rights, so it needs two people.') +
+        '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
+          '<textarea class="wb-textarea" id="g4-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
+        '<div class="wb-actions"><span class="wb-actions-key">Studio Actions</span>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-action="g4-approve">Approve Productisation</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-reject">Not For Build</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-save">Save Artefacts</button></div>' +
+        '<p class="wb-disclaimer">Approving creates a <code>DigitalProduct</code> in status <code>build</code>. It does not deploy anything — that is Gate 5.</p></section>';
+
+    $('#g4-name').textContent = it.name;
+    $('#g4-code').textContent = it.code + (it.isExample ? ' · example entry' : ' · live result');
+    $('#g4-body').innerHTML =
+      '<div class="wb-grid"><div>' +
+        '<section class="wb-panel"><p class="wb-h">What was validated</p>' +
+          '<p class="wb-hyp">' + ui.esc(it.hypothesis || '—') + '</p>' +
+          '<div class="assessment-rows">' +
+            '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Scope</span><span class="assessment-value">' + ui.esc(it.scope || '—') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Record type</span><span class="assessment-value">' + ui.esc(d.type || 'not set') + '</span></div>' +
+          '</div>' +
+          '<div class="field" style="margin-top:14px"><label>Record type <span class="gate2-req">governs whether a model card is required</span></label>' +
+            '<select class="wb-metric-input" id="g4-type">' + G.TYPES.map(function (t) {
+              return '<option value="' + t + '"' + ((d.type || 'digital_product') === t ? ' selected' : '') + '>' + t + '</option>';
+            }).join('') + '</select></div></section>' +
+
+        '<section class="wb-panel"><p class="wb-h">Business case</p>' +
+          field('Value thesis', 'id="g4-thesis" maxlength="200" placeholder="What value does this create?"', (d.business_case || {}).value_thesis) +
+          field('Baseline', 'id="g4-baseline" maxlength="40" placeholder="e.g. 4"', (d.business_case || {}).baseline_value) +
+          field('Target', 'id="g4-target" maxlength="40" placeholder="e.g. 1"', (d.business_case || {}).target_value) +
+          field('Unit', 'id="g4-unit" maxlength="20" placeholder="hours · USD · %"', (d.business_case || {}).unit, 'Gate 6 will compare actual against this, so the unit matters.') +
+        '</section>' +
+
+        '<section class="wb-panel"><p class="wb-h">Architecture and interfaces</p>' +
+          field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
+          '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
+          '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="components">Add</button></div>' +
+          '<p class="wb-h" style="margin-top:16px">Interfaces</p>' + chipList(d.interfaces || [], 'interfaces') +
+          '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="api · event · ui" />' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
+        '</section>' +
+
+        '<section class="wb-panel"><p class="wb-h">Guardrails</p>' +
+          chipList(d.guardrails || [], 'guardrails') +
+          '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="e.g. a person reviews every output before use" />' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +
+        '</section>' +
+
+        modelCardPanel +
+        '</div><div>' +
+        '<section class="wb-panel"><p class="wb-h">Evidence required at Gate 4</p>' +
+          '<div class="gate2-ev-list">' + G.EVIDENCE.map(function (e) {
+            var got = a.evidence[e.key];
+            var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
+            return '<div class="assessment-row" title="' + ui.esc(e.question) + '">' +
+              '<span class="assessment-key">' + ui.esc(e.label) + '</span>' +
+              '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(got.level) + '</span></div>' +
+              '<p class="gate2-ev-note">' + ui.esc(got.note) + '</p>';
+          }).join('') + '</div></section>' +
+
+        '<section class="wb-panel"><p class="wb-h">Trade compliance (TCC)</p>' +
+          '<p class="g4-required-note">Invariant I7: no export activity, including beta testing, before classification. TCC review takes 3–4 weeks. <a href="./admin.html">Ref §7.6</a></p>' +
+          '<div class="field"><label>Classification state</label>' +
+            '<select class="wb-metric-input" id="g4-tcc">' + Object.keys(G.TCC_STATES).map(function (k) {
+              return '<option value="' + k + '"' + ((tcc.classification || 'unregistered') === k ? ' selected' : '') + '>' + ui.esc(G.TCC_STATES[k].label) + '</option>';
+            }).join('') + '</select></div>' +
+          field('DPM id', 'id="g4-dpm" maxlength="60" placeholder="Digital Portfolio Management id"', tcc.dpm_id) +
+          field('TCC reference', 'id="g4-tccref" maxlength="60" placeholder="classification reference"', tcc.ref) +
+          field('Restrictions', 'id="g4-tccres" maxlength="200" placeholder="comma-separated movement / use / support limits"', (tcc.restrictions || []).join(', ')) +
+        '</section>' +
+        decisionPanel +
+        '</div></div>';
+  }
+
+  function readArtefacts() {
+    var mc = {};
+    $$('[data-mc]').forEach(function (el) {
+      var k = el.getAttribute('data-mc');
+      if (el.type === 'checkbox') mc[k] = el.checked;
+      else if (k === 'approved_by') mc[k] = String(el.value || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      else mc[k] = el.value;
+    });
+    var prev = state.item.draft || {};
+    return {
+      type: ($('#g4-type') || {}).value || 'digital_product',
+      name: state.item.name,
+      business_case: {
+        value_thesis: ($('#g4-thesis') || {}).value || '',
+        baseline_value: ($('#g4-baseline') || {}).value || '',
+        target_value: ($('#g4-target') || {}).value || '',
+        unit: ($('#g4-unit') || {}).value || ''
+      },
+      architecture_note: ($('#g4-arch') || {}).value || '',
+      components: prev.components || [], interfaces: prev.interfaces || [], guardrails: prev.guardrails || [],
+      model_card: mc,
+      tcc: {
+        classification: ($('#g4-tcc') || {}).value || 'unregistered',
+        dpm_id: ($('#g4-dpm') || {}).value || '',
+        ref: ($('#g4-tccref') || {}).value || '',
+        restrictions: String(($('#g4-tccres') || {}).value || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean)
+      }
+    };
+  }
+
+  function refresh() {
+    state.item.draft = G.save(state.item.code, readArtefacts());
+    state.item.assessment = G.assess(state.item.draft, {});
+  }
+
+  function addChip(kind, value) {
+    var d = state.item.draft || {};
+    var list = (d[kind] || []).slice();
+    if (!String(value).trim()) return false;
+    list.push(String(value).trim());
+    var patch = {}; patch[kind] = list;
+    state.item.draft = G.save(state.item.code, Object.assign(readArtefacts(), patch));
+    state.item.assessment = G.assess(state.item.draft, {});
+    return true;
+  }
+
+  function initWorkbench() {
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t || !t.hasAttribute) return;
+      if (t.hasAttribute('data-mc') || t.id === 'g4-type' || t.id === 'g4-tcc' ||
+          t.id === 'g4-thesis' || t.id === 'g4-baseline' || t.id === 'g4-target' || t.id === 'g4-unit') {
+        refresh();
+        /* re-render only the panels that depend on grading, not the inputs */
+        renderWorkbench();
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-action]');
+      if (!b) return;
+      var a = b.getAttribute('data-action');
+      if (a.indexOf('g4-') !== 0) return;
+
+      if (a === 'g4-add') {
+        var kind = b.getAttribute('data-kind');
+        var inputId = kind === 'components' ? 'g4-comp' : kind === 'interfaces' ? 'g4-iface' : 'g4-guard';
+        var el = document.getElementById(inputId);
+        if (!el || !String(el.value).trim()) { ui.toast('Nothing to add', 'Type a value first.'); return; }
+        addChip(kind, el.value);
+        renderWorkbench();
+        return;
+      }
+      if (a === 'g4-del') {
+        var k = b.getAttribute('data-kind');
+        var idx = parseInt(b.getAttribute('data-idx'), 10);
+        var list = ((state.item.draft || {})[k] || []).slice();
+        list.splice(idx, 1);
+        var patch = {}; patch[k] = list;
+        state.item.draft = G.save(state.item.code, Object.assign(readArtefacts(), patch));
+        state.item.assessment = G.assess(state.item.draft, {});
+        renderWorkbench();
+        return;
+      }
+      if (a === 'g4-save') {
+        refresh();
+        renderWorkbench();
+        ui.toast('Artefacts saved', 'Gate 4 evidence recorded for ' + state.item.code + '.');
+        return;
+      }
+      if (a === 'g4-approve' || a === 'g4-reject') {
+        refresh();
+        var res = G.decide(state.item.code, state.item.draft, {
+          key: a === 'g4-approve' ? 'productise' : 'reject',
+          product_owner: ($('#g4-owner') || {}).value || '',
+          council_member: ($('#g4-council') || {}).value || '',
+          reason: ($('#g4-reason') || {}).value || ''
+        });
+        if (res && res.error) { ui.toast('Cannot record that', res.error); return; }
+        state.item.draft = res;
+        state.item.assessment = G.assess(res, {});
+        state.item.state = res.approved ? 'productising' : 'rejected';
+        ui.toast(res.decision_label, res.product_owner + ' and ' + res.council_member + ' · ' + res.reason.slice(0, 60));
+        renderWorkbench();
+        return;
+      }
+      if (a === 'g4-reopen') {
+        state.item.draft = G.reopen(state.item.code) || {};
+        state.item.assessment = G.assess(state.item.draft, {});
+        state.item.state = 'incomplete';
+        ui.toast('Decision reopened', 'The previous record is cleared for this session so it can be revised.');
+        renderWorkbench();
+        return;
+      }
+    });
+  }
+
+  function boot() {
+    var code = new URLSearchParams(window.location.search).get('e');
+    if (!code) {
+      renderLegend(); renderKpis(); renderFilters(); renderQueue();
+      $('#g4-filters').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-state]');
+        if (!b) return;
+        state.filter = b.getAttribute('data-state');
+        renderFilters(); renderQueue();
+      });
+      return;
+    }
+    var found = queueItems().filter(function (x) { return x.code === code; })[0];
+    var section = $('#queue');
+    if (!found) {
+      section.innerHTML = '<p class="sbx-note">No validated result with that code.</p>';
+      renderLegend(); renderKpis(); return;
+    }
+    state.item = found;
+    state.exp = P.bySlugOrCode(code);
+    document.body.classList.add('is-workbench');
+    section.setAttribute('aria-labelledby', 'g4-name');
+    section.innerHTML =
+      '<div class="wb-head"><div><p class="eyebrow" id="g4-code"></p>' +
+      '<h2 class="mp-title" id="g4-name" style="font-size:30px"></h2></div>' +
+      '<a class="btn btn-ghost btn-sm" href="./gate4.html">Back to queue</a></div><div id="g4-body"></div>';
+    renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
+  }
+
+  if (ui.iconsReady && ui.iconsReady.then) ui.iconsReady.then(boot, boot);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

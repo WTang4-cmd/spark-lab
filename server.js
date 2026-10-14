@@ -194,6 +194,10 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(ROOT, 'gate3.html'));
   }
 
+  if (pathname === '/gate4' || pathname === '/gate4/') {
+    return serveFile(res, path.join(ROOT, 'gate4.html'));
+  }
+
   if (pathname === '/admin' || pathname === '/admin/') {
     return serveFile(res, path.join(ROOT, 'admin.html'));
   }
