@@ -258,6 +258,8 @@ spark-lab/
 │       ├── catalog-data.js         Catalog: 12 solutions, facets, KPIs, reuse/adoption, pipeline
 │       ├── catalog-art.js          Procedural artwork + detail screenshots (SVG)
 │       ├── app.js                  Shell: shared ui API, sprite, toasts, modal, homepage rendering
+│       ├── gate1-review.js         Gate 1 scoring, I2 quorum and the I9 override
+│       ├── inbox-ui.js             Foundry inbox list + triage workbench
 │       ├── gate4.js                Gate 4 productisation (I6 model card, I7 DPM/TCC)
 │       ├── gate4-ui.js             Cognitive Studio queue + workbench rendering
 │       ├── gate3.js                Gate 3 validation engine (I3 gate, HSE, peer review)
@@ -291,6 +293,7 @@ spark-lab/
 │   ├── gate3-verify.js             Gate 3 suite (38 checks)
 │   ├── store-verify.js             Record store / write path suite (45 checks)
 │   ├── gate4-verify.js             Gate 4 suite (47 checks)
+│   ├── inbox-verify.js             Foundry inbox suite (46 checks)
 │   ├── capture-all.js              Full-page screenshots of every surface (one Chrome session)
 │   └── art-probe.js                Loads every generated artwork in-browser and reports failures
 └── design/
@@ -314,6 +317,7 @@ node tools/admin-verify.js                    # Administration suite (23 checks)
 node tools/gate3-verify.js                    # Gate 3 suite (38 checks)
 node tools/store-verify.js                    # Record store / API suite (45 checks)
 node tools/gate4-verify.js                    # Gate 4 suite (47 checks)
+node tools/inbox-verify.js                    # Foundry inbox / I2 / I9 suite (46 checks)
 ```
 
 `tools/browser.js` launches headless Chrome with a **timestamped throwaway profile**,
@@ -546,6 +550,47 @@ labels are the only ones in the flow — "reject" is deliberately absent.
 Each decision writes the §7.4 transition row — `from · to · gate · decided_by · reason ·
 at` — and the workbench renders it. The 10-day SLA from §7.2 is shown per item, with
 overdue items sorted to the top.
+
+#### Foundry inbox — Gate 1 review
+
+This is where a submitted idea is actually triaged, and it closes a gap that existed
+until now: submissions were **persisted but not viewable**, and the lifecycle had no way
+to move a record from `idea` to `prioritised`.
+
+§5.2.3 `Prioritisation` is stored on the record: `value`, `feasibility`, `effort`,
+`risk`, `confidence`, `weighted_total`, `scored_by[]`, `decision`, `decision_reason`.
+**§7.2** gives `prioritised` the entry condition *"scored by ≥3 (incl. 1 SME), decision
+= advance"* and **invariant I2** makes it a hard gate.
+
+| Panel role | Who |
+|---|---|
+| TDM · BLM · HRM | the CHG Well Construction scorer panel |
+| Domain SME | the specialist §7.2 requires |
+
+The quorum is **configurable in `/admin`** (required scores, SME mandatory), and lowering
+it below 3 is refused with a message saying it changes the invariant rather than a setting.
+
+**I2 is enforced, not documented.** A record cannot advance without three scores including
+a domain SME — and **one person cannot supply two of the three scores**, because a quorum
+one person can fake is not a quorum. The failure message names what is missing
+(*"1 more score (has 2 of 3); a domain SME must score it"*) rather than saying "incomplete".
+
+##### The override, and the line it does not cross
+
+The Foundry Lead (= **DGM** in CHG Well Construction) may override the panel **in either
+direction** — advance a low-scoring idea, or park a high-scoring one. **Invariant I9** sets
+the limit:
+
+> An override **must not remove or alter the recorded scores** — it overrides the verdict,
+> not the evidence.
+
+So the scores are preserved byte-for-byte (asserted by test), the decision is stored
+separately, and the record is marked *"Overridden by the Foundry Lead"* rather than being
+passed off as a normal result. The reason is mandatory.
+
+**An override cannot bypass I2.** If the evidence is not there, no override makes it
+decidable — otherwise I2 would be decorative. §7.5 measures *"kill discipline: % parked and
+the reasons"*, and that measurement would be wrong if an override could rewrite the scores.
 
 #### Cognitive Studio — Gate 4 Productisation
 

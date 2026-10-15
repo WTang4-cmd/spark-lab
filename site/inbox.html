@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Foundry Inbox · Spark Lab — Idea triage</title>
+<meta name="description" content="The Foundry inbox: every idea colleagues have submitted, scored by the panel (TDM, BLM, HRM) and decided by the Foundry Lead. Invariant I2 requires three scores including a domain SME before a record can advance." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/style.css" />
+<link rel="stylesheet" href="./assets/product-components.css" />
+<link rel="stylesheet" href="./assets/catalog.css" />
+<link rel="stylesheet" href="./assets/sandbox.css" />
+<link rel="stylesheet" href="./assets/gate2.css" />
+<link rel="stylesheet" href="./assets/gate3.css" />
+<link rel="stylesheet" href="./assets/gate4.css" />
+<link rel="stylesheet" href="./assets/inbox.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="./index.html" aria-label="SLB Spark Lab home">
+      <span class="brand-mark"><span class="logo-text">SLB</span></span>
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./index.html">Overview</a>
+      <a href="./inbox.html" aria-current="page">Inbox</a>
+      <a href="./catalog.html">Catalog</a>
+      <a href="./pipeline.html">Pipeline</a>
+      <a href="./sandbox.html">Sandbox</a>
+      <a href="./gate2.html">Gate 2</a>
+      <a href="./gate3.html">Gate 3</a>
+      <a href="./gate4.html">Studio</a>
+      <a href="./impact.html">Impact</a>
+      <a href="./admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap mp-hero" aria-labelledby="ib-title">
+    <div class="mp-hero-grid">
+      <div class="reveal">
+        <p class="eyebrow">Foundry · Inbox</p>
+        <h1 class="mp-title" id="ib-title">
+          <span class="grad">Every idea, in one place.</span>
+        </h1>
+        <p class="mp-lead">
+          What colleagues have submitted, scored by the panel and decided by the Foundry Lead.
+          Invariant <strong>I2</strong> requires three scores including a domain SME before a record
+          can advance — and the decision is recorded with a name and a reason.
+        </p>
+      </div>
+      <aside class="glass sbx-loop reveal" data-delay="1" aria-label="How triage works">
+        <p class="reuse-loop-title">How triage works</p>
+        <div class="reuse-steps" id="ib-legend"><!-- rendered --></div>
+      </aside>
+    </div>
+    <div class="kpi-strip" id="inbox-kpis" aria-label="Inbox key metrics"><!-- rendered --></div>
+  </section>
+
+  <section class="section wrap" id="list" aria-labelledby="ib-list-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Submissions</p>
+        <h2 class="mp-title" id="ib-list-h" style="font-size:30px">Awaiting triage</h2>
+      </div>
+      <div class="sbx-filters" id="ib-filters" role="group" aria-label="Filter by stage"><!-- rendered --></div>
+    </div>
+    <div class="ib-toolbar">
+      <input class="wb-metric-input" id="ib-search" type="search" placeholder="Search by title or code…" />
+      <button class="btn btn-ghost btn-sm" type="button" id="ib-refresh">Refresh</button>
+    </div>
+    <p class="sbx-note" id="ib-note"><!-- rendered --></p>
+    <div id="ib-grid"><!-- rendered --></div>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col"><p class="foot-eyebrow">Three Scores</p><p class="foot-title">Three Scores</p></div>
+      <div class="foot-col"><p class="foot-eyebrow">Named Decision</p><p class="foot-title">Named Decision</p></div>
+      <div class="foot-col"><p class="foot-eyebrow">Override Recorded</p><p class="foot-title">Override Recorded</p></div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Foundry inbox — where submitted ideas are triaged</span>
+      <nav aria-label="Footer">
+        <a href="./index.html">Submit an idea</a>
+        <a href="./gate2.html">Gate 2</a>
+        <a href="./impact.html">Impact</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js"></script>
+<script src="./assets/catalog-data.js"></script>
+<script src="./assets/catalog-art.js"></script>
+<script src="./assets/admin.js"></script>
+<script src="./assets/sandbox-pilot.js"></script>
+<script src="./assets/gate2.js"></script>
+<script src="./assets/gate3.js"></script>
+<script src="./assets/gate4.js"></script>
+<script src="./assets/gate1-review.js"></script>
+<script src="./assets/app.js"></script>
+<script src="./assets/inbox-ui.js"></script>
+</body>
+</html>

@@ -47,6 +47,9 @@
       gate1_weights: GATE1_DIMENSIONS.map(function (d) {
         return { key: d.key, label: d.label, weight: d.weight, question: d.question };
       }),
+      /* Gate 1 review (I2). The panel is TDM + BLM + HRM, one of whom is the
+         domain SME. Configurable so the quorum can change without a code change. */
+      gate1_review: { required_scores: 3, require_sme: true },
       gate2: {
         /* §7.2: the prioritised stage carries a 10-day decision SLA */
         sla_days: 10,
@@ -83,6 +86,11 @@
         var s = stored.gate1_weights.filter(function (x) { return x.key === d.key; })[0];
         return s ? { key: d.key, label: d.label, question: d.question, weight: s.weight } : d;
       });
+    }
+    if (stored.gate1_review) {
+      var rs = Number(stored.gate1_review.required_scores);
+      if (isFinite(rs) && rs >= 1) out.gate1_review.required_scores = rs;
+      if (stored.gate1_review.require_sme !== undefined) out.gate1_review.require_sme = !!stored.gate1_review.require_sme;
     }
     if (stored.gate2) {
       ['sla_days', 'admission_window_weeks', 'marginal_overrun_weeks'].forEach(function (k) {
@@ -148,6 +156,16 @@
     return { ok: problems.length === 0, sum: sum, problems: problems };
   }
 
+  function validateGate1Review(g) {
+    var problems = [];
+    var n = Number(g.required_scores);
+    if (!isFinite(n) || n < 1) problems.push('the required number of scores must be at least 1');
+    /* I2 says ">=3 scores"; lowering it below 3 changes the invariant, so it is
+       flagged rather than silently accepted. */
+    if (isFinite(n) && n < 3) problems.push('I2 requires at least 3 scores — changing this changes the invariant, not just a setting');
+    return { ok: problems.length === 0, problems: problems };
+  }
+
   function validateGate2(g) {
     var problems = [];
     ['sla_days', 'admission_window_weeks', 'marginal_overrun_weeks'].forEach(function (k) {
@@ -181,6 +199,23 @@
       });
     }
 
+    if (patch.gate1_review) {
+      if ('required_scores' in patch.gate1_review) {
+        var rs = Number(patch.gate1_review.required_scores);
+        if (rs !== next.gate1_review.required_scores) {
+          entries.push({ area: 'gate1', field: 'required panel scores', from: next.gate1_review.required_scores, to: rs, changed_by: changedBy });
+        }
+        next.gate1_review.required_scores = rs;
+      }
+      if ('require_sme' in patch.gate1_review) {
+        var sme = !!patch.gate1_review.require_sme;
+        if (sme !== next.gate1_review.require_sme) {
+          entries.push({ area: 'gate1', field: 'domain SME required', from: next.gate1_review.require_sme, to: sme, changed_by: changedBy });
+        }
+        next.gate1_review.require_sme = sme;
+      }
+    }
+
     if (patch.gate2) {
       ['sla_days', 'admission_window_weeks', 'marginal_overrun_weeks'].forEach(function (k) {
         if (!(k in patch.gate2)) return;
@@ -206,9 +241,10 @@
     }
 
     var v1 = validateGate1(next.gate1_weights);
+    var vR = validateGate1Review(next.gate1_review);
     var v2 = validateGate2(next.gate2);
-    if (!v1.ok || !v2.ok) {
-      return { ok: false, problems: v1.problems.concat(v2.problems), applied: [] };
+    if (!v1.ok || !vR.ok || !v2.ok) {
+      return { ok: false, problems: v1.problems.concat(vR.problems).concat(v2.problems), applied: [] };
     }
 
     writeConfig(next);
@@ -226,6 +262,7 @@
   /* The engines call these instead of using their own constants. */
   function gate1Weights() { return readConfig().gate1_weights; }
   function gate2Config() { return readConfig().gate2; }
+  function gate1ReviewConfig() { return readConfig().gate1_review; }
   function alignmentLabelFor(key) {
     var a = readConfig().axes.alignments.filter(function (x) { return x.key === key; })[0];
     return a ? a.label : key;
@@ -237,7 +274,8 @@
     defaults: defaults, readConfig: readConfig, apply: apply, reset: reset,
     validateGate1: validateGate1, validateGate2: validateGate2,
     readAudit: readAudit,
-    gate1Weights: gate1Weights, gate2Config: gate2Config,
+    gate1Weights: gate1Weights, gate2Config: gate2Config, gate1ReviewConfig: gate1ReviewConfig,
+    validateGate1Review: validateGate1Review,
     alignmentLabelFor: alignmentLabelFor, businessLines: businessLines
   };
 })();

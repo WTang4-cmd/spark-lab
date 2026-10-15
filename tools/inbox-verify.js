@@ -1,0 +1,225 @@
+/**
+ * tools/inbox-verify.js — Foundry inbox: scoring, I2, and the I9 override.
+ * Runs against a real server with a throwaway data directory, so the whole
+ * write path is exercised: submit -> triage -> score -> decide.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const results = [];
+const check = (n, p, d) => results.push({ n, p, d });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-inbox-'));
+  const port = 9860 + Math.floor(Math.random() * 80);
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: Object.assign({}, process.env, { PORT: String(port), HOST: '127.0.0.1', SPARKLAB_DATA_DIR: dataDir }),
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  srv.stderr.on('data', () => {});
+  const base = 'http://127.0.0.1:' + port;
+  let up = false;
+  for (let i = 0; i < 40 && !up; i++) {
+    try { const r = await fetch(base + '/health'); if (r.ok) up = true; } catch (_) { await sleep(250); }
+  }
+  check('the server starts', up);
+
+  // ---------------- end to end over HTTP ----------------
+  const submit = await fetch(base + '/api/v1/records', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-sparklab-actor': 'Panel Test' },
+    body: JSON.stringify({ title: 'Inbox flow idea', problem_statement: 'Manual reconciliation each morning.',
+      priority_id: 'half-the-cost', type: 'automation',
+      source_text: 'Every morning two engineers reconcile the overnight numbers by hand across three spreadsheets.' })
+  });
+  const created = (await submit.json()).record;
+  check('a submission is accepted and coded', submit.status === 201 && /^SLB-WC-/.test(created.code), created.code);
+  check('a new submission starts at stage idea', created.stage === 'idea');
+
+  const listed = await (await fetch(base + '/api/v1/records')).json();
+  check('the submission appears in the inbox listing',
+    listed.records.some((r) => r.code === created.code), 'total ' + listed.total);
+
+  const score = (scorer, role, v) => ({
+    scorer: scorer, role: role, value: v, feasibility: 4, effort: 'M', risk: 2, confidence: 4, note: 'assessed'
+  });
+  const patch = (body) => fetch(base + '/api/v1/records/' + created.code, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', 'x-sparklab-actor': 'Foundry Lead' },
+    body: JSON.stringify(body)
+  }).then((r) => r.json());
+
+  // one score
+  await patch({ scores: [score('TDM One', 'TDM', 4)] });
+  let rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
+  check('a score is stored on the record', rec.scores.length === 1);
+  check('the score keeps the scorer and role',
+    rec.scores[0].scorer === 'TDM One' && rec.scores[0].role === 'TDM',
+    JSON.stringify({ s: rec.scores[0].scorer, r: rec.scores[0].role }));
+
+  // three, including an SME
+  await patch({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('SME Three', 'SME', 5)] });
+  rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
+  check('three scores including an SME satisfy I2', rec.scores.length === 3);
+
+  // decide
+  const adv = await patch({ stage: 'prioritised', scores: rec.scores, decision: 'advance', reason: 'Panel favourable', gate: 'G1' });
+  check('a record can advance once I2 is satisfied',
+    adv.record && adv.record.stage === 'prioritised', JSON.stringify(adv.record && adv.record.stage));
+  check('the stage change is written as a transition',
+    adv.record.transitions.length >= 2, String(adv.record.transitions.length));
+  const last = adv.record.transitions[adv.record.transitions.length - 1];
+  check('the transition is attributed to Gate 1',
+    last.gate === 'G1' && last.from === 'idea' && last.to === 'prioritised', JSON.stringify(last));
+  check('the decision did not alter the scores',
+    JSON.stringify(adv.record.scores) === JSON.stringify(rec.scores));
+
+  // ---------------- engine rules in the browser ----------------
+  const { spawn: spawnC } = require('child_process');
+  const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const cport = 9910 + Math.floor(Math.random() * 60);
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-inbox-br-'));
+  const chrome = spawnC(CHROME, ['--headless=new','--no-sandbox','--disable-gpu','--disable-crash-reporter',
+    '--disable-breakpad','--no-first-run','--no-proxy-server','--proxy-bypass-list=*',
+    '--user-data-dir=' + profile,'--remote-debugging-port=' + cport,'--window-size=1440,1400','about:blank'],
+    { stdio: ['ignore','ignore','pipe'] });
+  chrome.stderr.on('data', () => {});
+  let ws;
+  for (let i = 0; i < 80 && !ws; i++) {
+    try {
+      const l = await (await fetch('http://127.0.0.1:' + cport + '/json/list')).json();
+      const pg = l.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+      if (pg) ws = pg.webSocketDebuggerUrl;
+    } catch (_) {}
+    if (!ws) await sleep(300);
+  }
+  const s = new WebSocket(ws);
+  await new Promise((r) => s.addEventListener('open', r));
+  let id = 0; const pend = new Map(); const errs = [];
+  s.addEventListener('message', (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+    else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errs.push(m.params.entry.text);
+  });
+  const send = (m, p = {}) => Promise.race([
+    new Promise((r) => { const i = ++id; pend.set(i, r); s.send(JSON.stringify({ id: i, method: m, params: p })); }),
+    new Promise((r) => setTimeout(() => r({ T: 'timeout' }), 9000))
+  ]);
+  const val = async (e) => {
+    const r = await send('Runtime.evaluate', { expression: `(function(){try{return ${e}}catch(err){return 'ERR:'+err.message}})()`, returnByValue: true });
+    return (r && r.result && r.result.result) ? r.result.result.value : null;
+  };
+  await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  await send('Page.navigate', { url: base + '/inbox' }); await sleep(3200);
+
+  const eng = JSON.parse(await val(`(function(){
+    var R = window.SPARKLAB_GATE1_REVIEW;
+    /* A score that is low on ONE dimension is not a low score. This helper takes
+       the whole row, so "low" genuinely means low across the board. */
+    var s = function(n, role, v){ return { scorer:n, role:role, value:v, feasibility:4, effort:'M', risk:2, confidence:4, note:'n' }; };
+    var sLow = function(n, role){ return { scorer:n, role:role, value:1, feasibility:2, effort:'XL', risk:5, confidence:1, note:'weak on every dimension' }; };
+    var rec = function(scores){ return { code:'X', stage:'idea', hypothesis:'h', priority_id:'half-the-cost', scores:scores }; };
+    var low = [sLow('A','TDM'), sLow('B','BLM'), sLow('C','SME')];
+    var high = [s('A','TDM',5), s('B','BLM',4), s('C','SME',5)];
+    var d = function(r, key, extra){ var o = R.decide(r, Object.assign({ key:key, decided_by:'DGM', reason:'because' }, extra||{})); return o; };
+    var good = d(rec(high), 'advance');
+    var ovr  = d(rec(low), 'advance');
+    var rev  = d(rec(high), 'park');
+    return JSON.stringify({
+      i2None: R.i2Status(rec([])).satisfied,
+      i2Two: R.i2Status(rec([s('A','TDM',4), s('B','BLM',4)])).satisfied,
+      i2NoSme: R.i2Status(rec([s('A','TDM',4), s('B','BLM',4), s('C','HRM',3)])).satisfied,
+      i2Good: R.i2Status(rec(high)).satisfied,
+      i2Dup: R.i2Status(rec([s('A','TDM',4), s('A','SME',4), s('C','HRM',3)])).satisfied,
+      dupMessage: R.i2Status(rec([s('A','TDM',4), s('A','SME',4), s('C','HRM',3)])).missing.join(' '),
+      normalOverride: good.decision.override,
+      normalPanelVerdict: good.decision.panel_verdict,
+      lowPanelVerdict: R.scoresSummary(rec(low)).verdict.label,
+      lowAverage: R.scoresSummary(rec(low)).average,
+      highPanelVerdict: R.scoresSummary(rec(high)).verdict.label,
+      ovrOverride: ovr.decision.override,
+      ovrLabel: ovr.decision.override_label,
+      ovrPanelVerdict: ovr.decision.panel_verdict,
+      reverseOverride: rev.decision.override,
+      scoresKept: JSON.stringify(ovr.patch.scores) === JSON.stringify(low),
+      scoresInPatch: ovr.patch.scores.length,
+      blocked: d(rec([]), 'advance', { override:true }).error,
+      blockedTwo: d(rec([s('A','TDM',4), s('B','BLM',4)]), 'advance', { override:true }).error,
+      noName: d(rec(high), 'advance', { decided_by:'' }).error,
+      noReason: d(rec(high), 'advance', { reason:'' }).error,
+      roles: R.ROLES.map(function(r){return r.key;}),
+      evidence: R.EVIDENCE.map(function(e){return e.key;}).join(','),
+      threshold: R.scoresSummary(rec(high)).threshold
+    });
+  })()`));
+  check('I2: no scores does not satisfy the invariant', eng.i2None === false);
+  check('I2: two scores do not satisfy the invariant', eng.i2Two === false);
+  check('I2: three scores without an SME do not satisfy the invariant', eng.i2NoSme === false);
+  check('I2: three scores including an SME satisfy the invariant', eng.i2Good === true);
+  check('I2: one person cannot supply two of the three scores', eng.i2Dup === false, eng.dupMessage);
+  check('I2: the duplicate case explains itself', /different person/.test(eng.dupMessage), eng.dupMessage);
+  check('a decision matching the panel is not an override',
+    eng.normalOverride === false && eng.normalPanelVerdict === 'Advance', String(eng.normalPanelVerdict));
+  check('the low fixture really is a low panel result',
+    eng.lowPanelVerdict === 'Park' && eng.lowAverage < 3, eng.lowPanelVerdict + ' @ ' + eng.lowAverage);
+  check('a low panel result advanced anyway is marked as an override',
+    eng.ovrOverride === true && /Overridden by the Foundry Lead/.test(eng.ovrLabel), eng.ovrLabel);
+  check('the override records what the panel actually said',
+    eng.ovrPanelVerdict === 'Park', eng.ovrPanelVerdict);
+  check('a high panel result parked anyway is also an override', eng.reverseOverride === true);
+  check('I9: the override leaves the scores byte-for-byte intact', eng.scoresKept === true);
+  check('I9: all three scores are carried in the patch', eng.scoresInPatch === 3, String(eng.scoresInPatch));
+  check('I2 cannot be bypassed by an override', /I2 is not satisfied/.test(eng.blocked || ''), eng.blocked);
+  check('an override cannot bypass a two-score shortfall', /I2 is not satisfied/.test(eng.blockedTwo || ''));
+  check('a decision without a name is refused', !!eng.noName);
+  check('a decision without a reason is refused', !!eng.noReason);
+  check('the scorer roles are the CHG panel', eng.roles.join(',') === 'TDM,BLM,HRM,SME,other', eng.roles.join(','));
+  check('Gate 1 review lists the four required items',
+    eng.evidence === 'scores,value_thesis,alignment,duplication', eng.evidence);
+  check('the panel threshold is stated openly rather than hidden', eng.threshold === 3, String(eng.threshold));
+
+  // ---------------- page ----------------
+  check('route /inbox serves the inbox', /Every idea, in one place/.test(await val(`document.body.textContent`)));
+  check('the inbox lists the submitted record',
+    (await val(`document.querySelectorAll('#ib-grid .ib-card').length`)) >= 1,
+    String(await val(`document.querySelectorAll('#ib-grid .ib-card').length`)));
+  check('the listing shows who submitted it',
+    /Panel Test/.test(await val(`document.getElementById('ib-grid').textContent`)));
+  check('the page states that I2 gates advancement',
+    /I2/.test(await val(`document.getElementById('ib-note').textContent`)));
+  check('KPIs render four cards', await val(`document.querySelectorAll('#inbox-kpis .kpi-card').length`) === 4);
+  check('the stage filters render', await val(`document.querySelectorAll('#ib-filters .sbx-chip').length`) === 4);
+
+  await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(created.code) }); await sleep(2600);
+  check('the workbench opens for a submitted record',
+    (await val(`document.getElementById('ib-title-el').textContent`)).length > 2);
+  check('the workbench shows the author\u2019s own words',
+    /As submitted/.test(await val(`document.getElementById('ib-body').textContent`)));
+  check('the workbench shows the three recorded scores',
+    await val(`document.querySelectorAll('.ib-scorer').length`) === 3,
+    String(await val(`document.querySelectorAll('.ib-scorer').length`)));
+  check('the workbench confirms I2 is satisfied',
+    (await val(`document.querySelector('.ib-i2').getAttribute('data-ok')`)) === 'true');
+  check('the workbench offers the override switch',
+    await val(`!!document.getElementById('ib-override')`) === true);
+  check('the override is explained as departing from the panel, not as a bypass',
+    /departs from the panel result/.test(await val(`document.querySelector('.ib-override-help').textContent`)));
+  check('the workbench states that an override cannot bypass I2',
+    /cannot bypass that/.test(await val(`document.getElementById('ib-body').textContent`)));
+  check('the decision requires a name and a reason',
+    await val(`!!document.getElementById('ib-by') && !!document.getElementById('ib-reason')`) === true);
+  check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
+
+  chrome.kill('SIGKILL');
+  srv.kill('SIGKILL');
+  try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (_) {}
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) {}
+
+  const failed = results.filter((r) => !r.p);
+  console.log('\nSpark Lab — Foundry inbox verification\n' + '─'.repeat(64));
+  results.forEach((r) => console.log(`${r.p ? ' P' : ' F'}  ${r.n}${r.p || !r.d ? '' : '  → ' + String(r.d).slice(0, 175)}`));
+  console.log('─'.repeat(64));
+  console.log(`${results.length - failed.length}/${results.length} checks passed\n`);
+  process.exit(failed.length ? 1 : 0);
+})().catch((e) => { console.error('FAIL', e.message); process.exit(2); });

@@ -213,7 +213,7 @@ Roles are **capability bundles**, not job titles. A person may hold several role
 | Lifecycle stage | Accountable | Responsible | Consulted | Informed |
 |---|---|---|---|---|
 | Idea Submission | Contributor | Contributor | Domain SME | Foundry Lead |
-| Prioritisation (Gate 1) | Foundry Lead | Challenger panel | Portfolio Council | Contributor |
+| Prioritisation (Gate 1) | Foundry Lead (= DGM in CHG Well Construction) | Scorer panel: TDM, BLM, HRM | Portfolio Council | Contributor |
 | Sandbox Admission (Gate 2) | Domain Owner | Sandbox Engineer | Platform Ops, Data Steward | Foundry Lead |
 | Validation (Gate 3) | Sandbox Lead / Domain Owner | Sandbox Engineer, Data Scientist | HSE/Risk when ops-facing | Product Owner |
 | Productisation (Gate 4) | Product Owner | Studio teams | Marketplace Curator | Domain Owner |
@@ -355,6 +355,7 @@ StrategicPriority 1──* Mission 1──* Idea
 - I6: `type = ai_model` always carries ≥1 `ModelCard`, current within 180 days.
 - I7: Transition to `deployed` requires a **Trade Compliance (TCC) classification** in state `classified`, or a recorded exemption, referenced by `DPM` id. No export activity — **including beta testing** — precedes classification.
 - I8: Any flow of record content to a service outside the SLB estate (including a model endpoint) requires a recorded **egress assessment** and, where TCC applies, a classification that permits it.
+- I9: The Gate 1 decision may be **overridden** by the Foundry Lead (DGM) in either direction, but an override **must not remove or alter the recorded scores** — it overrides the verdict, not the evidence. An override requires a reason and is recorded as a distinct decision, not as a normal one.
 
 #### 5.2.2 `Idea` vs `InnovationRecord`
 An `Idea` is the *pre-admission* view: unstructured submission (problem, who feels it, rough value). On Gate 1 admission it is promoted in place — the same row gains a hypothesis, scores and stage. No copy, no second system.
@@ -555,7 +556,7 @@ Required fields for publish: title, tagline, kind, domain, capability, criticali
 
 | Gate | Question | Evidence required | Decision rights |
 |---|---|---|---|
-| **G1 Prioritise** | Is this worth scarce capacity? | Scores, value thesis, priority alignment, duplication check | Foundry Lead + panel |
+| **G1 Prioritise** | Is this worth scarce capacity? | Scores ≥3 (incl. 1 SME), value thesis, priority alignment, duplication check | Foundry Lead (= DGM) + scorer panel (TDM · BLM · HRM) |
 | **G2 Admit to Sandbox** | Can we test this in 6 weeks? | Hypothesis, data access, environment, effort estimate | Domain Owner |
 | **G3 Validate** | Did it actually work, reproducibly? | Test runs, metrics before/after, reproducibility artefact, peer review | Domain Owner + reviewer |
 | **G4 Productise** | Should we build it for real? | Business case, architecture, interfaces, model card (AI), guardrails | Product Owner + Council |

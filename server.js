@@ -216,6 +216,10 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(ROOT, 'gate4.html'));
   }
 
+  if (pathname === '/inbox' || pathname === '/inbox/') {
+    return serveFile(res, path.join(ROOT, 'inbox.html'));
+  }
+
   if (pathname === '/admin' || pathname === '/admin/') {
     return serveFile(res, path.join(ROOT, 'admin.html'));
   }

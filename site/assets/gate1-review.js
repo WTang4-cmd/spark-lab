@@ -1,0 +1,320 @@
+/* ============================================================================
+   Spark Lab — Gate 1 review (Foundry inbox)
+   ----------------------------------------------------------------------------
+   Architecture §5.2.3 Prioritisation:
+     value (1–5), feasibility (1–5), effort (S/M/L/XL), risk (1–5),
+     confidence (1–5), weighted_total (weights from Priority config),
+     scored_by[], decision (advance · park · reject), decision_reason, decided_at
+
+   §7.3  G1 Prioritise — "Is this worth scarce capacity?"
+         decision rights: Foundry Lead + panel
+   §3.3  Accountable: Foundry Lead (= DGM in CHG Well Construction)
+         Responsible: scorer panel — TDM, BLM, HRM
+   §7.2  `prioritised` — "Scored by >=3 (incl. 1 SME), decision = advance"
+         target 10 days
+   I2    transition to `prioritised` requires >=3 scores AND a recorded decision
+   I9    the decision may be overridden by the Foundry Lead in either direction,
+         but an override must NOT remove or alter the recorded scores — it
+         overrides the verdict, not the evidence
+
+   WHY THE SCORES ARE KEPT EVEN WHEN OVERRIDDEN
+     §7.5 measures "kill discipline: % parked/rejected and the reasons". If an
+     override rewrote the scores, that measurement would silently become wrong and
+     the panel's judgement would vanish from the record. The scores are evidence;
+     the decision is a judgement on that evidence. They are stored separately and
+     displayed separately.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* The five scored dimensions, with the weights they carry (§5.2.3 says the
+     weights come from configuration, so they are read from the admin config). */
+  var DIMENSIONS = [
+    { key: 'value',       label: 'Value',       kind: 'scale', min: 1, max: 5 },
+    { key: 'feasibility', label: 'Feasibility', kind: 'scale', min: 1, max: 5 },
+    { key: 'effort',      label: 'Effort',      kind: 'size',  options: ['S', 'M', 'L', 'XL'] },
+    { key: 'risk',        label: 'Risk',        kind: 'scale', min: 1, max: 5 },
+    { key: 'confidence',  label: 'Confidence',  kind: 'scale', min: 1, max: 5 }
+  ];
+
+  /* The scorer roles. TDM/BLM/HRM are the CHG Well Construction panel; SME marks
+     the domain expert that §7.2 requires. A scorer may carry both. */
+  var ROLES = [
+    { key: 'TDM', label: 'TDM' },
+    { key: 'BLM', label: 'BLM' },
+    { key: 'HRM', label: 'HRM' },
+    { key: 'SME', label: 'Domain SME' },
+    { key: 'other', label: 'Other' }
+  ];
+
+  /* Effort is a size, not a score: smaller is better. Normalised onto 1–5 so it
+     can take part in a weighted total without inverting the others. */
+  var EFFORT_POINTS = { S: 5, M: 4, L: 2, XL: 1 };
+
+  var DECISION = {
+    advance: { key: 'advance', label: 'Advance', target: 'prioritised' },
+    park:    { key: 'park',    label: 'Park',    target: 'parked' }
+  };
+
+  var DEFAULTS = { required_scores: 3, require_sme: true };
+
+  function esc(s) { return String(s == null ? '' : s); }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : null; }
+
+  /* Config from /app/admin/gates, so the panel size is not hardcoded. */
+  function config() {
+    var A = window.SPARKLAB_ADMIN;
+    var cfg = (A && A.readConfig) ? A.readConfig() : {};
+    var g1 = cfg.gate1_review || {};
+    return {
+      required_scores: num(g1.required_scores) || DEFAULTS.required_scores,
+      require_sme: g1.require_sme !== undefined ? !!g1.require_sme : DEFAULTS.require_sme,
+      weights: (cfg.gate1_weights || []).reduce(function (acc, d) {
+        acc[d.key] = d.weight; return acc;
+      }, {})
+    };
+  }
+
+  /* --------------------------------------------------------------- scoring -- */
+  function validateScore(score) {
+    var problems = [];
+    if (!score) return { ok: false, problems: ['a score is required'] };
+    if (!esc(score.scorer).trim()) problems.push('the scorer must be named');
+    if (!esc(score.role).trim()) problems.push('the scorer role is required');
+    else if (!ROLES.some(function (r) { return r.key === score.role; })) problems.push('unknown scorer role');
+
+    DIMENSIONS.forEach(function (d) {
+      var v = score[d.key];
+      if (d.kind === 'size') {
+        if (v && d.options.indexOf(v) < 0) problems.push('effort must be one of ' + d.options.join('/'));
+      } else {
+        var n = num(v);
+        if (n === null) problems.push(d.label + ' is required');
+        else if (n < d.min || n > d.max) problems.push(d.label + ' must be between ' + d.min + ' and ' + d.max);
+      }
+    });
+    if (!esc(score.note).trim()) problems.push('a short justification is required');
+    return { ok: problems.length === 0, problems: problems };
+  }
+
+  /* Weighted total over the scored dimensions, using the configured weights.
+     Effort is normalised first. Risk is inverted, because a high risk score is
+     bad while a high value score is good. */
+  function weightedTotal(score, weights) {
+    var w = weights || {};
+    var row = score || {};
+    var pairs = [
+      { key: 'value', v: num(row.value), invert: false },
+      { key: 'feasibility', v: num(row.feasibility), invert: false },
+      { key: 'risk', v: num(row.risk), invert: true },
+      { key: 'confidence', v: num(row.confidence), invert: false },
+      { key: 'effort', v: EFFORT_POINTS[row.effort] || null, invert: false }
+    ];
+    var sum = 0, weightSum = 0;
+    pairs.forEach(function (p) {
+      if (p.v === null) return;
+      var share = typeof w[p.key] === 'number' ? w[p.key] : 0.2;
+      var value = p.invert ? (6 - p.v) : p.v;
+      sum += value * share;
+      weightSum += share;
+    });
+    return weightSum ? sum / weightSum : null;
+  }
+
+  function average(score) {
+    var vals = [num(score.value), num(score.feasibility),
+      score.risk ? (6 - num(score.risk)) : null, num(score.confidence),
+      EFFORT_POINTS[score.effort] || null].filter(function (v) { return v !== null; });
+    if (!vals.length) return null;
+    return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+  }
+
+  /* ------------------------------------------------------------ I2 status --- */
+  /* How far the record is from satisfying I2, and precisely what is missing.
+     "2 of 3 scores" is useless; "one more score, and it must be the domain SME"
+     is actionable. */
+  function i2Status(record, cfg) {
+    var c = cfg || config();
+    var scores = (record && record.scores) || [];
+    var scorers = scores.filter(function (s) { return esc(s.scorer).trim(); });
+    var sme = scorers.filter(function (s) { return s.role === 'SME' || s.sme === true; });
+
+    var missing = [];
+    if (scorers.length < c.required_scores) {
+      missing.push((c.required_scores - scorers.length) + ' more score' +
+        ((c.required_scores - scorers.length) === 1 ? '' : 's') + ' (has ' + scorers.length + ' of ' + c.required_scores + ')');
+    }
+    if (c.require_sme && !sme.length) missing.push('a domain SME must score it');
+
+    /* one scorer must not supply two scores — that would fake the quorum */
+    var names = scorers.map(function (s) { return esc(s.scorer).trim().toLowerCase(); });
+    var duplicates = names.filter(function (n, i) { return names.indexOf(n) !== i; });
+    if (duplicates.length) missing.push('each score must come from a different person (' + duplicates[0] + ' scored twice)');
+
+    return {
+      satisfied: missing.length === 0,
+      count: scorers.length,
+      required: c.required_scores,
+      sme: sme.length > 0,
+      missing: missing,
+      scores: scores
+    };
+  }
+
+  /* -------------------------------------------------------------- decision -- */
+  /* Build the Gate 1 decision. `override` is the I9 path: it changes the verdict
+     while leaving `scores` untouched. */
+  function decide(record, decision) {
+    var d = decision || {};
+    if (!record || !record.code) return { error: 'A record is required.' };
+    if (!DECISION[d.key]) return { error: 'A decision of advance or park is required.' };
+    if (!esc(d.decided_by).trim()) return { error: 'A decision must name who made it.' };
+    if (!esc(d.reason).trim()) return { error: 'A decision must record a reason.' };
+
+    var cfg = config();
+    var status = i2Status(record, cfg);
+    var target = DECISION[d.key];
+
+    /* I2 is a hard gate on the evidence. An override changes the verdict, not the
+       requirement that the evidence exists — otherwise I2 would be decorative. */
+    if (!status.satisfied) {
+      return { error: 'Cannot decide yet — invariant I2 is not satisfied: ' + status.missing.join('; ') };
+    }
+
+    var panel = scoresSummary(record, cfg);
+    var overrode = false;
+    /* The override is inferred, not merely declared: it is true whenever the
+       decision contradicts what the panel's own scores imply. */
+    if (panel.verdict && panel.verdict.key !== d.key) overrode = true;
+    if (d.override === true) overrode = true;
+
+    if (overrode && !esc(d.reason).trim()) {
+      return { error: 'An override must record why it departs from the panel result.' };
+    }
+
+    var now = new Date().toISOString();
+    return {
+      decision: {
+        key: d.key,
+        label: target.label,
+        decision_reason: esc(d.reason).trim(),
+        decided_at: now,
+        decided_by: esc(d.decided_by).trim(),
+        /* §5.2.3 stores the decision alongside the scores; I9 keeps scores intact */
+        override: overrode,
+        override_label: overrode ? 'Overridden by the Foundry Lead' : null,
+        panel_verdict: panel.verdict ? panel.verdict.label : null,
+        panel_average: panel.average,
+        weighted_total: panel.weighted_total,
+        scores_snapshot: (record.scores || []).slice()
+      },
+      /* §7.4 transition */
+      transition: {
+        from: record.stage || 'idea',
+        to: target.target,
+        gate: 'G1',
+        decided_by: esc(d.decided_by).trim(),
+        reason: esc(d.reason).trim(),
+        override: overrode,
+        at: now
+      },
+      /* what the caller should PATCH — scores are deliberately absent */
+      patch: {
+        stage: target.target,
+        scores: (record.scores || []).slice(),
+        decision: d.key
+      }
+    };
+  }
+
+  /* What the panel's scores imply, so the UI can show where the decision sits
+     relative to the evidence. */
+  function scoresSummary(record, cfg) {
+    var c = cfg || config();
+    var scores = (record && record.scores) || [];
+    var totals = scores.map(function (s) { return weightedTotal(s, c.weights); })
+      .filter(function (v) { return v !== null; });
+    var avg = scores.map(average).filter(function (v) { return v !== null; });
+    var mean = avg.length ? avg.reduce(function (a, b) { return a + b; }, 0) / avg.length : null;
+    /* A neutral threshold: 3.0 of 5. Stated openly so the panel can disagree. */
+    var verdict = mean === null ? null
+      : mean >= 3 ? DECISION.advance : DECISION.park;
+    return {
+      count: scores.length,
+      average: mean === null ? null : Math.round(mean * 100) / 100,
+      weighted_total: totals.length ? Math.round((totals.reduce(function (a, b) { return a + b; }, 0) / totals.length) * 100) / 100 : null,
+      verdict: verdict,
+      threshold: 3,
+      spread: avg.length > 1 ? Math.round((Math.max.apply(null, avg) - Math.min.apply(null, avg)) * 100) / 100 : 0
+    };
+  }
+
+  /* ---------------------------------------------------- review requirements - */
+  /* The four things a Gate 1 review needs, mirroring the layout of the other
+     gates so the surfaces stay consistent. */
+  var EVIDENCE = [
+    { key: 'scores',     label: 'Panel Scores',   question: 'Have 3 scorers scored it, including a domain SME?' },
+    { key: 'value_thesis', label: 'Value Thesis', question: 'Is the value stated, and against which priority?' },
+    { key: 'alignment',  label: 'Priority Alignment', question: 'Which strategic priority does it serve?' },
+    { key: 'duplication', label: 'Duplication Check', question: 'Is this already covered elsewhere in the portfolio?' }
+  ];
+
+  var LEVELS = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
+
+  function assess(record, duplication) {
+    var cfg = config();
+    var status = i2Status(record, cfg);
+    var r = record || {};
+    var dup = duplication || {};
+
+    var scores;
+    if (!status.count) scores = { level: LEVELS.LOW, note: 'no panel score has been recorded' };
+    else if (!status.satisfied) scores = { level: LEVELS.LOW, note: status.missing.join('; ') };
+    else scores = { level: LEVELS.HIGH, note: status.count + ' scores recorded, including a domain SME' };
+
+    var thesis = esc(r.hypothesis).trim() || esc((r.value_thesis || {}).summary).trim();
+    var value_thesis = !thesis
+      ? { level: LEVELS.LOW, note: 'no value thesis or hypothesis is recorded' }
+      : esc((r.value_thesis || {}).summary).trim()
+        ? { level: LEVELS.HIGH, note: 'a value thesis is stated' }
+        : { level: LEVELS.MEDIUM, note: 'a hypothesis is stated but no separate value thesis' };
+
+    var alignment = !esc(r.priority_id).trim()
+      ? { level: LEVELS.LOW, note: 'no strategic priority is attached' }
+      : { level: LEVELS.HIGH, note: 'aligned to ' + esc(r.priority_id) };
+
+    var duplicationGrade;
+    if (dup.checked === true && esc(dup.result).trim()) {
+      duplicationGrade = dup.result === 'duplicate'
+        ? { level: LEVELS.LOW, note: 'already covered: ' + esc(dup.note || 'an existing listing') }
+        : { level: LEVELS.HIGH, note: 'checked against the portfolio — not already covered' };
+    } else {
+      duplicationGrade = { level: LEVELS.LOW, note: 'the duplication check has not been recorded' };
+    }
+
+    var evidence = {
+      scores: scores, value_thesis: value_thesis,
+      alignment: alignment, duplication: duplicationGrade
+    };
+    var levels = EVIDENCE.map(function (e) { return evidence[e.key].level; });
+    var low = levels.filter(function (l) { return l === LEVELS.LOW; }).length;
+
+    return {
+      evidence: evidence,
+      i2: status,
+      can_decide: status.satisfied,
+      panel: scoresSummary(record, cfg),
+      ready: low === 0,
+      blockers: EVIDENCE.filter(function (e) { return evidence[e.key].level === LEVELS.LOW; })
+        .map(function (e) { return e.label; })
+    };
+  }
+
+  window.SPARKLAB_GATE1_REVIEW = {
+    DIMENSIONS: DIMENSIONS, ROLES: ROLES, DECISION: DECISION,
+    EFFORT_POINTS: EFFORT_POINTS, DEFAULTS: DEFAULTS, EVIDENCE: EVIDENCE, LEVELS: LEVELS,
+    config: config, validateScore: validateScore, weightedTotal: weightedTotal,
+    average: average, i2Status: i2Status, scoresSummary: scoresSummary,
+    decide: decide, assess: assess
+  };
+})();
