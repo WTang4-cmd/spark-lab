@@ -62,10 +62,13 @@
   --sec-gap: 84px;
 
   /* Type */
-  /* Local-first stack: no network dependency on localhost. Swap in the licensed
-     SLB brand webfont here when available. */
-  --font: "Inter", "Inter var", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
-          "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  /* SLB Sans is the brand typeface and is installed on SLB-issued machines, so it
+     is named first and needs no network fetch. The stack behind it is the previous
+     local-first stack, so a machine without the brand font degrades to a
+     metrically similar sans rather than to Times. No @font-face and no CDN: the
+     font file is not redistributed here, because it is licensed brand material. */
+  --font: "SLB Sans", "Inter", "Inter var", "Segoe UI Variable Text", "Segoe UI", -apple-system,
+          BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
 
 /* ---------- Reset ---------- */
