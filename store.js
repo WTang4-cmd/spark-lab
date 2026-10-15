@@ -85,7 +85,7 @@ function loadRecords() {
 
 function nextCode(records) {
   const year = new Date().getFullYear();
-  const prefix = 'SLB-WC-' + year + '-';
+  const prefix = 'SLB-WEC-CHG-' + year + '-';
   let max = 0;
   records.forEach((r) => {
     const code = String(r.code || '');

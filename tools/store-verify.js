@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const a = await S.createRecord({ title: 'First idea', problem_statement: 'p', priority_id: 'half-the-cost' }, 'Alice');
   const b = await S.createRecord({ title: 'Second idea', problem_statement: 'p' }, 'Bob');
-  check('a record gets a server-assigned code', /^SLB-WC-\d{4}-\d{4}$/.test(a.code), a.code);
+  check('a record gets a server-assigned code', /^SLB-WEC-CHG-\d{4}-\d{4}$/.test(a.code), a.code);
   check('codes increment rather than collide', b.code !== a.code, a.code + ' / ' + b.code);
   check('a record gets an immutable uuid', typeof a.id === 'string' && a.id.length === 36);
   check('attribution is recorded from the actor', a.created_by === 'Alice', String(a.created_by));
@@ -42,10 +42,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('a title over 120 characters is refused', !!bad4.error, bad4.error);
 
   // client cannot forge identity or history
-  const forged = await S.createRecord({ title: 'Forged', problem_statement: 'p', id: 'HACK', code: 'SLB-WC-1999-9999',
+  const forged = await S.createRecord({ title: 'Forged', problem_statement: 'p', id: 'HACK', code: 'SLB-WEC-CHG-1999-9999',
     created_at: '1999-01-01', transitions: [{ to: 'deployed' }] }, 'x');
   check('a client cannot choose its own id', forged.id !== 'HACK');
-  check('a client cannot choose its own code', forged.code !== 'SLB-WC-1999-9999', forged.code);
+  check('a client cannot choose its own code', forged.code !== 'SLB-WEC-CHG-1999-9999', forged.code);
   check('a client cannot forge created_at', !String(forged.created_at).startsWith('1999'));
   check('a client cannot forge the transition history', forged.transitions.length === 1, String(forged.transitions.length));
 
@@ -104,7 +104,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const created = await post({ title: 'API idea', problem_statement: 'p', priority_id: 'double-the-value' }, 'WTang4');
   const createdBody = await created.json();
   check('POST /api/v1/records creates a record', created.status === 201 && !!createdBody.record, String(created.status));
-  check('the API returns the server-assigned code', /^SLB-WC-/.test(createdBody.record.code), createdBody.record.code);
+  check('the API returns the server-assigned code', /^SLB-WEC-CHG-/.test(createdBody.record.code), createdBody.record.code);
   check('the API records the actor from the header', createdBody.record.created_by === 'WTang4');
 
   const badRes = await post({ title: '' });

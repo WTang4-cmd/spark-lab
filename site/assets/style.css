@@ -618,3 +618,22 @@
   .priority-title { font-size: 25px; }
   .foot-bar { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   Foundry result head - the title is generated from the description and the
+   generator sometimes misses the point, so the submitter can rename it.
+   --------------------------------------------------------------------------- */
+.foundry-title-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.foundry-title-row .modal-title { margin: 0; }
+.foundry-title-input {
+  flex: 1 1 320px; min-width: 240px;
+  padding: 8px 12px;
+  font: inherit; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--brand-800);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  border-radius: var(--r-sm);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
+}
+.foundry-title-input:focus { outline: none; border-color: var(--brand-500); }

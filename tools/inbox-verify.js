@@ -35,7 +35,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       source_text: 'Every morning two engineers reconcile the overnight numbers by hand across three spreadsheets.' })
   });
   const created = (await submit.json()).record;
-  check('a submission is accepted and coded', submit.status === 201 && /^SLB-WC-/.test(created.code), created.code);
+  check('a submission is accepted and coded', submit.status === 201 && /^SLB-WEC-CHG-/.test(created.code), created.code);
   check('a new submission starts at stage idea', created.stage === 'idea');
 
   const listed = await (await fetch(base + '/api/v1/records')).json();

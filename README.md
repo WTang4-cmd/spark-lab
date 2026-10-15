@@ -296,6 +296,7 @@ spark-lab/
 │   ├── gate3-verify.js             Gate 3 suite (38 checks)
 │   ├── store-verify.js             Record store / write path suite (45 checks)
 │   ├── gate4-verify.js             Gate 4 suite (47 checks)
+│   ├── intake-verify.js            Intake corrections suite (9 checks)
 │   ├── inbox-verify.js             Foundry inbox suite (47 checks)
 │   ├── delivery-verify.js          Gate 5 + 6 + projection suite (50 checks)
 │   ├── capture-all.js              Full-page screenshots of every surface (one Chrome session)
@@ -322,6 +323,7 @@ node tools/gate3-verify.js                    # Gate 3 suite (38 checks)
 node tools/store-verify.js                    # Record store / API suite (45 checks)
 node tools/gate4-verify.js                    # Gate 4 suite (47 checks)
 node tools/inbox-verify.js                    # Foundry inbox / I2 / I9 suite (47 checks)
+node tools/intake-verify.js                   # Intake corrections suite (9 checks)
 node tools/delivery-verify.js                 # G5 + G6 + projection suite (50 checks)
 ```
 

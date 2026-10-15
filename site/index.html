@@ -443,7 +443,10 @@
       <header class="foundry-result-head">
         <div>
           <p class="foundry-record-code" id="foundry-record-code"></p>
-          <h2 class="modal-title" id="foundry-record-title"></h2>
+          <div class="foundry-title-row" id="foundry-title-row">
+            <h2 class="modal-title" id="foundry-record-title"></h2>
+            <button class="foundry-adjust" type="button" data-action="edit-record-title">Edit title</button>
+          </div>
           <p class="foundry-save-state" id="foundry-save-state"></p>
         </div>
         <div class="foundry-head-tools">
@@ -655,7 +658,7 @@
       <div class="sixpager" id="sixpager-body"><!-- rendered --></div>
       <div class="foundry-actions">
         <button class="btn btn-ghost btn-sm" type="button" data-action="print-brief">Print / Save as PDF</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Close</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="back-to-brief">Back to brief</button>
       </div>
     </div>
   </div>

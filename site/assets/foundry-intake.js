@@ -125,6 +125,7 @@
   var SIGNALS = [
     {
       key: 'reporting',
+      subject: 'the operational report',
       priority: 1,
       label: 'Reporting & consolidation',
       test: /(report|morning meeting|consolidat|draft summary|daily drilling report|paperwork|spreadsheet|data entry|manual log)/,
@@ -139,6 +140,7 @@
     },
     {
       key: 'drilling',
+      subject: 'the drilling programme',
       priority: 2,
       label: 'Drilling performance',
       test: /(drill|torque|drag|rop|rate of penetration|hydraulic|bit|bha|well plan|wob|rpm|vibration)/,
@@ -153,6 +155,7 @@
     },
     {
       key: 'failure',
+      subject: 'the failure analysis',
       priority: 2,
       label: 'Failure analysis & reliability',
       test: /(failure|root cause|reliability|downtime|npt|equipment fail|maintenance|inspection|wear)/,
@@ -167,6 +170,7 @@
     },
     {
       key: 'data',
+      subject: 'the operating picture',
       priority: 2,
       label: 'Data access & visibility',
       test: /(data access|dashboard|visibility|real.?time|sensor|monitor|kpi|single source|portal|latency)/,
@@ -181,6 +185,7 @@
     },
     {
       key: 'safety',
+      subject: 'barrier compliance evidence',
       priority: 2,
       label: 'Safety & compliance',
       test: /(safety|hse|hazard|incident|compliance|regulat|barrier|integrity|permit|risk assessment)/,
@@ -195,6 +200,7 @@
     },
     {
       key: 'logistics',
+      subject: 'the move plan',
       priority: 2,
       label: 'Logistics & planning',
       test: /(logistic|rig move|supply chain|inventory|schedul|transport|permit|resource plan|backload)/,
@@ -209,6 +215,7 @@
     },
     {
       key: 'training',
+      subject: 'the procedural guidance',
       priority: 2,
       label: 'Knowledge & competency',
       test: /(training|competenc|onboard|knowledge|procedure|guidance|crew|new hire|documentation|standard)/,
@@ -220,6 +227,25 @@
       hoursPerDay: 1.0, costPerYear: 450000, revenuePerYear: 300000,
       metrics: ['Questions resolved without escalation', 'Onboarding time to first independent task', 'Answer accuracy spot checks'],
       resources: ['The approved standards library', 'Retrieval over the document set', 'Competency team as content owner']
+    },
+    {
+      /* Higher priority than `training` on purpose: a description of a visitor
+         experience naturally contains "knowledge", "standards" and "guide", so it
+         would otherwise be routed as a competency problem and summarised as
+         procedural guidance. */
+      key: 'visitor',
+      subject: 'the guided visitor experience',
+      priority: 3,
+      label: 'Visitor & guided experience',
+      test: /(visitor|guest|guided (experience|tour)|tour guide|signage|storytelling|museum|exhibit|narration|headset|showcase|open day)/,
+      line: 'WCD', alignment: 'double-the-value',
+      problem: 'The quality of a visit depends on which guide is available, so the same facilities are explained differently from one visit to the next.',
+      current: 'Displays, signage, meeting-room screens and visitor headsets already exist at the base, but they are not connected into one experience.',
+      solution: 'A standardised digital guided experience combining video, audio narration, display content and interactive elements, so every visitor receives the same professional introduction.',
+      value: 'A consistent experience for customers, executives and academic guests, and content that is reusable across locations instead of rebuilt for each visit.',
+      hoursPerDay: 0.7, costPerYear: 520000, revenuePerYear: 260000,
+      metrics: ['Consistency of the message across visits', 'Visitor rating of the guided experience', 'Content reused across base locations'],
+      resources: ['Existing displays, signage and headset equipment', 'Tour content and subject-matter input', 'Communications team as content owner']
     }
   ];
 
@@ -302,12 +328,17 @@
     safety: 'Continuous compliance surveillance',
     logistics: 'Constraint-aware planning',
     training: 'Procedural guidance in the field',
+    visitor: 'Standardised digital guided experience',
     general: 'Workflow automation'
   };
   function titleFrom(text, signal) {
     var base = TITLES[signal.key] || TITLES.general;
-    /* if the idea names a concrete scope, keep it visible in the title */
-    var scope = norm(text).match(/\b(morning|daily|nightly|per rig|across \w+|offshore|onshore|real.?time)\b/);
+    /* If the idea names a concrete cadence, keep it visible in the title. The
+       scope has to be a real scope: matching "across <any word>" turned
+       "across multiple locations" into the quantifier "Across multiple", which
+       then qualified an unrelated title. A cadence word is specific; a
+       quantifier is not. */
+    var scope = norm(text).match(/\b(morning|daily|nightly|weekly|per rig|offshore|onshore|real.?time)\b/);
     return scope ? titleCase(scope[1]) + ' ' + base.charAt(0).toLowerCase() + base.slice(1) : base;
   }
 
@@ -326,7 +357,12 @@
     'logistics move moves supply inventory scheduling permit permits transport ' +
     'training competence competency procedure procedures guidance documentation standard standards ' +
     'engineer engineers crew crews rig rigs operation operations workflow process paperwork ' +
-    'invoice invoices billing cost costs revenue value model models automation ai').split(' ');
+    'invoice invoices billing cost costs revenue value model models automation ai ' +
+    'visitor visitors guest guests customer customers executive executives tour tours ' +
+    'guide guides experience experiences television televisions display displays signage ' +
+    'headset headsets equipment video videos audio narration storytelling museum exhibit ' +
+    'exhibits showcase laboratory laboratories workshop workshops capability capabilities ' +
+    'content reception').split(' ');
 
   function words(text) {
     return norm(text).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
@@ -339,12 +375,28 @@
   }
   /* the domain nouns the idea is actually about, in order of first appearance */
   function topics(text, max) {
-    var ws = words(text), seen = {}, out = [];
+    /* Words that name the domain rather than the idea. "Well" appears in almost
+       every description here ("Well Construction"), so treating it as the subject
+       produced sentences like "one automated path for well". Specific nouns are
+       preferred; these are used only when nothing more specific exists. */
+    var DOMAIN_WORDS = ('well wells construction base system systems model models ' +
+      'automation ai operation operations workflow process engineer engineers').split(' ');
+    /* Who the idea is FOR is not what the idea is ABOUT. Left in, these produced
+       sentences like "there is no single owner of visitors, customers and
+       executives today". They rank below a subject noun and above nothing more. */
+    var AUDIENCE_WORDS = ('visitor visitors guest guests customer customers executive executives ' +
+      'crew crews engineer engineers user users people').split(' ');
+
+    var ws = words(text), seen = {}, subject = [], audience = [], generic = [];
     ws.forEach(function (w) {
       if (NOUNS.indexOf(w) < 0 || seen[w]) return;
       seen[w] = 1;
-      out.push(w);
+      if (DOMAIN_WORDS.indexOf(w) >= 0) generic.push(w);
+      else if (AUDIENCE_WORDS.indexOf(w) >= 0) audience.push(w);
+      else subject.push(w);
     });
+    /* a subject noun first, then who it serves, and only then the domain words */
+    var out = subject.concat(audience, generic);
     /* if the idea is described in unusual words, fall back to its longest terms
        (still excluding anything that looks like an ending, i.e. -ed / -ing) */
     if (!out.length) {
@@ -699,14 +751,21 @@
   function render(field, signal, text, frag, figs) {
     var f = frag || fragments(text);
     var g = figs || {};
-    var tops = f.tops, top = list(tops), topIs = tops.length > 1 ? 'are' : 'is';
+    /* The spliced sentences read as "there is no single owner of experiences,
+       tour and guide today" when they use raw extracted nouns. A curated subject
+       makes them grammatical. The idea's own nouns remain the fingerprint (mark),
+       so two different ideas still cannot render the same brief. */
+    var own = list(f.tops);
+    var top = signal.subject || own;
+    var tops = signal.subject ? [signal.subject] : f.tops;
+    var topIs = tops.length > 1 ? 'are' : 'is';
     var n = hash(text + '|' + field + '|' + signal.key);
 
     /* Idea fingerprint WITHOUT any fabricated figure: the idea's own nouns plus
        its own stated cadence and quantity. Two different ideas therefore cannot
        render the same sentence just because they routed to the same signal — and
        no unvalidated number is ever put in front of the reader. */
-    var mark = (top || 'the workflow')
+    var mark = (own || top || 'the workflow')
       + (f.cad ? ', ' + f.cad : '')
       + (f.quote ? ', ' + f.quote : '');
     var words = f.words.length ? joinList(f.words) : (top || 'the workflow');
@@ -818,7 +877,7 @@
     });
     var innovationRecord = {
       /* --- shape per SPARK-LAB-ARCHITECTURE.md §5 ------------------------- */
-      code: 'SLB-WC-' + new Date().getFullYear() + '-' + String(1000 + (n % 9000)),
+      code: 'SLB-WEC-CHG-' + new Date().getFullYear() + '-' + String(1000 + (n % 9000)),
       title: titleFrom(text, signal),
       problem_statement: render('problem_statement', signal, text, frag, figs),
       hypothesis: 'If ' + signal.solution.charAt(0).toLowerCase() + signal.solution.slice(1) +

@@ -422,8 +422,12 @@
       if (!sel) return;
       var brief = state.brief;
       if (!brief) return;
+      var wasLine = brief.record.derived.suggested_business_line;
       brief.record.derived.suggested_business_line = sel.value;
-      brief.record.derived.business_line_corrected = true;
+      /* change fires only on a real change, but assert it rather than assume */
+      if (String(wasLine == null ? '' : wasLine) !== String(sel.value)) {
+        brief.record.derived.business_line_corrected = true;
+      }
       /* the rationale and the Gate 1 assessment both quote the business line, so
          they must be regenerated or they keep asserting the wrong one */
       if (window.SPARKLAB_FOUNDRY_INTAKE && window.SPARKLAB_FOUNDRY_INTAKE.rebuildDerivedForLine) {
@@ -518,24 +522,91 @@
         var cval = btn.getAttribute('data-value');
         var current = state.brief;
         if (!current) return;
+
+        /* What the field held before this click. Needed because selecting the
+           value a field already has is not a correction: marking it as one tells
+           the next reader a human disagreed with the engine when nobody changed
+           anything. Opening a dropdown is not an edit. */
+        var before;
         if (ckey === 'strategic_alignment') {
+          before = current.record.priority_id;
           /* stored as a key, displayed as a label */
           var mapped = ALIGNMENT_KEYS[cval] || cval;
           current.record.priority_id = mapped;
           current.record.derived.strategic_alignment = mapped;
         } else if (ckey === 'suggested_business_line') {
+          before = current.record.derived.suggested_business_line;
           current.record.derived.suggested_business_line = cval;
-          current.record.derived.business_line_corrected = true;
         } else if (ckey === 'suggested_stage') {
+          before = current.record.derived.suggested_stage;
           current.record.derived.suggested_stage = cval;
         } else {
+          before = current.record.derived[ckey];
           current.record.derived[ckey] = cval;
         }
+
+        var after = ckey === 'strategic_alignment' ? current.record.priority_id
+          : current.record.derived[ckey];
+        /* The picker already marks the option the field currently holds with
+           `is-current`, and that marker is authoritative: comparing key against
+           label is exactly the ambiguity that produced a false correction. */
+        var isChange = !btn.classList.contains('is-current') &&
+          String(before == null ? '' : before) !== String(after == null ? '' : after);
+
+        if (!isChange) {
+          renderFields(current);
+          persist(current);
+          ui.toast('No change', labelFor(ckey) + ' was already "' + cval + '".');
+          return;
+        }
+
         current.record.derived.field_corrections = current.record.derived.field_corrections || {};
         current.record.derived.field_corrections[ckey] = true;
+        if (ckey === 'suggested_business_line') current.record.derived.business_line_corrected = true;
         renderFields(current);
         persist(current);
         ui.toast('Field corrected', labelFor(ckey) + ' set to "' + cval + '" by the submitter.');
+        return;
+      }
+
+      /* The title is generated from the description, and the generator sometimes
+         misses the point of the idea. The submitter must be able to rename it. */
+      /* Deliberately a different action from the Review Pack's `edit-title`, which
+         is handled above and would otherwise intercept this click and return. */
+      if (action === 'edit-record-title') {
+        var row = document.getElementById('foundry-title-row');
+        if (!row || !brief) return;
+        var finish = row.querySelector('[data-editing="1"]');
+        if (finish) {
+          var input = document.getElementById('foundry-title-input');
+          var next = (input && input.value || '').trim();
+          if (!next) { ui.toast('Title not saved', 'A title cannot be empty.'); return; }
+          var changed = next !== brief.record.title;
+          brief.record.title = next;
+          if (changed) brief.record.title_corrected = true;
+          /* the Review Pack shows the same title, so keep the two in step */
+          var cardH = document.getElementById('spark-card-h');
+          if (cardH) cardH.textContent = next;
+          var cardInput = document.getElementById('spark-card-title-input');
+          if (cardInput) cardInput.value = next;
+          /* The editor replaced the heading, so restore the row before
+             renderResult tries to write into #foundry-record-title. */
+          var titleRow = document.getElementById('foundry-title-row');
+          if (titleRow) {
+            titleRow.innerHTML = '<h2 class="modal-title" id="foundry-record-title"></h2>' +
+              '<button class="foundry-adjust" type="button" data-action="edit-record-title">Edit title</button>';
+          }
+          persist(brief);
+          renderResult(brief, false);
+          ui.toast(changed ? 'Title corrected' : 'No change',
+            changed ? 'Saved as \u201c' + next + '\u201d.' : 'The title was already \u201c' + next + '\u201d.');
+        } else {
+          row.innerHTML = '<input class="foundry-title-input" id="foundry-title-input" maxlength="120" ' +
+            'aria-label="Innovation Record title" value="' + ui.esc(brief.record.title) + '" />' +
+            '<button class="foundry-adjust" type="button" data-action="edit-record-title" data-editing="1">Done</button>';
+          var el = document.getElementById('foundry-title-input');
+          if (el) { el.focus(); el.select(); }
+        }
         return;
       }
 

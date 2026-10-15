@@ -80,7 +80,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     summary);
   const summaryText = await val(`document.getElementById('sbx-summary').textContent`);
   check('section 1: summary carries the real Foundry values',
-    /SLB-WC-/.test(summaryText) && /(Sandbox Ready|Foundry Review Required|Need Clarification|Keep In Backlog)/.test(summaryText),
+    /SLB-WEC-CHG-/.test(summaryText) && /(Sandbox Ready|Foundry Review Required|Need Clarification|Keep In Backlog)/.test(summaryText),
     summaryText.replace(/\s+/g,' ').slice(0,200));
   check('section 2: both pilot questions present',
     await val(`!!document.getElementById('sbx-hypothesis') && !!document.getElementById('sbx-smallest')`) === true);
