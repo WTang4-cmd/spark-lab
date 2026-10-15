@@ -1,0 +1,351 @@
+# Spark Lab — System Status
+
+**Purpose of this document:** a complete, accurate inventory of what the Spark Lab portal
+currently does, what distinguishes it, and what remains. Written for review and direction-setting.
+
+**Date:** 2026-10-15 · **Repo:** `github.com/WTang4-cmd/spark-lab` (private) · **Latest commit:** `3a8137d`
+
+---
+
+## 1. What it is
+
+Spark Lab is an **Innovation Operating System for CHG Well Construction**. It takes an idea from a
+single free-text submission through prioritisation, experimentation, validation, productisation,
+deployment and benefit realisation — with the governance recorded at every step.
+
+It is deliberately **not** a project-management portal and **not** a SharePoint site. The operating
+model is `Foundry → Sandbox → Cognitive Studio → Deployment`, with gates between the stages.
+
+**Scale:** ~11,700 lines of source · 12 pages · 28 JS modules · 14 stylesheets · zero runtime
+dependencies · no build step.
+
+---
+
+## 2. Lifecycle coverage
+
+| Stage / Gate | Question it answers | Decision rights | Status |
+|---|---|---|---|
+| **Foundry capture** | Structure a paragraph into 13 fields | — (structuring only) | ✅ Built |
+| **Gate 1 Prioritise** | Is this worth scarce capacity? | Foundry Lead (= DGM) + panel (TDM·BLM·HRM) | ✅ Built |
+| **Sandbox Admission (Gate 2)** | Can we test this in 6 weeks? | Domain Owner | ✅ Built |
+| **Experiment Workbench** | What did the experiment show? | — (validation) | ✅ Built |
+| **Gate 3 Validate** | Did it work, reproducibly? | Domain Owner + reviewer | ✅ Built |
+| **Gate 4 Productise** (Cognitive Studio) | Should we build it for real? | Product Owner + Council | ✅ Built |
+| **Gate 5 Deploy** | Can operations safely carry it? | Platform Ops + HSE | ✅ Built |
+| **Gate 6 Benefit Realisation** | Did we get the value? | Finance Partner | ✅ Built |
+| **Impact Cockpit** | What is the portfolio worth? | — (read model) | ✅ Built |
+| **Administration** | The rules the engines read | Administrator | ✅ Built |
+
+**Every stage in the architecture now has a surface.** The lifecycle is complete end to end.
+
+---
+
+## 3. Feature inventory
+
+### Foundry — idea capture
+- **One free-text box.** No form: field engineers will not fill a 20-field template.
+- Structures the text into **13 fields** (overview, problem statement, current state, proposed
+  solution, business value, cost/revenue potential, time savings, strategic alignment, business
+  line, stage, complexity, risk).
+- **All 13 fields are editable by the submitter**, because the structuring engine is good but not
+  perfect. Corrected fields are marked `corrected` so a reader can distinguish model output from
+  human input.
+- Closed vocabularies only: grades, stages, business lines and priorities are chosen from a list,
+  so an invalid value cannot be recorded.
+- **Submissions persist to the server** and are attributed. Drafts survive a page reload.
+- Value is **graded, never invented**: no currency figure appears anywhere at intake.
+
+### Foundry Inbox — Gate 1 triage
+- Lists every submission from the record store, newest first, with search and stage filters.
+- **Panel scoring** by TDM, BLM and HRM across value, feasibility, effort, risk and confidence,
+  each with a justification.
+- **I2 enforced as a hard gate**: no advance without three scores including a domain SME, and one
+  person cannot supply two of the three.
+- The failure message names exactly what is missing, not "incomplete".
+- **Foundry Lead override** in either direction (advance a low score, park a high one).
+- **Invariant I9**: an override must not alter the recorded scores — it overrides the verdict, not
+  the evidence. The decision is marked as an override, never passed off as a normal result.
+- An override **cannot** bypass I2.
+
+### Sandbox Admission — Gate 2
+- Eight sections: read-only summary, pilot definition (hypothesis, smallest experiment), success
+  metrics (≥1 with baseline/target/unit), pilot scope, resources, automatic readiness,
+  recommendation, actions.
+- Readiness grades five dimensions live as the pilot is defined.
+- Recommendation: `Ready For Sandbox · Needs Pilot Revision · Return To Foundry`.
+- Decisions: `Admit To Sandbox · Defer · Decline And Park` — **parked, not deleted**, because a
+  recorded no is a healthy signal.
+
+### Experiment Workbench
+- Editable reading per metric against baseline and target; validation recalculates live without
+  re-rendering the form.
+- Outcomes: `In Progress · Validated · Partially Validated · Not Validated`.
+- Four graded dimensions: hypothesis answered, metric outcome, evidence strength, operational fit.
+- Parser handles free-text metrics (`14 days`, `0.5 h/day`), refuses to compare mismatched units,
+  and treats an unparseable metric as *unmeasurable* rather than failed.
+
+### Gate 3 Validate
+- **I3 enforced**: no reproducibility artefact means no validation, whatever the outcome. A
+  notebook alone is insufficient — the code must be pinned to a commit or digest.
+- **The reviewer may not be the Domain Owner.** Two distinct signatures are required.
+- Disagreeing runs grade *inconclusive* and cannot be validated — the ambiguity is the finding.
+- **HSE/Risk clearance** required for ops-facing experiments, detected from scope *or* the
+  experiment description.
+
+### Cognitive Studio — Gate 4 Productisation
+- Five artefacts graded: business case, architecture & interfaces, model card, guardrails, trade
+  compliance.
+- **I6 enforced**: an AI model carries a model card **current within 180 days**. A card never
+  reviewed, or older than 180 days, or missing `purpose`/`intended_use`/`out_of_scope_use`/
+  `approved_by` **cannot** pass — and the gate names the specific missing fields.
+- **I7 enforced**: no productisation without DPM registration. `requested` is **not** a
+  classification, so the TCC lead time becomes a visible delivery constraint.
+- **I8**: a model running outside the estate needs a recorded egress assessment.
+- Approval creates a `DigitalProduct` carrying the model card and TCC classification forward.
+
+### Delivery — Gate 5 Deployment
+- Six-item readiness checklist, rollback plan, **named** operational owner, telemetry, compliance.
+- **I4 enforced**: a Release, a rollback plan and a named owner. Software nobody owns is nobody's
+  responsibility when it breaks.
+- **I7**: TCC classification required before any deployment.
+- Approval writes a §5.2.8 Release with the checklist result and a reversion reference.
+
+### Delivery — Gate 6 Benefit Realisation
+- A `BenefitCase` with measured baseline and actual, stated source, measurement method, adoption
+  data, and **Finance validation**.
+- **I5 enforced**: the Finance validation is the gate.
+- **Direction is not assumed.** A target of 4 → 1 is a *reduction*, so an actual of 2.5 is a miss
+  even though 2.5 > 1. Both directions are handled and tested.
+
+### Impact Cockpit
+- The approved value contract, value per priority, portfolio by stage and business line, funnel,
+  kill discipline, reuse multiplier, SLA.
+- **Two value bases printed side by side and never merged**: the approved contract total
+  ($16.90M) and attributed value per listing ($17.71M), with the difference and a plain-language
+  explanation of why they differ.
+- **Cycle time reported as "Not instrumented"** rather than invented.
+
+### Administration
+- **Gate 1 weights, Gate 2 thresholds, the panel quorum, and axis display names — and the engines
+  read them.** This is not decoration: a test proves a change here changes what an engine reports.
+- Validation that blocks a bad save: weights must total 100%, no negatives, the marginal overrun
+  must be at or beyond the admission window, and reducing the panel below 3 is refused with a
+  message saying it changes the invariant rather than a setting.
+- **Every changed field appended to an audit trail** (from → to, by whom). An unattributed change
+  is refused.
+
+### Record store and API (the write path)
+- **Colleagues' submissions persist on the server** and are shared, not held in one browser.
+- Zero dependencies (Node `fs` only), atomic single-file writes (tmp + rename), all mutations
+  serialised so concurrent submissions cannot lose each other (verified with 25 simultaneous
+  writes).
+- **The server owns `id`, `code`, `created_at` and the transition log** — a client cannot choose
+  its own identity or forge history.
+- Endpoints: `POST/GET/PATCH /api/v1/records`, `/api/v1/stats`, `/api/v1/audit`,
+  `/api/v1/projections/homepage`.
+- **The projection endpoint is the §5.4 payoff**: homepage figures are derived from records that
+  exist. Validated BenefitCases become real observations; anything without an observation keeps
+  its approved contract figure and is **labelled `seeded`**. Every tile reports its own basis, so
+  a viewer can always tell evidence from targets.
+
+---
+
+## 4. Distinguishing characteristics
+
+**1. The governance is executable, not documentation.**
+Nine invariants (I1–I9) are enforced as hard gates in code, each with a test that proves the gate
+closes. The distinction matters: a rule in a document is advice; a rule in the engine is a
+constraint.
+
+**2. Honest degradation instead of false assurance.**
+- The homepage projection labels every figure `observed` or `seeded`.
+- Cycle time is reported as *not instrumented* rather than estimated.
+- `dataResidency()` returns **unconfirmed** for cloud paths rather than asserting they are safe.
+- The mock is retained permanently as a deterministic fallback, so a provider outage degrades the
+  product instead of breaking it.
+
+**3. Separation of recommendation from decision.**
+Every gate states its readiness as **advisory** and records the decision as a **named human's**.
+Gate 2's panel says so explicitly: *"This is a readiness statement, not a decision."*
+
+**4. Two signatures on the gates that need them.**
+Gate 3 refuses a reviewer who is also the Domain Owner. Gate 4 refuses a Council member who is also
+the Product Owner. An override is marked as an override.
+
+**5. No approval language where it does not belong.**
+`Approve`/`Reject` appear nowhere in the Foundry or Sandbox flow. Gate 2's negative outcome is
+**Parked**, not rejected — parkable records can return with new evidence. Automated tests assert
+the absence.
+
+**6. The production constraint is designed for, not discovered.**
+TCC requires classification before any export activity, **including beta testing**, via DPM
+registration with a 3–4 week lead time. This is modelled as invariant I7 and surfaces during
+`productising`, so a slip is visible while there is still time to act.
+
+**7. Data residency as a first-class property.**
+`dataResidency(provider)` reports per provider whether content leaves the estate, and returns
+`unconfirmed` where it cannot be guaranteed. The recorded assumption that idea text may reach an
+external AI service is documented with its own invalidation trigger (customer-identifying data,
+well or field data, controlled technical detail).
+
+---
+
+## 5. Invariants enforced
+
+| # | Invariant | Enforced at |
+|---|---|---|
+| I1 | Stage advances only through defined transitions, or is explicitly parked with a reason | Record store |
+| I2 | `prioritised` requires ≥3 scores including a Domain SME, and a recorded decision | Gate 1 inbox |
+| I3 | `validated` requires a passed ValidationResult **and** a reproducibility artefact | Gate 3 |
+| I4 | `deployed` requires a Release + rollback plan + **named** operational owner | Gate 5 |
+| I5 | `realised` requires ≥1 Finance-validated BenefitCase | Gate 6 |
+| I6 | `ai_model` carries a ModelCard current within 180 days | Gate 4 |
+| I7 | No export activity — including beta testing — before TCC classification | Gates 4, 5 |
+| I8 | Content reaching a service outside the estate needs an egress assessment | ModelCard, provider seam |
+| I9 | An override may change the verdict but **must not alter the recorded scores** | Gate 1 inbox |
+
+---
+
+## 6. Technical characteristics
+
+| Property | Value |
+|---|---|
+| Dependencies | **None.** No npm, no build step, no database engine |
+| Server | Single Node process, `server.js` (static host + record API) |
+| Storage | JSON file per collection, atomic writes, serialised mutations |
+| Front end | Plain HTML/CSS/JS. No framework |
+| Deployment footprint | **216 KB** (`server.js` + `store.js` + `site/`) |
+| Routes | `/` `/inbox` `/catalog` `/pipeline` `/sandbox` `/gate2` `/gate3` `/gate4` `/delivery` `/impact` `/admin` |
+| Attribution | Resolves from the authenticated HTTP Basic username when a proxy authenticates the caller |
+
+**Why zero dependencies:** the target is a colleague's server that must run with nothing installed.
+That constraint is now a feature — the whole system is auditable by reading it.
+
+---
+
+## 7. Verification
+
+**486 automated checks across 11 browser and API suites, all green.**
+
+| Suite | Checks | Covers |
+|---|---|---|
+| Foundry Intake (+ Gate 1, provider seam, editing, drafts) | 100 | capture, structuring, corrections, persistence |
+| Gate 5 + Gate 6 + projection | 50 | deployment, benefit, the §5.4 payoff |
+| Gate 1 Inbox (I2, I9) | 47 | scoring quorum, decisions, overrides |
+| Gate 4 / Cognitive Studio (I6, I7, I8) | 47 | model card currency, DPM, egress |
+| Record store / write path | 45 | concurrency, atomicity, API behaviour |
+| Sandbox Experiment Workbench | 39 | validation rules, live recalc |
+| Gate 2 | 39 | admission, readiness, SLA |
+| Gate 3 (I3) | 38 | reproducibility gate, peer review |
+| Sandbox Admission | 32 | the eight-section workflow |
+| Impact Cockpit | 26 | value bases, funnel, discipline |
+| Administration | 23 | config validation, audit, engine coupling |
+
+Every governance rule is tested **at the rule level**, not only through an input, so a rule cannot
+silently collapse into another.
+
+---
+
+## 8. What is NOT built / needs completing
+
+### 8.1 The end-to-end chain is not yet wired through the store
+
+**This is the most significant gap.** The Inbox reads and writes real records on the server, but
+**Gates 2–6 read example data from the browser session**, not from the store. Consequences:
+
+- An idea advanced past Gate 1 **does not automatically appear** in the Gate 2 queue.
+- Gate 6's queue uses example codes that do not exist in the store, so the benefit write-back
+  fails — meaning **the homepage payoff cannot currently be demonstrated through the UI**, only
+  through the API.
+- Each gate is individually demonstrable and its rules are enforced, but the chain has a break
+  after Gate 1.
+
+**Fix:** have Gates 2–6 read the store and filter by stage, so a record carries forward. This is a
+moderate change (each queue reads `/api/v1/records` and filters).
+
+### 8.2 Authentication
+
+**There is no login.** `created_by` is either an explicit header or the proxy's Basic-Auth
+username, and every record states `identity_note: "self-declared — no login is wired up yet"`.
+Real identity needs an IT decision (Entra SSO). This is the honest largest hole in the system.
+
+### 8.3 The structuring engine is a rules engine, not AI
+
+The 13-field structuring uses keyword routing plus templates. It **fails on technical content**: a
+nuclear calibration description is summarised as drilling content, and a stated figure can be
+overwritten by an invented one. The submitter-editing feature mitigates this — any field can be
+corrected and the correction is marked and persisted — but it does not fix the engine.
+
+**The provider seam is ready and provider-agnostic** (`mock | llm | azure | local`) with a permanent
+deterministic fallback, awaiting an approved endpoint. Blocked on IT.
+
+### 8.4 Cycle time is not instrumented
+
+Stage durations are not recorded, so median/p90 cycle time cannot be reported. The cockpit says so
+rather than estimating. Fix: record `stage_entered_at` transitions (partly done) and compute
+durations.
+
+### 8.5 Administration depth
+
+Built: gate weights, Gate 2 thresholds, panel quorum, axis names, audit trail.
+Not built: roles and permissions, integrations and secrets, audit export, taxonomy beyond display
+names.
+
+### 8.6 Other
+
+- **Model registry** (`/app/studio/models`) — the architecture lists it; model cards exist on
+  records but there is no registry view.
+- **Marketplace operations** (curate listings, reuse requests, asset library) — the catalog exists;
+  its administration does not.
+- **Notifications** — no email or in-app notification when a decision is required.
+- **Reporting / board-ready export** — the Impact Cockpit displays; it does not export.
+
+---
+
+## 9. External dependencies and blockers
+
+| Item | Status | Impact |
+|---|---|---|
+| **ACE / AI provider** | **No reply from IT** | Structuring stays on the rules engine. The single question outstanding: can ACE return structured JSON against a schema? If yes, the ask is the **model endpoint base URL and key, not an agent**. |
+| **TCC classification** | **Not applied for** — awaiting the replacement portal | No export activity, including beta testing, is permitted until classified. Reserve 3–4 weeks. |
+| **Hosting** | Nanjing private server = **test only** | The final target is an SLB-managed Beijing server. The Nanjing domain is currently blocked by the corporate web filter when on VPN. |
+| **Data on the test server** | Real submissions would live on a private public-IP host | Would need migrating to Beijing. `data/` is gitignored and backed up separately. |
+
+---
+
+## 10. Recommended next steps
+
+**Priority 1 — Close the chain through the store (8.1).**
+Without it, no single record can be followed from idea to benefit, which is the demonstration that
+matters most. Moderate effort, high narrative value.
+
+**Priority 2 — Chase the IT/AI decision.**
+Send the two questions: is the restriction on *suppliers* or on *data leaving the company*; and can
+ACE return structured JSON. Model cards (I6) and the egress assessment (I8) are already the
+governance evidence for that conversation.
+
+**Priority 3 — Register in DPM and request TCC classification** once the portal is live.
+
+**Priority 4 — Authentication.** Needed before real colleagues use it. Entra SSO has an internal
+precedent (the WEC CI site is Azure-hosted with Entra).
+
+**Priority 5 — Decide the demo scope.** For a management demonstration, the honest position is:
+Gates 1 and 2 are real and enforceable; Gates 3–6 are enforced but run on example data.
+
+---
+
+## 11. Known limitations, stated plainly
+
+- **No login.** Attribution is self-declared or proxy-derived.
+- **Structuring is rule-based, not AI**, and demonstrably wrong on technical text.
+- **Gates 2–6 are not yet fed by the record store**, so the chain breaks after Gate 1.
+- **Cycle time is not measured.**
+- **Deployed examples cannot write back**, so seeded figures stay `seeded` until real records exist.
+- **The demo content is example data**, labelled as such wherever it appears. Nothing in the
+  cockpit is a real measurement until a real BenefitCase is validated.
+
+---
+
+*This document describes the system as built. Where something is not done, it says so; where a
+figure is seeded rather than observed, it is labelled. That is the same principle the system
+applies to itself.*
