@@ -95,17 +95,20 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('priority shares sum to 100%', eng.prioShareSumsToOne === true);
   check('priority value is labelled with its basis, not presented as realised benefit',
     eng.allAttributed === true);
+  /* The direction is not fixed: removing a fabricated listing flipped attributed
+     below the contract total. What matters is that the difference is stated and
+     the two bases are never summed, so assert magnitude rather than a sign. */
   check('the two totals are kept separate and their difference is stated',
-    eng.recDiff > 0 && eng.recExplainMentionsBoth, String(eng.recDiff));
+    Math.abs(eng.recDiff) > 0 && eng.recExplainMentionsBoth, String(eng.recDiff));
   check('the portfolio mix says the engines are parallel, not a funnel', eng.mixParallel === true);
   check('portfolio counts are the real product counts',
-    eng.mixCounts[0] === 12 && eng.mixCounts[1] === 3 && eng.mixCounts[2] === 9, eng.mixCounts.join('/'));
+    eng.mixCounts[0] === 11 && eng.mixCounts[1] === 3 && eng.mixCounts[2] === 8, eng.mixCounts.join('/'));
   check('an empty session funnel reports zeros rather than implying throughput',
     eng.sessionZeroes === true, eng.sessionEmpty + '');
   check('cycle time is reported as not instrumented rather than invented',
     eng.cycleInstrumented === false && /not recorded|not instrumented/i.test(eng.cycleNote), eng.cycleNote);
   check('the reuse multiplier is computed from the real portfolio',
-    eng.reuse.listings === 9 && eng.reuse.total === 12 && Math.abs(eng.reuse.rate - 0.75) < 0.001,
+    eng.reuse.listings === 8 && eng.reuse.total === 11 && Math.abs(eng.reuse.rate - (8 / 11)) < 0.001,
     JSON.stringify(eng.reuse));
   check('kill discipline reports zero decisions rather than a fabricated rate',
     eng.killDecided === 0, String(eng.killDecided));
@@ -130,7 +133,8 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('the un-instrumented cycle time is stated on the page, not hidden',
     /Not yet instrumented/.test(await val(`document.getElementById('gap-note').textContent`)));
   check('the reconciliation explains why the two totals differ',
-    /different measures and are deliberately not reconciled/.test(await val(`document.getElementById('impact-recon').textContent`)));
+    /deliberately not reconciled/.test(await val(`document.getElementById('impact-recon').textContent`)) &&
+    /do not have to agree in either direction/.test(await val(`document.getElementById('impact-recon').textContent`)));
   check('the reconciliation prints both totals and the difference',
     await val(`document.querySelectorAll('#impact-recon .impact-recon-col').length`) === 3);
 

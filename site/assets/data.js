@@ -25,7 +25,7 @@ window.SPARKLAB_DATA = {
      maturity, strategic alignment, sponsors and artwork are resolved from
      SPARKLAB_CATALOG at render time so the two surfaces cannot drift. --- */
   catalogPreview: [
-    { slug: 'digital-guided-experience', title: 'DPC', tagline: 'Digital Guided Experience' },
+    { slug: 'morning-meeting-ai', title: 'Morning Meeting AI', tagline: 'Automated operational reporting before the morning call' },
     { slug: 'drilling-engineering-plus', title: 'Drilling Engineering Plus', tagline: 'Integrated engineering for optimal well performance' },
     { slug: 'surface-data-portal', title: 'Surface Data Portal', tagline: 'Real-time surface data visualisation and insights' },
     { slug: 'failure-report-generator', title: 'Failure Report Generator', tagline: 'AI-powered failure analysis and reporting' }

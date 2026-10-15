@@ -268,7 +268,7 @@
       contract_total: cost + revenue,
       attributed_total: attributed,
       difference: attributed - (cost + revenue),
-      explain: 'The contract total is finance-validated benefit. The attributed total is the sum of value attributed to each listing on adoption, which also counts value that finance has not validated. They are different measures and are deliberately not reconciled into one number.'
+      explain: 'The contract total is finance-validated benefit. The attributed total is the sum of value attributed to each listing on adoption, which also counts value that Finance has not validated. They are different measures, deliberately not reconciled into one number, and they do not have to agree in either direction.'
     };
   }
 

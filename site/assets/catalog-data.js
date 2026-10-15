@@ -65,55 +65,6 @@ window.SPARKLAB_CATALOG = (function () {
   /* -------------------------------------------------------------- catalogue */
   const PRODUCTS = [
     /* ============================ DIGITAL OPERATIONS ====================== */
-    {
-      slug: 'digital-guided-experience',
-      name: 'Digital Guided Experience (DGE)',
-      shortName: 'DGE',
-      cardTitle: 'DPC',
-      cardTagline: 'Digital Guided Experience',
-      stage: 'studio',
-      showInMarketplace: true,
-      featured: true,
-      featuredOrder: 1,
-      maturity: 'active',
-      alignment: 'half-the-cost',
-      businessLines: ['WCD'],
-      sponsors: {
-        business:  { name: 'John Doe', role: 'Business Owner · Wells Delivery' },
-        technical: { name: 'Daniel Whitfield', role: 'Technical Owner · Digital Products' }
-      },
-      tagline: 'Step-by-step guided execution for well construction operations',
-      description: 'Guided, evidence-linked execution of well construction procedures. Engineers are ' +
-        'walked through each step with automatic capture of execution data, so deviation is detected ' +
-        'at the wellsite instead of in the end-of-well report.',
-      category: 'operations',
-      impact: 'Reduced NPT by 18% and cut procedure deviation write-ups by 62% across scaled rigs',
-      businessImpact: [
-        { label: 'NPT reduction', value: '18%', direction: 'down' },
-        { label: 'Deviation write-ups', value: '-62%', direction: 'down' },
-        { label: 'Procedure compliance', value: '96%', direction: 'up' }
-      ],
-      reuse: { users: 1840, locations: 27, value: 2100000, hoursSaved: 4200 },
-      lastUpdated: '2026-09-18',
-      version: '3.4.0',
-      problem: 'Well construction procedures lived in static documents. Execution data was captured on ' +
-        'paper or in disconnected spreadsheets, so deviations were only discovered days later when the ' +
-        'cost had already been incurred. Two rigs executing the same procedure produced incomparable records.',
-      value: 'DGE makes the procedure the system of record. Every step is executed, timed and evidenced in ' +
-        'one place — which turns compliance from an audit exercise into a by-product of doing the job. ' +
-        'Deviation is visible in minutes, and the same dataset becomes the training material for continuous improvement.',
-      deployment: {
-        environment: 'SLB Azure (Well Construction production tenant)',
-        scope: 'Global · 27 rigs across 6 regions',
-        since: '2024-03-11',
-        operationsOwner: 'Wells Delivery Operations',
-        supportRoute: 'Spark Lab support queue · 24/7 rig-hours escalation path',
-        telemetry: 'Adoption telemetry live — step completion, offline usage, sync latency',
-        dataClassification: 'Internal',
-        rollback: 'Rig-level feature flag; last-known-good release retained server-side'
-      },
-      related: ['drilling-engineering-plus', 'automated-ddr', 'surface-data-portal']
-    },
 
     {
       slug: 'surface-data-portal',
@@ -124,7 +75,7 @@ window.SPARKLAB_CATALOG = (function () {
       stage: 'studio',
       showInMarketplace: true,
       featured: true,
-      featuredOrder: 3,
+      featuredOrder: 2,
       maturity: 'active',
       alignment: 'continuous-improvement',
       businessLines: ['WCF'],
@@ -160,7 +111,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal',
         rollback: 'Blue/green stream switch with 15-minute rollback window'
       },
-      related: ['digital-guided-experience', 'well-integrity-sentinel', 'drilling-engineering-plus']
+      related: ['well-integrity-sentinel', 'drilling-engineering-plus']
     },
 
     {
@@ -172,7 +123,7 @@ window.SPARKLAB_CATALOG = (function () {
       stage: 'studio',
       showInMarketplace: true,
       featured: true,
-      featuredOrder: 4,
+      featuredOrder: 3,
       maturity: 'active',
       alignment: 'double-the-value',
       businessLines: ['WCD', 'WCE'],
@@ -209,7 +160,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal',
         rollback: 'Model registry pinning; previous model version restorable per well'
       },
-      related: ['digital-guided-experience', 'surface-data-portal', 'rig-move-optimizer']
+      related: ['surface-data-portal', 'rig-move-optimizer']
     },
 
     /* ================================ AI ================================= */
@@ -269,7 +220,7 @@ window.SPARKLAB_CATALOG = (function () {
       stage: 'studio',
       showInMarketplace: true,
       featured: true,
-      featuredOrder: 2,
+      featuredOrder: 1,
       maturity: 'scaled',
       alignment: 'double-the-value',
       businessLines: ['WCM'],
@@ -304,7 +255,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal',
         rollback: 'Per-rig disable; manual briefing template remains available'
       },
-      related: ['automated-ddr', 'surface-data-portal', 'digital-guided-experience']
+      related: ['automated-ddr', 'surface-data-portal']
     },
 
     {
@@ -395,7 +346,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal',
         rollback: 'Manual report template retained as fallback; per-rig toggle'
       },
-      related: ['morning-meeting-ai', 'surface-data-portal', 'digital-guided-experience']
+      related: ['morning-meeting-ai', 'surface-data-portal']
     },
 
     {
@@ -485,7 +436,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal',
         rollback: 'Pilot feature flag; existing planner spreadsheet unchanged'
       },
-      related: ['surface-data-portal', 'drilling-engineering-plus', 'digital-guided-experience']
+      related: ['surface-data-portal', 'drilling-engineering-plus']
     },
 
     /* ========================= CUSTOMER FACING =========================== */
@@ -531,7 +482,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Customer-confidential · data-sharing agreement required',
         rollback: 'Per-customer disable; account reporting fallback'
       },
-      related: ['invoice-anomaly-detector', 'digital-guided-experience', 'surface-data-portal']
+      related: ['invoice-anomaly-detector', 'surface-data-portal']
     },
 
     /* ========================== INTERNAL PRODUCTIVITY ==================== */
@@ -622,7 +573,7 @@ window.SPARKLAB_CATALOG = (function () {
         dataClassification: 'Internal · human-in-the-loop advisory only',
         rollback: 'Model and index pinning; advisory-only design means no operational risk'
       },
-      related: ['morning-meeting-ai', 'digital-guided-experience', 'automated-ddr']
+      related: ['morning-meeting-ai', 'automated-ddr']
     }
   ];
 
