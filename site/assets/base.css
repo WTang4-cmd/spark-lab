@@ -4,6 +4,99 @@
    ========================================================================= */
 
 /* ---------- Tokens (single source of truth for every Spark Lab surface) ---------- */
+/* ---------------------------------------------------------------------------
+   SLB Sans, self-hosted.
+
+   These are the browser build of the brand typeface (.woff), not the
+   installable desktop files: macOS Font Book cannot open .woff, which is why
+   they would not open by double-clicking. Self-hosted rather than fetched
+   from a CDN, so the app has no network dependency and no third party sees
+   who is using it. Only the faces a page actually needs are downloaded.
+
+   The family ships Light, Book, Medium and Bold. The design also asks for
+   600 and 800, which do not exist; they are mapped onto Medium and Bold so
+   the hierarchy survives and the browser never synthesises a weight.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Light.woff") format("woff");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-LightItalic.woff") format("woff");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Book.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-BookItalic.woff") format("woff");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-MediumItalic.woff") format("woff");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Medium.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-BoldItalic.woff") format("woff");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SLB Sans";
+  src: url("./fonts/SLBSans-Bold.woff") format("woff");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Brand */
   --brand-900: #061a3f;
@@ -62,11 +155,9 @@
   --sec-gap: 84px;
 
   /* Type */
-  /* SLB Sans is the brand typeface and is installed on SLB-issued machines, so it
-     is named first and needs no network fetch. The stack behind it is the previous
-     local-first stack, so a machine without the brand font degrades to a
-     metrically similar sans rather than to Times. No @font-face and no CDN: the
-     font file is not redistributed here, because it is licensed brand material. */
+  /* SLB Sans is embedded above, so this no longer depends on the brand font being
+     installed on the viewer's machine. The stack behind it stays as the fallback
+     for the moment before the font loads, and for a machine that blocks it. */
   --font: "SLB Sans", "Inter", "Inter var", "Segoe UI Variable Text", "Segoe UI", -apple-system,
           BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
