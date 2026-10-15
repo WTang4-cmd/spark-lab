@@ -202,7 +202,12 @@ function updateRecord(code, patch, actor) {
     const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
       'scores', 'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
-      'derived', 'readings', 'observations', 'blockers'];
+      'derived', 'readings', 'observations', 'blockers',
+      /* §5.2.9 BenefitCase and §5.2.8 Release land on the record, because the
+         record is the spine (§5.2.1) and the homepage contract is a read model
+         over it (§5.4). Keeping them only in the browser would mean the numbers
+         on the glass could never become real. */
+      'benefit_case', 'release', 'decision'];
     const next = Object.assign({}, before);
     const changed = [];
     allowed.forEach((k) => {

@@ -191,9 +191,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('KPIs render four cards', await val(`document.querySelectorAll('#inbox-kpis .kpi-card').length`) === 4);
   check('the stage filters render', await val(`document.querySelectorAll('#ib-filters .sbx-chip').length`) === 4);
 
+  /* The record above has already been decided, so its decision form is correctly
+     gone. Use a SECOND record, scored but not yet decided, to assert the triage
+     UI — a decided record must not show an override switch. */
+  const fresh = (await (await fetch(base + '/api/v1/records', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'Still awaiting triage', problem_statement: 'Not yet decided.',
+      priority_id: 'half-the-cost', source_text: 'The author’s own words about the problem.' })
+  })).json()).record;
+  await fetch(base + '/api/v1/records/' + fresh.code, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('SME Three', 'SME', 5)] })
+  });
+
   await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(created.code) }); await sleep(2600);
   check('the workbench opens for a submitted record',
     (await val(`document.getElementById('ib-title-el').textContent`)).length > 2);
+  check('a decided record shows the decision rather than the decision form',
+    /Gate 1 decision/.test(await val(`document.getElementById('ib-body').textContent`)) &&
+    await val(`!document.getElementById('ib-override')`) === true);
+
+  await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(fresh.code) }); await sleep(2600);
   check('the workbench shows the author\u2019s own words',
     /As submitted/.test(await val(`document.getElementById('ib-body').textContent`)));
   check('the workbench shows the three recorded scores',

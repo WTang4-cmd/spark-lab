@@ -258,6 +258,9 @@ spark-lab/
 │       ├── catalog-data.js         Catalog: 12 solutions, facets, KPIs, reuse/adoption, pipeline
 │       ├── catalog-art.js          Procedural artwork + detail screenshots (SVG)
 │       ├── app.js                  Shell: shared ui API, sprite, toasts, modal, homepage rendering
+│       ├── gate5.js                Gate 5 deployment readiness (I4, I7)
+│       ├── gate6.js                Gate 6 benefit realisation (I5) + the §5.4 projection
+│       ├── delivery-ui.js          Delivery queue + workbenches rendering
 │       ├── gate1-review.js         Gate 1 scoring, I2 quorum and the I9 override
 │       ├── inbox-ui.js             Foundry inbox list + triage workbench
 │       ├── gate4.js                Gate 4 productisation (I6 model card, I7 DPM/TCC)
@@ -293,7 +296,8 @@ spark-lab/
 │   ├── gate3-verify.js             Gate 3 suite (38 checks)
 │   ├── store-verify.js             Record store / write path suite (45 checks)
 │   ├── gate4-verify.js             Gate 4 suite (47 checks)
-│   ├── inbox-verify.js             Foundry inbox suite (46 checks)
+│   ├── inbox-verify.js             Foundry inbox suite (47 checks)
+│   ├── delivery-verify.js          Gate 5 + 6 + projection suite (50 checks)
 │   ├── capture-all.js              Full-page screenshots of every surface (one Chrome session)
 │   └── art-probe.js                Loads every generated artwork in-browser and reports failures
 └── design/
@@ -317,7 +321,8 @@ node tools/admin-verify.js                    # Administration suite (23 checks)
 node tools/gate3-verify.js                    # Gate 3 suite (38 checks)
 node tools/store-verify.js                    # Record store / API suite (45 checks)
 node tools/gate4-verify.js                    # Gate 4 suite (47 checks)
-node tools/inbox-verify.js                    # Foundry inbox / I2 / I9 suite (46 checks)
+node tools/inbox-verify.js                    # Foundry inbox / I2 / I9 suite (47 checks)
+node tools/delivery-verify.js                 # G5 + G6 + projection suite (50 checks)
 ```
 
 `tools/browser.js` launches headless Chrome with a **timestamped throwaway profile**,
@@ -550,6 +555,40 @@ labels are the only ones in the flow — "reject" is deliberately absent.
 Each decision writes the §7.4 transition row — `from · to · gate · decided_by · reason ·
 at` — and the workbench renders it. The 10-day SLA from §7.2 is shown per item, with
 overdue items sorted to the top.
+
+#### Delivery — Gate 5 Deployment and Gate 6 Benefit Realisation
+
+**Gate 5** (§7.3, *"Can operations safely carry it?"*, Platform Ops +HSE): readiness checklist,
+rollback plan, **named** operational owner, telemetry, compliance. **I4** requires a Release, a
+rollback plan and a named owner — software nobody owns is nobody's responsibility when it
+breaks. **I7** requires the TCC classification before any deployment.
+
+**Gate 6** (§7.3, *"Did we get the value?"*, Finance Partner): a `BenefitCase` with a measured
+baseline and actual, a stated source, the measurement method, adoption data, and **Finance
+validation**. **I5** makes the validation the gate.
+
+**Direction is not assumed.** A target of 4 → 1 is a *reduction*, so an actual of 2.5 is a miss
+even though 2.5 > 1. The direction is taken from baseline versus target, and both directions are
+tested — because assuming "higher wins" would report a failed saving as a success.
+
+##### The §5.4 payoff: the numbers become a read model
+
+> §5.4: *"the numbers on the glass are not content — they are a read model. Phase 1 may seed
+> them; Phase 2 replaces them with projections without changing the UI contract."*
+
+This is Phase 2. `/api/v1/projections/homepage` now derives its figures from records that exist:
+
+| Metric | Basis |
+|---|---|
+| Ideas submitted | **observed** — the real count in the record store |
+| Hours saved / cost reduction / revenue enabled | **observed** — summed from **finance-validated** BenefitCases |
+| Anything with no validated observation | **seeded** — the approved contract figure, labelled as such |
+
+Every tile reports its own `basis`, so a viewer can always tell which numbers are **evidence**
+and which are still **targets**. A metric with no observation keeps its contract figure rather
+than silently dropping to zero. Gate outcomes are written back to the record, because the record
+is the spine (§5.2.1) — a decision that lives only in a browser tab can never make the homepage
+real.
 
 #### Foundry inbox — Gate 1 review
 

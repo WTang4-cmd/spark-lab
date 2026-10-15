@@ -70,29 +70,67 @@ const server = http.createServer((req, res) => {
   // --- read-model projection contract (architecture §5.4 / §8.4) -----------
   if (pathname === '/api/v1/projections/homepage') {
     if (!LIVE_PROJECTION) {
-      // Stub disabled → the client keeps the embedded contract values.
+      /* Stub disabled -> the client keeps the embedded contract values. */
       console.log(`${log} → 204 (stub disabled; client uses embedded projection)`);
       return send(res, 204, '');
     }
+
+    /* §5.4: "the numbers on the glass are not content - they are a read model."
+       So the projection is derived from records that actually exist. A metric with
+       no validated observation keeps its seeded contract figure and says so,
+       rather than silently reporting zero. */
+    const all = store.listRecords({});
+    const full = all.records.map((r) => store.getRecord(r.code)).filter(Boolean);
+    const withBenefit = full.filter((r) => r.benefit_case && r.benefit_case.validated_by);
+    const sumBy = (type) => withBenefit
+      .filter((r) => r.benefit_case.value_type === type)
+      .reduce((a, r) => a + (Number(r.benefit_case.actual_value) || 0), 0);
+    const cost = sumBy('cost_reduction');
+    const revenue = sumBy('revenue_enablement');
+    const hours = sumBy('hours_saved');
+    const deployed = full.filter((r) => r.release).length;
+
+    const fmtMoney = (v) => v >= 1e6 ? '$' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+      : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + v;
+    const fmtHours = (v) => v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(v);
+
+    const SEEDED = {
+      ideas_submitted:    { value: 234,     display: '234',    delta: '+38 this quarter' },
+      projects_validated: { value: 56,      display: '56',     delta: '+11 this quarter' },
+      products_deployed:  { value: 32,      display: '32',     delta: '+6 this quarter' },
+      hours_saved:        { value: 18000,   display: '18K',    delta: 'finance validated' },
+      cost_reduction:     { value: 4200000, display: '$4.2M',  delta: 'finance validated' },
+      revenue_enabled:    { value: 12700000, display: '$12.7M', delta: 'attributed to deployments' }
+    };
+    const observed = {
+      ideas_submitted:   full.length ? { value: full.length, display: String(full.length), delta: 'submitted to this portal' } : null,
+      products_deployed: deployed ? { value: deployed, display: String(deployed), delta: 'released from this portal' } : null,
+      hours_saved:       hours ? { value: hours, display: fmtHours(hours), delta: withBenefit.length + ' validated case(s)' } : null,
+      cost_reduction:    cost ? { value: cost, display: fmtMoney(cost), delta: withBenefit.length + ' validated case(s)' } : null,
+      revenue_enabled:   revenue ? { value: revenue, display: fmtMoney(revenue), delta: withBenefit.length + ' validated case(s)' } : null
+    };
+    const meta = [
+      { key: 'ideas_submitted',    label: 'Ideas Submitted',    icon: 'i-bulb' },
+      { key: 'projects_validated', label: 'Projects Validated', icon: 'i-check' },
+      { key: 'products_deployed',  label: 'Products Deployed',  icon: 'i-rocket' },
+      { key: 'hours_saved',        label: 'Hours Saved',        icon: 'i-clock' },
+      { key: 'cost_reduction',     label: 'Cost Reduction',     icon: 'i-dollar' },
+      { key: 'revenue_enabled',    label: 'Revenue Enabled',    icon: 'i-chart' }
+    ];
     const model = {
       generatedAt: new Date().toISOString(),
-      source: 'projection-stub',
-      impact: [
-        { key: 'ideas_submitted',    value: 234,      display: '234',    label: 'Ideas Submitted',    icon: 'i-bulb',   delta: '+38 this quarter' },
-        { key: 'projects_validated', value: 56,       display: '56',     label: 'Projects Validated', icon: 'i-check',  delta: '+11 this quarter' },
-        { key: 'products_deployed',  value: 32,       display: '32',     label: 'Products Deployed',  icon: 'i-rocket', delta: '+6 this quarter' },
-        { key: 'hours_saved',        value: 18000,    display: '18K',    label: 'Hours Saved',        icon: 'i-clock',  delta: 'finance validated' },
-        { key: 'cost_reduction',     value: 4200000,  display: '$4.2M',  label: 'Cost Reduction',     icon: 'i-dollar', delta: 'Half The Cost' },
-        { key: 'revenue_enabled',    value: 12700000, display: '$12.7M', label: 'Revenue Enabled',    icon: 'i-chart',  delta: 'Double The Value' }
-      ]
+      source: withBenefit.length ? 'record-store' : 'projection-stub',
+      observed_count: withBenefit.length,
+      impact: meta.map((m) => {
+        const o = observed[m.key];
+        const base = o || SEEDED[m.key];
+        return { key: m.key, value: base.value, display: base.display, label: m.label,
+          icon: m.icon, delta: base.delta, basis: o ? 'observed' : 'seeded' };
+      })
     };
-    console.log(`${log} → 200 (live projection)`);
     return send(res, 200, JSON.stringify(model), { 'content-type': 'application/json' });
   }
 
-  /* --- record API: the write path. Colleagues submit; everyone reads. --------
-     Shape follows SPARK-LAB-ARCHITECTURE.md §5.2.1. No authentication yet, so
-     `created_by` is self-declared and the record says so. */
   if (pathname === '/api/v1/records' || pathname.startsWith('/api/v1/records/')) {
     /* Attribution. There is no login yet, so the actor is resolved in order of
        trustworthiness:
@@ -218,6 +256,10 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/inbox' || pathname === '/inbox/') {
     return serveFile(res, path.join(ROOT, 'inbox.html'));
+  }
+
+  if (pathname === '/delivery' || pathname === '/delivery/') {
+    return serveFile(res, path.join(ROOT, 'delivery.html'));
   }
 
   if (pathname === '/admin' || pathname === '/admin/') {

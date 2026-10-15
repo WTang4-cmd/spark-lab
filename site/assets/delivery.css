@@ -1,0 +1,30 @@
+/* Delivery (G5 + G6). Reuses the gate2/3/4 card, panel, evidence and chip classes. */
+.dl-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.dl-check {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 9px 11px; border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(37, 99, 235, 0.1);
+  font-size: 11.5px; line-height: 1.45; color: var(--ink-700);
+  cursor: pointer;
+}
+.dl-check input { margin-top: 2px; accent-color: var(--brand-600); }
+.dl-check:has(input:checked) { border-color: rgba(37, 99, 235, 0.28); background: rgba(37, 99, 235, 0.06); }
+.dl-check-done { font-size: 10.5px; color: var(--ink-400); margin-top: 10px; }
+.dl-benefit {
+  padding: 13px 15px; border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+}
+.dl-benefit + .dl-benefit { margin-top: 10px; }
+.dl-variance { font-size: 11.5px; font-weight: 700; }
+.dl-variance[data-met="true"] { color: var(--brand-600); }
+.dl-variance[data-met="false"] { color: #8a5f10; }
+.dl-observed {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: var(--r-pill);
+  font-size: 9px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.dl-observed[data-basis="observed"] { color: #fff; background: linear-gradient(140deg, var(--brand-500), var(--brand-700)); }
+.dl-observed[data-basis="seeded"] { color: var(--ink-400); background: rgba(37, 99, 235, 0.07); border: 1px dashed rgba(37, 99, 235, 0.22); }
+.dl-observed[data-basis="mixed"] { color: #8a5f10; background: rgba(240, 161, 50, 0.16); }
