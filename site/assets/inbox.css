@@ -98,3 +98,27 @@
 .ib-override-help { margin: 3px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--ink-500); }
 .ib-decided { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; font-size: 11.5px; }
 .ib-decided strong { color: var(--brand-700); }
+
+/* ---------------------------------------------------------------------------
+   The structured record in the inbox workbench. The five elements are the
+   decision material; the author's raw paragraph is folded away beneath them.
+   --------------------------------------------------------------------------- */
+.ib-element { margin-bottom: 16px; }
+.ib-element-text {
+  margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-700);
+}
+.ib-corrected {
+  font-size: 8.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: var(--r-pill); margin-left: 6px;
+  color: var(--brand-600); background: rgba(37, 99, 235, 0.09);
+}
+.ib-source { margin: 18px 0 4px; border-top: 1px solid rgba(37, 99, 235, 0.1); padding-top: 12px; }
+.ib-source summary {
+  cursor: pointer; font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink-400); list-style: none;
+}
+.ib-source summary::-webkit-details-marker { display: none; }
+.ib-source summary::before { content: '▸ '; color: var(--brand-500); }
+.ib-source[open] summary::before { content: '▾ '; }
+.ib-source summary:hover { color: var(--brand-600); }
+.ib-source .ib-scorer-note { margin-top: 8px; }

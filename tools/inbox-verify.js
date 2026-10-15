@@ -212,8 +212,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await val(`!document.getElementById('ib-override')`) === true);
 
   await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(fresh.code) }); await sleep(2600);
-  check('the workbench shows the author\u2019s own words',
+  /* The panel decides on the structured record, so the structured record is what
+     the panel must be shown. Rendering only the raw paragraph made the
+     structuring step look pointless. */
+  check('the workbench shows all five structured elements',
+    await val(`document.querySelectorAll('.ib-element').length`) >= 5,
+    String(await val(`document.querySelectorAll('.ib-element').length`)));
+  check('the five elements are the intake\u2019s own, in its order',
+    /Overview[\s\S]*Problem Statement[\s\S]*Current State[\s\S]*Proposed Solution[\s\S]*Expected Business Value/.test(
+      await val(`Array.prototype.map.call(document.querySelectorAll('.ib-element .wb-sub'), function(e){return e.textContent;}).join(' | ')`)),
+    await val(`Array.prototype.map.call(document.querySelectorAll('.ib-element .wb-sub'), function(e){return e.textContent;}).join(' | ')`));
+  check('the author\u2019s own words are present',
     /As submitted/.test(await val(`document.getElementById('ib-body').textContent`)));
+  check('the raw paragraph is folded away rather than competing with the brief',
+    await val(`(function(){var d=document.querySelector('.ib-source');return d ? !d.open : false;})()`) === true);
   check('the workbench shows the three recorded scores',
     await val(`document.querySelectorAll('.ib-scorer').length`) === 3,
     String(await val(`document.querySelectorAll('.ib-scorer').length`)));

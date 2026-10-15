@@ -15,6 +15,16 @@
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var state = { records: [], filter: 'all', q: '', code: null, current: null };
 
+  /* The five structured elements, in the intake's own order and wording, so the
+     panel reads exactly what the submitter reviewed. */
+  var ELEMENTS = [
+    { key: 'overview',          label: 'Overview' },
+    { key: 'problem_statement', label: 'Problem Statement' },
+    { key: 'current_state',     label: 'Current State' },
+    { key: 'proposed_solution', label: 'Proposed Solution' },
+    { key: 'business_value',    label: 'Expected Business Value' }
+  ];
+
   function alignmentLabel(k) {
     if (!k) return '—';
     return (C && C.alignmentLabel) ? C.alignmentLabel(k) : k;
@@ -240,12 +250,29 @@
     $('#ib-title-el').textContent = rec.title;
     $('#ib-body').innerHTML =
       '<div class="wb-grid"><div>' +
-        '<section class="wb-panel"><p class="wb-h">The submission</p>' +
-          '<p class="wb-sub">Problem statement</p>' +
-          '<p class="wb-hyp">' + ui.esc(rec.problem_statement || '—') + '</p>' +
-          (rec.hypothesis ? '<p class="wb-sub">Hypothesis</p><p class="wb-smallest">' + ui.esc(rec.hypothesis) + '</p>' : '') +
-          (rec.source_text ? '<p class="wb-sub">As submitted, in the author\u2019s words</p><p class="ib-scorer-note">' + ui.esc(rec.source_text) + '</p>' : '') +
-          '<div class="assessment-rows" style="margin-top:14px">' +
+        /* The structured record is what the panel decides on, so the structured
+           record is what the panel is shown. The author's raw paragraph sits
+           underneath, folded away: it is the source of the structured fields, not
+           a substitute for them. Showing only the raw text made the structuring
+           step look pointless and pushed the actual brief off the screen. */
+        '<section class="wb-panel"><p class="wb-h">The submission ' +
+          '<span class="gate2-req">structured record</span></p>' +
+          ELEMENTS.map(function (el) {
+            var v = el.key === 'problem_statement' ? rec.problem_statement
+              : (rec.derived || {})[el.key];
+            var corrected = ((rec.derived || {}).field_corrections || {})[el.key];
+            return '<div class="ib-element">' +
+              '<p class="wb-sub">' + ui.esc(el.label) +
+                (corrected ? ' <span class="ib-corrected">corrected by the submitter</span>' : '') + '</p>' +
+              '<p class="ib-element-text">' + ui.esc(v || 'Not recorded.') + '</p></div>';
+          }).join('') +
+          (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">Hypothesis</p>' +
+            '<p class="ib-element-text">' + ui.esc(rec.hypothesis) + '</p></div>' : '') +
+          (rec.source_text
+            ? '<details class="ib-source"><summary>As submitted, in the author\u2019s words</summary>' +
+              '<p class="ib-scorer-note">' + ui.esc(rec.source_text) + '</p></details>'
+            : '') +
+          '<div class="assessment-rows" style="margin-top:16px">' +
             '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' + ui.esc(rec.created_by || 'unattributed') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Priority</span><span class="assessment-value">' + ui.esc(alignmentLabel(rec.priority_id)) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(rec.type || '—') + '</span></div>' +
