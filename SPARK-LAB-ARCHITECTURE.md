@@ -68,9 +68,9 @@ The IA is layered the same way the approved hero panel stack is layered. Content
 | Mission / Challenge brief | 1 | Portfolio Council | Foundry |
 | Idea | 1 → 3 | Any employee (Contributor) | Foundry, Sandbox |
 | Idea Score / Prioritisation | 2 | Foundry Lead, Council | Foundry |
-| Stage Gate Decision | 2 | Domain Owner / Council | All layers |
+| Stage Gate Decision | 2 | Domain Owner, Council at 4 | All layers |
 | Experiment (Test Run) | 3 | Sandbox Engineer | Cognitive Studio |
-| Validation Result / Model Card | 2 → 3 | Sandbox Lead, Data Scientist | Marketplace, Governance |
+| Validation Result / Model Card | 2 → 3 | Domain Owner, Data Scientist | Marketplace, Governance |
 | Digital Product / Automation | 3 → 4 | Solution Owner | Marketplace, Consumers |
 | Deployment Record | 3 → 4 | Solution Owner, Platform Ops | Impact |
 | Benefit Case | 4 → 5 | Finance Partner, Solution Owner | Impact |
@@ -184,6 +184,14 @@ The IA is layered the same way the approved hero panel stack is layered. Content
 
 ### 3.1 Role model method
 
+**CHG Well Construction mapping.** Roles are capability bundles, not job titles, so one
+person may hold several. In this organisation: Foundry Lead = **DGM**; Challenger/SME =
+**CHG A&I Services Lead** (part-time, so confined to the two bounded review gates, 1 and 3);
+Domain Owner = **BLM**; Product Owner = **OUPSD**; Sandbox Engineer = a **field engineer,
+named per experiment**. Two roles are deliberately held by the same person and one
+deliberately is not: the DGM is Foundry Lead *and* chairs the Council, while the G3 reviewer
+must be independent of whoever ran the experiment (I3).
+
 Roles are **capability bundles**, not job titles. A person may hold several roles across domains (e.g. Sandbox Engineer *and* Solution Owner). Authorisation is `Role × Scope`, where scope = Domain (Well Construction sub-domain) and/or Asset/Region.
 
 ### 3.2 Role catalogue
@@ -192,13 +200,13 @@ Roles are **capability bundles**, not job titles. A person may hold several role
 |---|---|---|---|---|
 | R1 | **Contributor** (every employee) | Feed the top of funnel | Submit idea, comment, vote, follow, adopt a marketplace solution, log a reuse request | 1, 4 |
 | R2 | **Foundry Lead** (per domain) | Own ideation health | Moderate inbox, run challenges, triage, assign challengers | 1, 3 |
-| R3 | **Challenger / SME** | Stress-test ideas | Score, critique, sponsor or reject, attach domain constraints | 1, 2 |
+| R3 | **Challenger / SME** (= CHG A&I Services Lead) | Stress-test ideas | Score, critique, sponsor or reject, attach domain constraints | 1, 2 |
 | R4 | **Sandbox Engineer** | Prove it fast | Create experiments, define hypotheses, run test runs, upload results | 3 |
 | R5 | **Data Scientist / AI Engineer** | Build intelligence | Train models, publish model cards, monitor drift, build agents | 3 |
 | R6 | **Automation Developer** | Remove manual work | Build/maintain automations, connectors, RPA + agentic workflows | 3, 4 |
-| R7 | **Product Owner / Solution Owner** | Own the product end-state | Own product backlog, releases, adoption, benefit case | 3, 4, 5 |
-| R8 | **Domain Owner** (Well Construction domain) | Business accountability | Approve stage gates, own domain budget, accept deployment into operations | 2 |
-| R9 | **Portfolio Council** (DGM + leads) | Portfolio allocation | Set priorities, set scoring weights, fund/kill at gates, resolve conflicts | 2, 5 |
+| R7 | **Product Owner / Solution Owner** (= OUPSD) | Own the product end-state | Own product backlog, releases, adoption, benefit case | 3, 4, 5 |
+| R8 | **Domain Owner** (= BLM) | Business accountability | Approve stage gates, own domain budget, accept deployment into operations | 2 |
+| R9 | **Portfolio Council** (DGM + leads) | Portfolio allocation | Set priorities, set scoring weights, fund/kill at gates (2, 4, 5), resolve conflicts | 2, 4, 5 |
 | R10 | **DGM / Executive** | Sponsorship & value | View impact, approve strategic priorities, board reporting | 5 |
 | R11 | **Finance Partner** | Validate value | Validate benefit cases, confirm cost/revenue baselines, audit claims | 5 |
 | R12 | **Marketplace Curator** | Make reuse safe | Approve listings, manage versions, entitlements, deprecations | 4 |
@@ -213,11 +221,11 @@ Roles are **capability bundles**, not job titles. A person may hold several role
 | Lifecycle stage | Accountable | Responsible | Consulted | Informed |
 |---|---|---|---|---|
 | Idea Submission | Contributor | Contributor | Domain SME | Foundry Lead |
-| Prioritisation (Gate 1) | Foundry Lead (= DGM in CHG Well Construction) | Scorer panel: TDM, BLM, HRM | Portfolio Council | Contributor |
-| Sandbox Admission (Gate 2) | Domain Owner | Sandbox Engineer | Platform Ops, Data Steward | Foundry Lead |
-| Validation (Gate 3) | Sandbox Lead / Domain Owner | Sandbox Engineer, Data Scientist | HSE/Risk when ops-facing | Product Owner |
-| Productisation (Gate 4) | Product Owner | Studio teams | Marketplace Curator | Domain Owner |
-| Deployment (Gate 5) | Domain Owner | Solution Owner, Platform Ops | HSE/Risk, Data Steward | Portfolio Council |
+| Prioritisation (Gate 1) | Foundry Lead (= DGM) | Scorer panel: TDM, BLM, HRM, plus the Domain SME (= A&I Services Lead) | Portfolio Council | Contributor |
+| Sandbox Admission (Gate 2) | Domain Owner (= BLM) | Sandbox Engineer (a field engineer, named at admission) | Platform Ops, Data Steward, **TDM** (workshop capacity) | Foundry Lead |
+| Validation (Gate 3) | Domain Owner (= BLM) | Sandbox Engineer, Data Scientist | HSE/Risk when ops-facing; **A&I Services Lead as independent reviewer** | Product Owner |
+| Productisation (Gate 4) | Product Owner (= OUPSD) | Studio teams | Marketplace Curator, **Portfolio Council (fund/kill)** | Domain Owner |
+| Deployment (Gate 5) | Domain Owner (= BLM) | Solution Owner, Platform Ops | HSE/Risk, Data Steward | Portfolio Council |
 | Benefit Realisation (Gate 6) | Finance Partner | Solution Owner | Portfolio Council | DGM |
 
 ### 3.4 Access control requirements
