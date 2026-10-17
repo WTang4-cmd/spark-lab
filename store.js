@@ -207,7 +207,7 @@ function updateRecord(code, patch, actor) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision'];
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason'];
     const next = Object.assign({}, before);
     const changed = [];
     allowed.forEach((k) => {
@@ -223,7 +223,10 @@ function updateRecord(code, patch, actor) {
       if (STAGES.indexOf(patch.stage) < 0) return { error: 'unknown stage' };
       next.transitions = (before.transitions || []).concat([{
         from: before.stage, to: patch.stage, gate: patch.gate || null,
-        decided_by: actor || null, reason: patch.reason || null, at: now
+        /* An authenticated actor is authoritative; a self-declared name is the
+           fallback, and it is exactly as trustworthy as `created_by`, which is
+           also self-declared until a login exists. */
+        decided_by: actor || patch.decided_by || null, reason: patch.reason || null, at: now
       }]);
       next.stage_entered_at = now;
     }

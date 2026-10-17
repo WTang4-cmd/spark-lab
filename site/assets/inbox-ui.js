@@ -334,6 +334,9 @@
           scores: out2.patch.scores,
           decision: out2.patch.decision,
           reason: out2.decision.decision_reason,
+          /* the decider was being collected and then dropped, which left every
+             decision unattributed in the store */
+          decided_by: out2.decision.decided_by,
           gate: 'G1'
         }).then(function () {
           state.current.stage = out2.transition.to;

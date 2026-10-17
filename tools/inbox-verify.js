@@ -72,8 +72,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const last = adv.record.transitions[adv.record.transitions.length - 1];
   check('the transition is attributed to Gate 1',
     last.gate === 'G1' && last.from === 'idea' && last.to === 'prioritised', JSON.stringify(last));
+  /* The decider used to be collected in the form and then dropped: the store only
+     took it from the HTTP actor, so an unauthenticated browser produced a decision
+     with no accountable name. Every gate claims to record one. */
+  check('the decision records WHO made it, even with no login',
+    last.decided_by === 'Foundry Lead', String(last.decided_by));
   check('the decision did not alter the scores',
     JSON.stringify(adv.record.scores) === JSON.stringify(rec.scores));
+
+  /* The path that was broken: a browser with no login. The decider exists only in
+     the request body, so if the client forgets to send it the decision is anonymous. */
+  const anon = (await (await fetch(base + '/api/v1/records', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'Anon decision', problem_statement: 'p', priority_id: 'half-the-cost' })
+  })).json()).record;
+  await fetch(base + '/api/v1/records/' + anon.code, {
+    method: 'PATCH', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ stage: 'prioritised', decision: 'advance',
+      decided_by: 'Self-declared Lead', reason: 'no login in this browser', gate: 'G1' })
+  });
+  const anonRec = (await (await fetch(base + '/api/v1/records/' + anon.code)).json()).record;
+  const anonLast = anonRec.transitions[anonRec.transitions.length - 1];
+  check('with no login, a self-declared decider is still recorded',
+    anonLast.decided_by === 'Self-declared Lead', String(anonLast.decided_by));
+  check('the reason is recorded on the record, not only inside the transition',
+    anonRec.reason === 'no login in this browser', String(anonRec.reason));
 
   // ---------------- engine rules in the browser ----------------
   const { spawn: spawnC } = require('child_process');
