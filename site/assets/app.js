@@ -235,27 +235,65 @@
     'continuous-improvement': '<circle cx="12" cy="12" r="3.4"/><path d="M19.6 14.6a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.3 1.1z"/>',
   };
 
+  /* ------------------------------------------------------------ engines --- */
+  /* Artwork only — every word comes from SPARKLAB_CATALOG.ENGINES. */
+  var ENGINE_ICONS = {
+    foundry: ['i-bulb', 'i-layers', 'i-target', 'i-users'],
+    sandbox: ['i-flask', 'i-rocket', 'i-check'],
+    studio:  ['i-gear', 'i-layers', 'i-chart']
+  };
+
+  function renderEngines() {
+    var host = $('#engine-grid');
+    if (!host) return;
+    var list = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ENGINES) || [];
+    if (!list.length) return;
+    host.innerHTML = list.map(function (e, i) {
+      var icons = ENGINE_ICONS[e.key] || [];
+      var caps = (e.activities || []).map(function (a, j) {
+        return '<span class="cap"><span class="cap-icon">' + icon(icons[j] || 'i-check', 21, 1.6) +
+          '</span><span class="cap-label">' + esc(a.name) + '</span></span>';
+      }).join('');
+      return '<button class="glass engine-card reveal" type="button" data-delay="' + (i % 3) + '"' +
+          ' data-dict="engine" data-key="' + esc(e.key) + '"' +
+          ' aria-label="' + esc(e.label) + ' — open the definition">' +
+        '<span class="engine-key">' + esc(e.label) + '</span>' +
+        '<span class="engine-title">' + esc(e.subtitle) + '</span>' +
+        '<span class="engine-lede">' +
+          '<span class="engine-desc">' + esc(e.summary) + '</span>' +
+          '<span class="engine-q"><span class="engine-q-mark">?</span>' + esc(e.question) + '</span>' +
+        '</span>' +
+        '<span class="engine-caps">' + caps + '</span>' +
+      '</button>';
+    }).join('');
+    observeReveal(host);
+  }
+
+  /* ---------------------------------------------------------- priorities --- */
+  /* Artwork only. Every word comes from SPARKLAB_CATALOG.ALIGNMENTS, which is the
+     same list the Foundry priority picker reads. */
+  var PRIORITY_ICONS = {
+    'half-the-cost': '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.4"/><path d="M11 5V2.4M19 13h2.6"/><path d="m17.6 6.4 2.6-2.6"/><path d="M6 8 3.4 5.4"/><path d="M17.6 6.4 12.4 11.6"/>',
+    'double-the-value': '<path d="M3 20h18"/><path d="M6.5 20v-6.5M11.5 20V9M16.5 20v-4.5"/><path d="m5 11 4.5-5 3.5 3.5L19.5 3"/><path d="M15.6 3h3.9v3.9"/>',
+    'continuous-improvement': '<circle cx="12" cy="12" r="3.4"/><path d="M19.6 14.6a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.3 1.1z"/>',
+  };
+
   function renderPriorities() {
     var host = $('#priority-grid');
     if (!host) return;
     var list = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [];
     if (!list.length) return;
-
-    /* The number under each card is the contract figure for the value that priority
-       drives. It carries data-live, which is the same binding the headline tiles use,
-       so the projection updates it once real benefit accrues. */
     var STAT = {
       'half-the-cost':          { key: 'cost_reduction',  label: 'validated',       fallback: '$4.2M' },
       'double-the-value':       { key: 'revenue_enabled', label: 'revenue enabled', fallback: '$12.7M' },
       'continuous-improvement': { key: 'hours_saved',     label: 'hours saved',     fallback: '18K' }
     };
-
     host.innerHTML = list.map(function (a, i) {
       var art = PRIORITY_ICONS[a.key] || '';
       var st = STAT[a.key];
       return '<button class="priority-card reveal" type="button" data-delay="' + (i % 3) + '"' +
-          ' data-priority="' + esc(a.key) + '"' +
-          ' aria-label="' + esc(a.label) + ' — open the definition and examples">' +
+          ' data-dict="priority" data-key="' + esc(a.key) + '"' +
+          ' aria-label="' + esc(a.label) + ' — open the definition">' +
         '<span class="priority-head">' +
           '<span class="priority-icon" aria-hidden="true">' +
             '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -275,52 +313,82 @@
     observeReveal(host);
   }
 
-  /* ------------------------------------------------- priority dialog ------ */
-  var priorityModal = null;
+  /* --------------------------------------------------- the dictionary ------ */
+  /* One dialog for both engines and priorities. It renders whichever fields an
+     entry carries, so adding a field to the data does not need a code change. */
+  var dictModal = null;
 
-  function openPriority(key) {
-    if (!priorityModal) return;
-    var list = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [];
-    var a = list.filter(function (x) { return x.key === key; })[0];
-    if (!a) return;
-    $('#priority-modal-title').textContent = a.label;
-    $('#priority-modal-note').textContent = a.note || '';
-    $('#priority-modal-desc').textContent = a.description || '';
-    $('#priority-modal-def').textContent = a.definition || '';
-    $('#priority-modal-chips').innerHTML = (a.examples || []).map(function (x) {
+  function dictLookup(kind, key) {
+    var src = kind === 'engine'
+      ? (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ENGINES)
+      : (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS);
+    return (src || []).filter(function (x) { return x.key === key; })[0] || null;
+  }
+
+  function dictBlock(title, inner) {
+    return '<div class="prio-block"><p class="prio-key">' + esc(title) + '</p>' + inner + '</div>';
+  }
+  function dictChips(list) {
+    return '<div class="prio-chips">' + (list || []).map(function (x) {
       return '<span class="prio-chip">' + esc(x) + '</span>';
-    }).join('');
-    priorityModal.hidden = false;
-    requestAnimationFrame(function () { priorityModal.classList.add('is-open'); });
-    var close = priorityModal.querySelector('.prio-close');
-    if (close) close.focus();
+    }).join('') + '</div>';
   }
 
-  function closePriority() {
-    if (!priorityModal || priorityModal.hidden) return;
-    priorityModal.classList.remove('is-open');
-    setTimeout(function () { if (priorityModal) priorityModal.hidden = true; }, 220);
-  }
+  function openDict(kind, key) {
+    if (!dictModal) return;
+    var e = dictLookup(kind, key);
+    if (!e) return;
+    $('#dict-eyebrow').textContent = kind === 'engine' ? 'Core engine' : 'Strategic priority';
+    $('#dict-title').textContent = e.label;
+    $('#dict-note').textContent = e.subtitle || e.note || '';
 
-  function initPriorityModal() {
-    priorityModal = $('#priority-modal');
-    if (!priorityModal) return;
-    priorityModal.addEventListener('click', function (e) {
-      if (e.target === priorityModal || e.target.closest('[data-action="close-priority"]')) closePriority();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closePriority();
-    });
-    var grid = $('#priority-grid');
-    if (grid) {
-      grid.addEventListener('click', function (e) {
-        var card = e.target.closest('[data-priority]');
-        if (card) openPriority(card.getAttribute('data-priority'));
-      });
+    var body = '';
+    if (e.question) body += '<p class="prio-ask">' + esc(e.question) + '</p>';
+    if (e.description) body += '<p class="prio-desc">' + esc(e.description) + '</p>';
+    if (e.definition) body += dictBlock('Definition', '<p class="prio-body">' + esc(e.definition) + '</p>');
+    if (e.why) body += dictBlock('Why it exists', '<p class="prio-body">' + esc(e.why) + '</p>');
+    if (e.activities && e.activities.length) {
+      body += dictBlock('Core activities', '<dl class="prio-activities">' +
+        e.activities.map(function (a) {
+          return '<dt>' + esc(a.name) + '</dt><dd>' + esc(a.desc) + '</dd>';
+        }).join('') + '</dl>');
     }
+    if (e.principles) body += dictBlock('Principles', dictChips(e.principles));
+    if (e.focus) body += dictBlock('Typical focus areas', dictChips(e.focus));
+    if (e.examples) body += dictBlock('Example solutions', dictChips(e.examples));
+    if (e.metrics) body += dictBlock('Success metrics', dictChips(e.metrics));
+    if (e.output) body += dictBlock('Output', '<p class="prio-output">' + esc(e.output) + '</p>');
+    $('#dict-body').innerHTML = body;
+
+    dictModal.hidden = false;
+    requestAnimationFrame(function () { dictModal.classList.add('is-open'); });
+    var x = dictModal.querySelector('.prio-close');
+    if (x) x.focus();
+  }
+
+  function closeDict() {
+    if (!dictModal || dictModal.hidden) return;
+    dictModal.classList.remove('is-open');
+    setTimeout(function () { if (dictModal) dictModal.hidden = true; }, 220);
+  }
+
+  function initDictionary() {
+    dictModal = $('#dict-modal');
+    if (!dictModal) return;
+    dictModal.addEventListener('click', function (ev) {
+      if (ev.target === dictModal || ev.target.closest('[data-action="close-dict"]')) closeDict();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closeDict();
+    });
+    document.addEventListener('click', function (ev) {
+      var el = ev.target.closest('[data-dict]');
+      if (el) openDict(el.getAttribute('data-dict'), el.getAttribute('data-key'));
+    });
   }
 
   function initHome() {
+    renderEngines();
     renderPriorities();
 
     var stageFlow = $('#stage-flow');
@@ -552,7 +620,7 @@
   /* ------------------------------------------------------------------ boot */
   function boot() {
     initModal();
-    initPriorityModal();
+    initDictionary();
     initChrome();
     initHome();
     initSpy();

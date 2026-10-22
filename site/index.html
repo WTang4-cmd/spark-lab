@@ -263,40 +263,8 @@
     <h2 class="h2" id="engines-h">Three engines. One platform.</h2>
     <p class="sub">Spark Lab is built on three powerful engines that turn ideas into impact.</p>
   </div>
-  <div class="engine-grid">
-    <article class="glass engine-card reveal">
-      <p class="engine-key">Foundry</p>
-      <h3 class="engine-title">Idea Factory</h3>
-      <p class="engine-desc">Capture, prioritize, and challenge the best ideas.</p>
-      <div class="engine-caps">
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bulb"/></svg></span><span class="cap-label">Capture</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-target"/></svg></span><span class="cap-label">Prioritize</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"/></svg></span><span class="cap-label">Challenge</span></div>
-      </div>
-    </article>
-
-    <article class="glass engine-card reveal" data-delay="1">
-      <p class="engine-key">Sandbox</p>
-      <h3 class="engine-title">Experimentation Hub</h3>
-      <p class="engine-desc">Prototype, pilot, and validate solutions at speed.</p>
-      <div class="engine-caps">
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flask"/></svg></span><span class="cap-label">Prototype</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-rocket"/></svg></span><span class="cap-label">Pilot</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></span><span class="cap-label">Validation</span></div>
-      </div>
-    </article>
-
-    <article class="glass engine-card reveal" data-delay="2">
-      <p class="engine-key">Cognitive Studio</p>
-      <h3 class="engine-title">AI &amp; Digital Intelligence</h3>
-      <p class="engine-desc">Empower decision makers and build digital products with AI.</p>
-      <div class="engine-caps">
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-gear"/></svg></span><span class="cap-label">Automation</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"/></svg></span><span class="cap-label">Digital Products</span></div>
-        <div class="cap"><span class="cap-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chart"/></svg></span><span class="cap-label">Decision Support</span></div>
-      </div>
-    </article>
-  </div>
+  <div class="engine-grid" id="engine-grid"><!-- rendered from SPARKLAB_CATALOG.ENGINES --></div>
+  
 </section>
 
 <!-- ======================= MARKETPLACE ======================= -->
@@ -651,24 +619,16 @@
 </div>
 
 <!-- ============ STRATEGIC PRIORITY DETAIL ============ -->
-<div class="modal-backdrop" id="priority-modal" role="dialog" aria-modal="true"
-     aria-labelledby="priority-modal-title" hidden>
+<div class="modal-backdrop" id="dict-modal" role="dialog" aria-modal="true"
+     aria-labelledby="dict-title" hidden>
   <div class="glass modal prio-modal">
-    <button class="prio-close" type="button" data-action="close-priority" aria-label="Close">
+    <button class="prio-close" type="button" data-action="close-dict" aria-label="Close">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg>
     </button>
-    <p class="prio-eyebrow">Strategic priority</p>
-    <h2 class="prio-title" id="priority-modal-title"></h2>
-    <p class="prio-note" id="priority-modal-note"></p>
-    <p class="prio-desc" id="priority-modal-desc"></p>
-    <div class="prio-block">
-      <p class="prio-key">Definition</p>
-      <p class="prio-body" id="priority-modal-def"></p>
-    </div>
-    <div class="prio-block">
-      <p class="prio-key">Typical examples</p>
-      <div class="prio-chips" id="priority-modal-chips"></div>
-    </div>
+    <p class="prio-eyebrow" id="dict-eyebrow"></p>
+    <h2 class="prio-title" id="dict-title"></h2>
+    <p class="prio-note" id="dict-note"></p>
+    <div id="dict-body"></div>
   </div>
 </div>
 

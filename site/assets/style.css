@@ -265,7 +265,41 @@
 
 /* ---------- Engines ---------- */
 .engine-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.engine-card { padding: 20px 20px 18px; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.engine-card {
+  padding: 20px 20px 18px;
+  position: relative; overflow: hidden;
+  width: 100%; text-align: left; cursor: pointer;
+  /* The card is a <button> now, so its children are <span>s. Without an explicit
+     column layout they stay inline and the title runs into the description. */
+  display: flex; flex-direction: column;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.engine-card:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+/* The question each engine answers. It occupies the description's slot and
+   cross-fades in on hover, so nothing is covered and the card never changes height.
+   It also shows on keyboard focus, and is repeated at the top of the dialog. */
+.engine-lede { position: relative; display: block; margin-top: 7px; min-height: 40px; }
+.engine-desc { margin-top: 0; min-height: 0; transition: opacity 0.22s ease; }
+.engine-q {
+  position: absolute; inset: 0;
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 12.5px; line-height: 1.5; font-weight: 600; font-style: italic;
+  color: var(--brand-600);
+  opacity: 0; transform: translateY(3px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.engine-card:hover .engine-q, .engine-card:focus-visible .engine-q { opacity: 1; transform: none; }
+.engine-card:hover .engine-desc, .engine-card:focus-visible .engine-desc { opacity: 0; }
+.engine-q-mark {
+  flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px;
+  display: grid; place-items: center;
+  font-size: 9px; font-style: normal; font-weight: 700;
+  border-radius: 50%;
+  color: var(--brand-600);
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
 .engine-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-float); }
 .engine-key {
   font-size: 9.5px; font-weight: 700; letter-spacing: 0.15em;
@@ -275,7 +309,7 @@
 .engine-title { font-size: 19px; font-weight: 700; color: var(--brand-700); letter-spacing: -0.02em; }
 .engine-desc { margin-top: 7px; font-size: 12.5px; color: var(--ink-500); line-height: 1.5; min-height: 38px; }
 .engine-caps {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
   gap: 8px; margin-top: 16px; padding-top: 16px;
   border-top: 1px solid rgba(37, 99, 235, 0.10);
 }
@@ -416,6 +450,24 @@
   color: var(--ink-400);
 }
 .prio-body { font-size: 15px; line-height: 1.62; color: var(--ink-700); }
+.prio-ask {
+  margin-top: 16px; padding: 11px 15px;
+  font-size: 13.5px; font-style: italic; font-weight: 600; color: var(--brand-700);
+  background: rgba(37, 99, 235, 0.06);
+  border-left: 3px solid var(--brand-500);
+  border-radius: 0 10px 10px 0;
+}
+.prio-activities { margin: 0; }
+.prio-activities dt {
+  margin-top: 11px;
+  font-size: 12.5px; font-weight: 700; color: var(--brand-700);
+}
+.prio-activities dt:first-child { margin-top: 0; }
+.prio-activities dd {
+  margin: 2px 0 0;
+  font-size: 13px; line-height: 1.55; color: var(--ink-700);
+}
+.prio-output { font-size: 15.5px; font-weight: 600; color: var(--brand-800); }
 .prio-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .prio-chip {
   font-size: 12.5px; font-weight: 500; white-space: nowrap;

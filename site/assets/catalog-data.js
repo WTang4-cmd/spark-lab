@@ -48,9 +48,74 @@ window.SPARKLAB_CATALOG = (function () {
   ];
 
   /* Strategic priorities from the homepage — what the solution is aligned to. */
-  /* The strategic priorities. This is the only place their wording lives: the
-     homepage renders from here and the Foundry picker reads it, so the two cannot
-     disagree about what a priority means. */
+  /* ============================================================ DICTIONARY ===
+     Spark Lab's glossary. Both the three engines and the three strategic
+     priorities are defined here and nowhere else: the homepage renders its cards
+     from this, the Foundry priority picker reads the alignments, and the detail
+     dialog shows whatever fields an entry carries. One source, so a definition
+     cannot differ between the card and the page that explains it. */
+  const ENGINES = [
+    {
+      key: 'foundry',
+      summary: 'Capture, structure and prioritize the best ideas.',
+      label: 'Foundry',
+      subtitle: 'Idea Factory',
+      question: 'Is this idea worth exploring?',
+      definition: 'Foundry is the entry point for all innovation. It captures ideas from employees, '
+        + 'structures opportunities, and prioritizes initiatives based on business value, feasibility '
+        + 'and scalability.',
+      why: 'Great ideas already exist across the organization, but many are never validated, funded or '
+        + 'deployed. Foundry ensures that promising ideas are captured, evaluated and transformed into '
+        + 'actionable innovation opportunities.',
+      activities: [
+        { name: 'Capture', desc: 'Collect ideas from employees, customers and operational teams.' },
+        { name: 'Structure', desc: 'Convert raw ideas into clear problem statements and innovation opportunities.' },
+        { name: 'Prioritize', desc: 'Evaluate value, feasibility and strategic alignment.' },
+        { name: 'Challenge', desc: 'Refine assumptions and improve idea quality before experimentation.' }
+      ],
+      output: 'A high-quality, prioritized innovation pipeline.'
+    },
+    {
+      key: 'sandbox',
+      summary: 'Prototype, pilot and validate solutions at speed.',
+      label: 'Sandbox',
+      subtitle: 'Experimentation Hub',
+      question: 'Can this idea work in reality?',
+      definition: 'Sandbox is a controlled environment where ideas are tested before significant '
+        + 'resources are committed.',
+      why: 'Not every idea should become a project. Sandbox enables rapid learning, quick validation and '
+        + 'controlled experimentation before scaling.',
+      activities: [
+        { name: 'Prototype', desc: 'Create a first version of the concept.' },
+        { name: 'Pilot', desc: 'Run limited real-world experiments.' },
+        { name: 'Validate', desc: 'Measure outcomes against predefined success criteria.' }
+      ],
+      principles: ['Fail fast', 'Learn faster', 'Measure impact', 'Reduce risk'],
+      output: 'Validated concepts ready for scale.'
+    },
+    {
+      key: 'studio',
+      summary: 'Turn validated concepts into digital products.',
+      label: 'Cognitive Studio',
+      subtitle: 'AI & Digital Intelligence',
+      question: 'Can this idea scale and create value?',
+      definition: 'Cognitive Studio transforms validated concepts into deployable digital solutions '
+        + 'powered by AI, automation and data.',
+      why: 'Successful experiments only create value when they become repeatable solutions. Cognitive '
+        + 'Studio industrializes innovation into products, workflows and digital capabilities.',
+      activities: [
+        { name: 'Automation', desc: 'Replace manual activities with automated workflows.' },
+        { name: 'Digital Products', desc: 'Create reusable internal and customer-facing solutions.' },
+        { name: 'Decision Support', desc: 'Deliver dashboards, analytics and AI-assisted insights.' }
+      ],
+      examples: ['AI assistants', 'Workflow automation', 'Digital portals', 'Engineering tools',
+        'Operational dashboards'],
+      output: 'Operational efficiency and digital differentiation.'
+    }
+  ];
+
+  /* The strategic priorities. Same shape: the dialog renders whatever an entry
+     carries, so these need no special casing. */
   const ALIGNMENTS = [
     {
       key: 'half-the-cost',
@@ -58,10 +123,11 @@ window.SPARKLAB_CATALOG = (function () {
       note: 'Step-change efficiency',
       description: 'Eliminate waste, reduce manual effort, simplify workflows and improve resource '
         + 'utilization across Well Construction operations.',
-      definition: 'Prioritizes ideas that lower operating cost, reduce non-productive effort, automate '
-        + 'repetitive activities and improve efficiency at scale.',
-      examples: ['Workflow Automation', 'AI-assisted Reporting', 'Resource Optimization',
-        'Remote Operations', 'Digital Self-Service']
+      definition: 'Reduce the cost of delivering Well Construction services without compromising '
+        + 'quality, safety or performance.',
+      focus: ['Workflow automation', 'Resource optimization', 'Elimination of non-value-added activities',
+        'Reduction of manual effort', 'Cost avoidance'],
+      metrics: ['Hours saved', 'Cost reduction', 'Process efficiency', 'Utilization improvement']
     },
     {
       key: 'double-the-value',
@@ -69,10 +135,11 @@ window.SPARKLAB_CATALOG = (function () {
       note: 'More production. Better outcomes.',
       description: 'Create competitive advantage through higher performance, faster delivery, stronger '
         + 'customer outcomes and digital differentiation.',
-      definition: 'Prioritizes innovations that increase customer value, improve operational performance '
-        + 'and enable new business opportunities.',
-      examples: ['Customer Digital Products', 'Engineering Optimization', 'Operational Intelligence',
-        'Decision Support Tools', 'Performance Improvement Solutions']
+      definition: 'Increase value delivered to customers through better performance, faster execution '
+        + 'and differentiated capabilities.',
+      focus: ['Customer-facing digital solutions', 'Engineering optimization', 'Performance improvement',
+        'Operational intelligence', 'Competitive differentiation'],
+      metrics: ['Revenue enabled', 'Customer value', 'Service quality', 'Operational performance']
     },
     {
       key: 'continuous-improvement',
@@ -80,10 +147,11 @@ window.SPARKLAB_CATALOG = (function () {
       note: 'Incremental impact at scale.',
       description: 'Enable a culture of experimentation, learning and incremental innovation across '
         + 'every level of the organization.',
-      definition: 'Prioritizes ideas that strengthen organizational learning, improve quality, reduce '
-        + 'process variation and create repeatable best practices.',
-      examples: ['Lessons Learned', 'CI Initiatives', 'Operational Standards', 'Quality Improvements',
-        'Knowledge Reuse']
+      definition: 'Build a culture where every employee continuously identifies, tests and scales better '
+        + 'ways of working.',
+      focus: ['Lessons learned', 'Operational excellence', 'Standardization', 'Quality improvement',
+        'Knowledge reuse'],
+      metrics: ['Ideas submitted', 'Ideas validated', 'Adoption rate', 'Repeatability']
     }
   ];
 
@@ -833,7 +901,7 @@ window.SPARKLAB_CATALOG = (function () {
   }
 
   return {
-    BUSINESS_LINES, STAGES, MATURITY, ALIGNMENTS, CATEGORIES, PRODUCTS,
+    BUSINESS_LINES, STAGES, MATURITY, ALIGNMENTS, ENGINES, CATEGORIES, PRODUCTS,
     list, get, listed, pipelineItems, pipeline, pipelineStats, layerOf, LAYERS, featured, related, kpis, counts, rankings, whyFeatured,
     stage, stageLabel, stageHint, maturity, maturityLabel, maturityHint,
     alignment, alignmentLabel, sponsors, initials, toneOf,
