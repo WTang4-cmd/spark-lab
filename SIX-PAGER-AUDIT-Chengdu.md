@@ -15,7 +15,7 @@ be read as a build recommendation: three of its nine sections cannot be written 
 | # | Section | Status |
 |---|---|---|
 | 0 | Summary | ◐ partial |
-| 1 | Context and problem | ◐ partial |
+| 1 | Context and problem | ✅ **writable** |
 | 2 | What we validated | ⬜ **cannot be written** |
 | 3 | Goals and success metrics | ◐ partial |
 | 4 | Proposed approach | ◐ partial |
@@ -24,7 +24,7 @@ be read as a build recommendation: three of its nine sections cannot be written 
 | 7 | Compliance and data | ⬜ **cannot be written** |
 | 8 | Cost, resources, timeline | ⬜ **cannot be written** |
 
-**0 of 9 complete. 4 partial. 5 cannot be written.** That is the correct state for an idea that has
+**1 of 9 complete. 3 partial. 5 cannot be written.** That is the correct state for an idea that has
 passed Gate 1 and has not entered the Sandbox. A six-pager is a build-decision document, and this
 idea has not been tested yet.
 
@@ -42,22 +42,34 @@ idea has not been tested yet.
 **What is missing.** There is no cost, no timeline and no decision to ask for, because none of those
 exist yet.
 
-## 1 · Context and problem — ◐ partial
+## 1 · Context and problem — ✅ writable
 
 **Must contain.** What is broken, for whom, and **how we know**.
 
-**What exists.** The problem is stated clearly by the submitter:
+**What is broken.** The same equipment is explained differently by different guides. Stated by the
+business owner, in these words:
 
-> The quality of a visit depends on which guide is available, so the same facilities are explained
-> differently from one visit to the next.
->
-> Displays, signage, meeting-room screens and visitor headsets already exist at the base, but they
-> are not connected into one experience.
+> 同一个设备讲法，不同的人讲的就不同。
 
-**What is missing.** *How we know.* There is no count of visits, no observed instance of the same
-facility being explained two ways, and no record of a visitor noticing. The section currently
-contains an assertion and no evidence — which is the exact thing the adequacy test is designed to
-expose.
+That is the problem in one line: the content of a visit depends on who happens to be giving it, so
+the same facility is described one way to one group and another way to the next. The proposal is a
+standardised digital guided experience precisely so that this stops depending on the individual.
+
+**For whom.** Customers (8 of the 18 recorded receptions), government bodies (4) and internal
+colleagues (5). About **60 tours a year** at 2–3 hours each — a small, high-touch population where a
+single inconsistent visit is costly because the audience is senior.
+
+**How we know.** Two independent sources:
+
+1. **The business owner's observation** — the divergence between guides is the reason the idea
+   exists, and it is observed rather than hypothesised.
+2. **The registration data** — 108 hosted visits over 10 months, of which about 60 a year are tours
+   that get a guided introduction. The volume is measured; it is not an assumption.
+
+**The honest limit.** "How we know" rests on one person's observation plus a measured volume. It is
+not yet a survey, and no visit has been scored for consistency. That is enough to state the problem
+and enough to justify a pilot; it is not enough to claim a defect rate. Section 3 sets out what would
+turn the observation into a number.
 
 ## 2 · What we validated — ⬜ cannot be written
 
@@ -140,13 +152,26 @@ preparation-versus-delivery split is known. The consistency argument remains the
 |---|---|---|
 | Visits per month | **measured** — see above | done |
 | Time per tour | **reported, not timed** — 2–3 hours | from the business owner; nothing records it, so it stays an estimate until someone times a visit |
-| Current consistency | **not measured** | a visitor rating, or one recorded instance of the same facility being explained differently |
+| Current consistency | **not measured, but observed** | the business owner reports the same equipment is explained differently by different guides. See the sampling method below. |
 
 **A correction to the earlier proposal.** This review had suggested three cheap measurements,
 assuming a front-desk log existed, that guides could be asked, and that visitors could be surveyed.
 The first assumption turned out to be right — there is a registration system — but it records
 **badge holders**, not tours, so the tour volume had to be derived from the reason-for-visit field
 rather than read off. The other two still require asking people.
+
+**Turning the consistency observation into a number — the cheapest method.** The business owner's
+statement is a real observation but not a metric. The smallest honest measurement is:
+
+1. Choose **three assets** that every tour visits (a rig floor, a lab, a workshop bay).
+2. Ask **two guides** to give their standard explanation of each. Write down the three key facts each
+   one states.
+3. Count how many of the six explanations agree on those facts.
+
+That is roughly **30 minutes of two people's time**, and it produces a number the target can be set
+against — for example *"currently 4 of 6 asset explanations diverge; a standardised experience should
+bring that to 0 of 6."* Until it is run, section 3 can state the volume and the effort baselines but
+cannot state a consistency target.
 
 **What this does and does not unlock.** Section 3 can now state a real baseline for volume, and
 section 1 gains its evidence. It cannot yet state a target, because a target needs the
