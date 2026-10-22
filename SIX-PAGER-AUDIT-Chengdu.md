@@ -17,14 +17,14 @@ be read as a build recommendation: three of its nine sections cannot be written 
 | 0 | Summary | ◐ partial |
 | 1 | Context and problem | ◐ partial |
 | 2 | What we validated | ⬜ **cannot be written** |
-| 3 | Goals and success metrics | ⬜ **cannot be written** |
+| 3 | Goals and success metrics | ◐ partial |
 | 4 | Proposed approach | ◐ partial |
 | 5 | Alternatives considered | ⬜ **cannot be written** |
 | 6 | Risks and guardrails | ⬜ **cannot be written** |
 | 7 | Compliance and data | ⬜ **cannot be written** |
 | 8 | Cost, resources, timeline | ⬜ **cannot be written** |
 
-**0 of 9 complete. 3 partial. 6 cannot be written.** That is the correct state for an idea that has
+**0 of 9 complete. 4 partial. 5 cannot be written.** That is the correct state for an idea that has
 passed Gate 1 and has not entered the Sandbox. A six-pager is a build-decision document, and this
 idea has not been tested yet.
 
@@ -66,13 +66,11 @@ expose.
 **Why it cannot be written.** No experiment has run. The record is at `prioritised`; Gate 2 (Sandbox
 Admission) has not been recorded and no pilot has been defined. There is nothing to validate.
 
-## 3 · Goals and success metrics — ⬜ cannot be written
+## 3 · Goals and success metrics — ◐ partial
 
 **Must contain.** Baseline → target → date, per metric.
 
-**Why it cannot be written — and a contradiction that must be resolved first.**
-
-The record asserts:
+**The contradiction that had to be resolved first.** The record asserted:
 
 ```
 Expected Time Savings   160 hours per year
@@ -84,27 +82,43 @@ and, in the same record, under Current State:
 Effort is not quantified in the description.
 ```
 
-Both cannot be true. The 160 hours is not a measurement; it is a template estimate produced from a
-per-signal assumption in the structuring engine. It should not appear in a six-pager, and it should
-probably not appear on the record either, because it invites exactly one question: *where did this
-number come from?*
+Both cannot be true, and the 160 hours could not survive the question *where did this come from?*
+It is a template estimate from the structuring engine, not a measurement.
 
-**What would make this section writable — a proposal, not an agreed plan.** The three
-measurements below are a suggestion from this review. They are **not** something the
-business has confirmed, and each one rests on an assumption about how the base actually
-operates today:
+**Now measured — volume.** Two files from the office director, analysed 2026-10-22. All figures
+below are computed from those files, not estimated.
 
-| Metric | How it might be obtained | Effort | The assumption it rests on |
-|---|---|---|---|
-| Visits per month | The front desk log or the calendar | half an hour | that visits are already recorded somewhere |
-| Guide preparation time per visit | Ask two guides | ten minutes | that guides can be asked directly |
-| Current consistency | One visitor rating, or one recorded instance of inconsistent explanation | one visit | that visitors can be surveyed, or such an instance has already been noticed |
+| Measure | Value | Source |
+|---|---|---|
+| Registration records (Jan–Oct 2026) | 124 over 10 months | visitor registration export |
+| Distinct companies | 93 (95 raw spellings) | normalised for case and spacing |
+| **Hosted visit groups** | **108 · 10.8 per month** | one company on one day |
+| **Visit groups that included 参观 (a tour)** | **13 · 1.3 per month · ~15.6 per year** | the addressable population |
+| Formal receptions (2025, curated) | 13 | office director's list; 62 visitors, 49 staff |
+| Of those, receptions with a base tour | **2** | 2025-04-09 and 2025-10-15 only |
 
-**If any of those assumptions is wrong, the effort estimate is wrong with it.** The
-measurements are cheap; how to obtain them is not assumed, it is to be confirmed.
+**The volume is small.** About 15 tour visits a year, not dozens per month. At 160 claimed hours
+that would be 10.3 hours of preparation per tour — implausible for a one-to-two hour event. The
+value case therefore cannot rest on hours saved; it has to rest on consistency and on the
+experience itself.
 
-Those three numbers turn section 3 from empty into writable, and they also give section 1 its
-evidence.
+**Still not measured — two of the three inputs.**
+
+| Metric | Status | How it would be obtained |
+|---|---|---|
+| Visits per month | **measured** — see above | done |
+| Guide preparation time per visit | **not measured** | ask two guides directly; no system records it |
+| Current consistency | **not measured** | a visitor rating, or one recorded instance of the same facility being explained differently |
+
+**A correction to the earlier proposal.** This review had suggested three cheap measurements,
+assuming a front-desk log existed, that guides could be asked, and that visitors could be surveyed.
+The first assumption turned out to be right — there is a registration system — but it records
+**badge holders**, not tours, so the tour volume had to be derived from the reason-for-visit field
+rather than read off. The other two still require asking people.
+
+**What this does and does not unlock.** Section 3 can now state a real baseline for volume, and
+section 1 gains its evidence. It cannot yet state a target, because a target needs the
+preparation-time and consistency baselines. Two conversations remain, not one.
 
 ## 4 · Proposed approach — ◐ partial
 
