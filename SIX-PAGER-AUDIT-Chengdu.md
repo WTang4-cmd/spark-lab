@@ -89,13 +89,19 @@ per-signal assumption in the structuring engine. It should not appear in a six-p
 probably not appear on the record either, because it invites exactly one question: *where did this
 number come from?*
 
-**What would make this section writable.** Three measurements, each cheap:
+**What would make this section writable — a proposal, not an agreed plan.** The three
+measurements below are a suggestion from this review. They are **not** something the
+business has confirmed, and each one rests on an assumption about how the base actually
+operates today:
 
-| Metric | How | Effort |
-|---|---|---|
-| Visits per month | The front desk log or the calendar | half an hour |
-| Guide preparation time per visit | Ask two guides | ten minutes |
-| Current consistency | One visitor rating, or one recorded instance of inconsistent explanation | one visit |
+| Metric | How it might be obtained | Effort | The assumption it rests on |
+|---|---|---|---|
+| Visits per month | The front desk log or the calendar | half an hour | that visits are already recorded somewhere |
+| Guide preparation time per visit | Ask two guides | ten minutes | that guides can be asked directly |
+| Current consistency | One visitor rating, or one recorded instance of inconsistent explanation | one visit | that visitors can be surveyed, or such an instance has already been noticed |
+
+**If any of those assumptions is wrong, the effort estimate is wrong with it.** The
+measurements are cheap; how to obtain them is not assumed, it is to be confirmed.
 
 Those three numbers turn section 3 from empty into writable, and they also give section 1 its
 evidence.
