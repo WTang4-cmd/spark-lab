@@ -93,14 +93,37 @@ below are computed from those files, not estimated.
 | Registration records (Jan–Oct 2026) | 124 over 10 months | visitor registration export |
 | Distinct companies | 93 (95 raw spellings) | normalised for case and spacing |
 | **Hosted visit groups** | **108 · 10.8 per month** | one company on one day |
-| **Visit groups that included 参观 (a tour)** | **13 · 1.3 per month · ~15.6 per year** | the addressable population |
+| **Visit groups that included 参观 (a tour)** | **13 · 1.3 per month · ~15.6 per year** | the addressable population — but see the October cross-check below |
 | Formal receptions (2025, curated) | 13 | office director's list; 62 visitors, 49 staff |
 | Of those, receptions with a base tour | **2** | 2025-04-09 and 2025-10-15 only |
 
-**The volume is small.** About 15 tour visits a year, not dozens per month. At 160 claimed hours
-that would be 10.3 hours of preparation per tour — implausible for a one-to-two hour event. The
-value case therefore cannot rest on hours saved; it has to rest on consistency and on the
-experience itself.
+**Two volume estimates, and they disagree by a factor of four.**
+
+The registration data gives 13 tour groups over 10 months: **1.3 per month, ~15.6 a year**. But the
+HSE manager reported **4 tours in October alone** — three times that monthly average. October 2026
+had only **17 actual working days** (22 weekdays less 5 that fell in the National Day holiday), so
+four tours in that month annualises to:
+
+| Basis | Tours per year | 160 hours ÷ that |
+|---|---|---|
+| Registration, 10-month average | 15.6 | **10.3 h per tour** — not credible for a 1–2 hour event |
+| October, normalised by working days (4/17 × 256) | **60.2** | **2.7 h per tour** — entirely credible |
+| October, naive × 12 | 48 | 3.3 h per tour |
+
+**Correction to an earlier claim in this document.** I first called the 160 hours implausible. That
+held only on the 15.6 base. At the holiday-normalised October rate it is **2.7 hours per tour**,
+which is reasonable for preparation plus delivery. The 160 hours is still not a measurement — it is
+a template estimate — but its magnitude is no longer the objection.
+
+**What the disagreement means.** Either October was a peak (in which case a normal month is closer
+to 2 tours and the annual figure is nearer 24), or the registration system's 参观 tag is applied
+inconsistently by hosts (in which case the true rate is nearer 60 and the registration data
+under-counts tours badly). One question to the HSE manager resolves it: **was October typical, and
+does every tour get tagged 参观 in the system?**
+
+**What does not change.** The volume is somewhere between roughly 16 and 60 a year, not hundreds.
+Either way this is a small, high-touch population, which is why the value case still rests on
+consistency and experience rather than on hours returned.
 
 **Still not measured — two of the three inputs.**
 
