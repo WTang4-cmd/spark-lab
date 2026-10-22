@@ -399,33 +399,35 @@
 .priority-card:hover .priority-open { background: rgba(255, 255, 255, 0.26); transform: translateX(2px); }
 
 /* ---------- The priority dialog ---------- */
-.prio-modal { width: min(580px, 100%); position: relative; }
+/* .modal is declared further down and sets width: min(520px,100%); at equal
+   specificity the later rule wins, so this needs the extra class to take effect. */
+.modal.prio-modal { width: min(720px, 100%); padding: 34px 36px 32px; position: relative; }
 .prio-eyebrow {
-  font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
   color: var(--brand-500);
 }
-.prio-title { margin-top: 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: var(--brand-800); }
-.prio-note { margin-top: 4px; font-size: 12.5px; color: var(--ink-500); }
-.prio-desc { margin-top: 14px; font-size: 13px; line-height: 1.6; color: var(--ink-700); }
-.prio-block { margin-top: 18px; padding-top: 15px; border-top: 1px solid rgba(37, 99, 235, 0.12); }
+.prio-title { margin-top: 8px; font-size: 31px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.1; color: var(--brand-800); }
+.prio-note { margin-top: 6px; font-size: 14px; color: var(--ink-500); }
+.prio-desc { margin-top: 20px; font-size: 15px; line-height: 1.62; color: var(--ink-700); }
+.prio-block { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(37, 99, 235, 0.12); }
 .prio-key {
-  margin-bottom: 8px;
-  font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  margin-bottom: 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
   color: var(--ink-400);
 }
-.prio-body { font-size: 12.5px; line-height: 1.6; color: var(--ink-700); }
-.prio-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.prio-body { font-size: 15px; line-height: 1.62; color: var(--ink-700); }
+.prio-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .prio-chip {
-  font-size: 11px; font-weight: 500; white-space: nowrap;
-  padding: 5px 11px; border-radius: var(--r-pill);
+  font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  padding: 7px 14px; border-radius: var(--r-pill);
   color: var(--brand-700);
   background: rgba(37, 99, 235, 0.08);
   border: 1px solid rgba(37, 99, 235, 0.16);
 }
 .prio-close {
-  position: absolute; top: 18px; right: 18px;
+  position: absolute; top: 22px; right: 22px;
   display: grid; place-items: center;
-  width: 30px; height: 30px; border-radius: var(--r-pill);
+  width: 34px; height: 34px; border-radius: var(--r-pill);
   color: var(--ink-400);
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(37, 99, 235, 0.14);
