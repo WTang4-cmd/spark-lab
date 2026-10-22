@@ -158,6 +158,10 @@
   /* SLB Sans is embedded above, so this no longer depends on the brand font being
      installed on the viewer's machine. The stack behind it stays as the fallback
      for the moment before the font loads, and for a machine that blocks it. */
+  /* The sticky header's height. The bar and the anchored-section offset both read
+     it, so a change to one cannot silently leave the other behind. */
+  --header-h: 62px;
+
   --font: "SLB Sans", "Inter", "Inter var", "Segoe UI Variable Text", "Segoe UI", -apple-system,
           BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
@@ -275,7 +279,7 @@ body::after {
   display: flex;
   align-items: center;
   gap: 22px;
-  height: 62px;
+  height: var(--header-h);
 }
 .brand { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
 .brand-mark { display: flex; align-items: center; gap: 7px; }
@@ -370,6 +374,12 @@ body::after {
   border-radius: var(--r-xs);
 }
 .nav-menu a:hover { color: var(--brand-600); background: rgba(37, 99, 235, 0.07); }
+
+/* An anchored section scrolled its heading underneath the sticky header, so the very
+   line the reader clicked for was the one line they could not see. scroll-margin is
+   honoured by scrollIntoView and by native #hash navigation, so both paths are fixed
+   without touching the scroll code. Keep it below the spy's offset in app.js. */
+header[id], section[id] { scroll-margin-top: calc(var(--header-h) + 22px); }
 
 .head-tools { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
 .head-tools .tool-link { font-size: 13.5px; font-weight: 500; color: var(--ink-700); }

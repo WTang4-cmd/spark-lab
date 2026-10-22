@@ -420,12 +420,27 @@
       var el = document.getElementById(a.getAttribute('data-spy'));
       if (el) map[a.getAttribute('data-spy')] = el;
     });
+    /* Sorted by where the sections actually are, not by the order they appear in
+       the nav. The nav listed Priorities before Catalog while the page had Catalog
+       before Priorities, so the spy highlighted whichever came last in the nav and
+       was simply wrong at that point. */
+    var order = Object.keys(map).sort(function (a, b) { return map[a].offsetTop - map[b].offsetTop; });
     var ticking = false;
     function update() {
       ticking = false;
-      var y = window.scrollY + 120;
-      var activeKey = 'top';
-      Object.keys(map).forEach(function (key) { if (map[key].offsetTop <= y) activeKey = key; });
+      /* Derived from --header-h so the spy and the scroll offset cannot drift apart.
+         It must stay larger than the section scroll-margin, or the section that was
+         just scrolled to would not register as active. */
+      var headerH = parseInt(getComputedStyle(document.documentElement)
+        .getPropertyValue('--header-h'), 10) || 62;
+      var y = window.scrollY + headerH + 58;
+      var activeKey = order.length ? order[0] : 'top';
+      order.forEach(function (key) { if (map[key].offsetTop <= y) activeKey = key; });
+      /* The last section sits at the end of the page and can never reach the top of
+         the viewport, so it would never be the one whose top has been passed. */
+      var atBottom = window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 4;
+      if (atBottom && order.length) activeKey = order[order.length - 1];
       links.forEach(function (a) {
         if (a.getAttribute('data-spy') === activeKey) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
