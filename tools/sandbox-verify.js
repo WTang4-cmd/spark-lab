@@ -5,9 +5,24 @@
  */
 const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-const BASE = process.argv[2] || 'http://127.0.0.1:3002';
+/* This suite submits a real Foundry idea in order to reach the Review Pack and
+   test the "Move to Sandbox" entry point. Run against a shared server it creates
+   a live record - it was doing exactly that. It now starts its own server with its
+   own data directory. A URL can still be passed as argv[2]. */
+const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-sandbox-'));
+const SRV_PORT = 9200 + Math.floor(Math.random() * 400);
+const SRV = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+  env: Object.assign({}, process.env, {
+    PORT: String(SRV_PORT), HOST: '127.0.0.1', SPARKLAB_DATA_DIR: DATA_DIR
+  }),
+  stdio: ['ignore', 'ignore', 'pipe']
+});
+SRV.stderr.on('data', () => {});
+
+const BASE = process.argv[2] || ('http://127.0.0.1:' + SRV_PORT);
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port = 9200 + Math.floor(Math.random() * 400);
 const profile = path.join(__dirname, '.browser', 'sbx-' + port);
@@ -52,6 +67,13 @@ const check = (n, p, d) => results.push({ n, p, d });
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  let up = false;
+  for (let i = 0; i < 40 && !up; i++) {
+    try { const r = await fetch(BASE + '/health'); if (r.ok) up = true; }
+    catch (_) { await sleep(250); }
+  }
+  check('the suite starts its own server', up === true);
+
   await send('Page.navigate', { url: BASE + '/' });
   await sleep(3200);
 
@@ -201,6 +223,8 @@ const check = (n, p, d) => results.push({ n, p, d });
   console.log('─'.repeat(64));
   console.log(`${results.length - failed.length}/${results.length} checks passed\n`);
   chrome.kill('SIGKILL');
+  SRV.kill('SIGKILL');
   try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 }); } catch (_) {}
+  try { fs.rmSync(DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 }); } catch (_) {}
   process.exit(failed.length ? 1 : 0);
 })().catch((e) => { console.error('FAIL', e.message); process.exit(2); });

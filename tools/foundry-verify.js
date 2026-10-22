@@ -1,5 +1,5 @@
 const { spawn } = require('child_process');
-const fs=require('fs'), path=require('path');
+const fs=require('fs'), path=require('path'), os=require('os');
 const CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port=9800+Math.floor(Math.random()*180);
 const prof=path.join(__dirname,'.browser','fi-'+port);
@@ -8,6 +8,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const c=spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-crash-reporter','--disable-breakpad','--no-first-run','--no-proxy-server','--proxy-bypass-list=*','--user-data-dir='+prof,'--remote-debugging-port='+port,'--window-size=1440,900','about:blank'],{stdio:['ignore','ignore','pipe']});
 c.stderr.on('data',()=>{});
 const results=[]; const check=(n,p,d)=>results.push({n,p,d});
+
+/* This suite exercises the real intake flow, which CREATES records. Run against a
+   shared server it pollutes live data - that is how five test ideas ended up in
+   the working set. It now starts its own server with its own data directory.
+   A URL can still be passed as argv[2] to test a specific instance. */
+const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-foundry-'));
+const SRV_PORT = 9100 + Math.floor(Math.random() * 90);
+const SRV = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+  env: Object.assign({}, process.env, {
+    PORT: String(SRV_PORT), HOST: '127.0.0.1', SPARKLAB_DATA_DIR: DATA_DIR
+  }),
+  stdio: ['ignore', 'ignore', 'pipe']
+});
+SRV.stderr.on('data', () => {});
 
 (async()=>{
   let ws;
@@ -23,7 +37,13 @@ const results=[]; const check=(n,p,d)=>results.push({n,p,d});
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  const PAGE = process.argv[2] || 'http://127.0.0.1:3002/';
+  let up = false;
+  for (let i = 0; i < 40 && !up; i++) {
+    try { const r = await fetch('http://127.0.0.1:' + SRV_PORT + '/health'); if (r.ok) up = true; }
+    catch (e) { await sleep(250); }
+  }
+  check('the suite starts its own server', up === true);
+  const PAGE = process.argv[2] || ('http://127.0.0.1:' + SRV_PORT + '/');
   await send('Page.navigate',{url: PAGE});
   await sleep(3000);
 
@@ -448,7 +468,7 @@ const results=[]; const check=(n,p,d)=>results.push({n,p,d});
 
   // ---- 430px: no overflow ----
   await send('Emulation.setDeviceMetricsOverride',{width:430,height:900,deviceScaleFactor:1,mobile:true});
-  await send('Page.navigate',{url:'http://127.0.0.1:3002/'}); await sleep(3000);
+  await send('Page.navigate',{url: PAGE}); await sleep(3000);
   await val(`document.querySelector('[data-action="submit-idea"]').click()`); await sleep(400);
   await val(`(function(){document.getElementById('idea-text').value=${JSON.stringify(IDEA_A)};document.getElementById('idea-form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));return true;})()`);
   await sleep(3600);
@@ -503,6 +523,8 @@ const results=[]; const check=(n,p,d)=>results.push({n,p,d});
   results.forEach(r=>console.log(`${r.p?' P':' F'}  ${r.n}${r.p||!r.d?'':'  → '+r.d}`));
   console.log('─'.repeat(62));
   console.log(`${results.length-failed.length}/${results.length} checks passed\n`);
-  c.kill('SIGKILL'); try{fs.rmSync(prof,{recursive:true,force:true,maxRetries:5,retryDelay:150});}catch(e){}
+  c.kill('SIGKILL'); SRV.kill('SIGKILL');
+  try{fs.rmSync(prof,{recursive:true,force:true,maxRetries:5,retryDelay:150});}catch(e){}
+  try{fs.rmSync(DATA_DIR,{recursive:true,force:true,maxRetries:5,retryDelay:150});}catch(e){}
   process.exit(failed.length?1:0);
 })().catch(e=>{console.error('FAIL',e.message); process.exit(2);});

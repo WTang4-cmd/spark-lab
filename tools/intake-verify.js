@@ -30,7 +30,6 @@ let SRV=null, DD=null;
   const val=async e=>{const r=await send('Runtime.evaluate',{expression:'(function(){try{return '+e+'}catch(err){return "ERR:"+err.message}})()',returnByValue:true}); return (r&&r.result&&r.result.result)?r.result.result.value:null;};
   const shot=async f=>{const r=await send('Page.captureScreenshot',{format:'png'});const d=r&&r.result&&r.result.data;if(d)fs.writeFileSync(OUT+'/'+f,Buffer.from(d,'base64'));console.log(d?'  saved '+f:'  FAILED '+f);};
   const R=[]; const chk=(n,p,d)=>R.push({n,p,d});
-  const base='http://127.0.0.1:3002';
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1900,deviceScaleFactor:1,mobile:false});
   await send('Page.navigate',{url:BASE+'/'}); await sleep(3000);
