@@ -24,10 +24,10 @@ without you.
 when a colleague opens the portal their identity — and only their identity — is attached to
 everything they do.
 
-**A precedent that should make this easier.** I am told the Saudi Arabia portal already works
-this way: the account field is pre-filled with the user's email and they only enter a
-password. **I would like to reuse whatever that portal uses rather than have something new
-built.** Could you tell me who owns that integration, or point me at the registration it uses?
+**What I am asking for, plainly:** please point me at **whatever the standard internal pattern
+is** for SSO on a small internal web app, and the registration it uses. I do not need
+anything built for this. If a standard pattern exists — and I assume it does, because every
+internal tool has to sign people in somehow — I would like to be a consumer of it.
 
 **What I need technically** — and I will do all of this myself if you tell me which
 registration to use:
@@ -53,8 +53,14 @@ Thank you — happy to walk through it in ten minutes if that is faster.
 
 ## 为什么这么写
 
-**不是"我想要 SSO",是"请让我复用沙特那套"。** 前者要评审,后者是"照抄一个已经批准过的东西",
-审批路径完全不同。
+**邮件里完全没有提沙特,也不要提。** 你担心得对 —— 沙特那位现在是 Asia VP,提"我想学他们"
+风险大于收益,而收益本来就是零。
+
+**不需要提。** 你需要的只是一句"这里做内部工具的标准方式是什么"。**这个问题本身完全正常** ——
+每个内部系统都要签人。IT 会告诉你标准路径,如果 IT 自己提到别的区域,那是他们说的,不是你提的。
+
+**关键认知:"有先例"这个信息对你的价值,是让你知道这件事可行 —— 不是让你拿来当论据。**
+知道就够了,不用引用。
 
 **"我自己做" 被反复强调** —— IT 最怕的是"又给我一个要运维的系统"。这个邮件说的是:
 给我注册和字段名,剩下的我全包。
