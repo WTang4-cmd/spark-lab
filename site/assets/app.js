@@ -33,7 +33,12 @@
   function hours(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(n); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function dateLong(iso) {
-    var d = new Date(iso + 'T00:00:00');
+    if (!iso) return '';
+    /* Callers pass either a date (`2026-10-16`) or a full timestamp
+       (`2026-10-16T02:25:40.798Z`). Appending the time to the second form produced
+       an unparseable string, so the raw value was returned to the page. */
+    var raw = String(iso);
+    var d = new Date(raw.length > 10 ? raw : raw + 'T00:00:00');
     if (isNaN(d)) return iso;
     return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
   }

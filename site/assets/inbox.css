@@ -36,6 +36,16 @@
 .ib-dot[data-sme="true"][data-on="true"] { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
 .ib-progress-text { font-size: 10.5px; color: var(--ink-400); font-weight: 600; }
 .ib-progress-text[data-ok="true"] { color: var(--brand-600); }
+/* Inline correction of the record's own details — the four things a reviewer can
+   legitimately fix after a panel has scored the record. */
+.ib-edit-row {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px; align-items: center;
+  margin-top: 10px;
+}
+.ib-edit-row label { font-size: 11px; font-weight: 600; color: var(--ink-500); }
+.ib-edit-row select, .ib-edit-row input { width: 100%; }
+
 .ib-override {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: var(--r-pill);
