@@ -1,139 +1,204 @@
-# IT ask · Single sign-on for Spark Lab
+# IT ask · SSO for Spark Lab
 
-**Why this document exists**: Spark Lab records who decided what. It currently cannot, because
-nobody is signed in and every name is typed by hand. This is the one ask that fixes it.
+**One ask**: let the portal sign people in, so a decision record carries a real name instead of
+a typed one.
+
+Three ways to send it, depending on who you can reach. **The ticket is the one to use today.**
+
+| Route | When to use it | Section |
+|---|---|---|
+| **ESM ticket** | the default — starts a queue clock | §2 |
+| **Email** | if a person is already in the conversation | §3 |
+| **Ask a person first** | always worth ten minutes before the ticket | §4 |
 
 ---
 
-## The email to send
+## 1 · The ask, in one paragraph
 
-**Subject:** Spark Lab (CHG Well Construction) — request to reuse the existing SSO pattern
+Spark Lab records who decided what. It cannot, because nobody is signed in: the person scoring a
+record types their own name into a box. That is a self-declaration, not an audit trail.
+
+We want to consume the SSO that internal web apps already use here. Not a new identity system, not
+user provisioning, not anything built for us. A registration and two claim names.
+
+---
+
+## 2 · ESM ticket — paste blocks
+
+Open `esm.slb.com`. Paste in this order.
+
+**Catalogue search terms**, in order: `application access` · `identity and access management` ·
+`SSO` · `single sign on`. If nothing matches, raise a general IT request — the description carries
+the ask either way. Do not spend more than a minute searching.
+
+**Short description**
+
+```
+Internal web app - standard SSO integration and app registration
+```
+
+Do not put "new system" or "new platform" in the title. That routes to a different queue with a
+different approver, and this is not a new system — it is asking to consume an existing one.
+
+**Description**
+
+```
+I have built a small internal web tool for CHG Well Construction. It captures ideas and records
+the decisions made on them, so that each decision carries the name of the person who made it.
+
+It currently has no sign-in. Every name is typed in by hand, which means a decision is
+self-declared rather than attributed. That is the only thing stopping it from being usable.
+
+I would like to integrate the standard SSO that internal web applications use here. I am not
+asking for anything to be built for me - I am asking to be a consumer of whatever already exists.
+
+Specifically:
+
+1. Which SSO / OIDC registration internal web apps use here, and how to request one.
+2. The claim names for the user's email and display name.
+3. How internal applications are registered as an identity - whether as an app registration, a
+   service account, or something else - and who becomes the accountable owner.
+4. Whether there is a standard hosting option for a small internal app on an SLB-managed server.
+
+Item 3 matters most. It is the question my own organisation asks and I cannot answer: whose system
+is this? Any internal tool needs a registered identity and a named owner. I am asking what the
+standard is, not for an exception.
+
+What I will do myself: the application, its front end, the redirect URI handling, the session, and
+the role mapping from the signed-in identity.
+
+What I cannot answer myself: which registration to use and who approves it, whether an app on an
+SLB-managed server may reach the identity endpoint, and what the owner field should contain for a
+tool built by a business function rather than by IT.
+
+This is not urgent. It blocks one capability, not the work.
+```
+
+**Urgency / Impact** — `4 - Low` for both. It genuinely is low: nothing is broken and nothing is
+in production.
+
+**Category** — `Identity and Access Management`, or failing that `Software > Access request`.
+
+**Attachments** — none. Do not attach the application or any project material. This is a question
+about a standard, and attachments invite a review you are not ready for.
+
+---
+
+## 3 · Email version
+
+For when a person is already in the conversation rather than a portal.
+
+**Subject:** Spark Lab (CHG Well Construction) — request for the standard SSO registration
 
 Hello,
 
-I am building Spark Lab, an internal portal for CHG Well Construction. It captures ideas,
-runs them through prioritisation and a six-week experiment, and records each decision with
-the person who made it.
+I am building an internal portal for CHG Well Construction. It captures ideas, runs them through
+prioritisation and a six-week experiment, and records each decision with the person who made it.
 
-**The problem:** a decision record is only worth something if the name on it is real. Today
-there is no sign-in, so the person scoring a record types their own name into a box. That is
-a self-declaration, not an audit trail, and it is the part of the design I cannot finish
-without you.
+**The problem:** a decision record is only worth something if the name on it is real. Today there
+is no sign-in, so the person scoring a record types their own name into a box. That is a
+self-declaration, not an audit trail, and it is the part of the design I cannot finish without you.
 
-**What I am asking for:** the standard SSO sign-in for an internal web application, so that
-when a colleague opens the portal their identity — and only their identity — is attached to
-everything they do.
+**What I need:** the standard SSO for an internal web application, so that when a colleague opens
+the portal their identity is attached to everything they do.
 
-**What I am asking for, plainly:** please point me at **whatever the standard internal pattern
-is** for SSO on a small internal web app, and the registration it uses. I do not need
-anything built for this. If a standard pattern exists — and I assume it does, because every
-internal tool has to sign people in somehow — I would like to be a consumer of it.
-
-**What I need technically** — and I will do all of this myself if you tell me which
-registration to use:
+Please point me at **whatever the standard internal pattern is**, and the registration it uses. I
+do not need anything built for this — if a standard pattern exists, and I assume it does because
+every internal tool signs people in somehow, I would like to be a consumer of it.
 
 | Item | Detail |
 |---|---|
 | Protocol | OIDC / SAML, whichever is standard here |
-| Claims needed | the user's email (UPN) and display name. Nothing else is required to start |
-| Claims nice to have | group or role membership, if groups already exist for the business lines (WCD / WCF / WCM / WCE) |
+| Claims needed | the user's email (UPN) and display name |
+| Claims nice to have | group or role membership, if groups already exist per business line |
 | Where it lands | a single authenticated identity on each request |
 | Hosting | an SLB-managed server, not a laptop, once approved |
 
-**What I am not asking for:** no new identity provider, no new directory, no user provisioning
-from your side. I am asking to be a consumer of what already exists.
+**What I am not asking for:** no new identity provider, no directory, no provisioning from your
+side.
 
-**What I can answer myself** if it helps: the app is a static front end and a small Node
-service. I control both, so the redirect URI, the session handling and the role mapping are
-mine to build. I only need the registration and the claim names.
+I control the app and the service, so the redirect URI, session handling and role mapping are mine
+to build. I only need the registration and the claim names.
 
-Thank you — happy to walk through it in ten minutes if that is faster.
-
----
-
-## 为什么这么写
-
-**邮件里完全没有提沙特,也不要提。** 你担心得对 —— 沙特那位现在是 Asia VP,提"我想学他们"
-风险大于收益,而收益本来就是零。
-
-**不需要提。** 你需要的只是一句"这里做内部工具的标准方式是什么"。**这个问题本身完全正常** ——
-每个内部系统都要签人。IT 会告诉你标准路径,如果 IT 自己提到别的区域,那是他们说的,不是你提的。
-
-**关键认知:"有先例"这个信息对你的价值,是让你知道这件事可行 —— 不是让你拿来当论据。**
-知道就够了,不用引用。
-
-**"我自己做" 被反复强调** —— IT 最怕的是"又给我一个要运维的系统"。这个邮件说的是:
-给我注册和字段名,剩下的我全包。
-
-**技术细节用表格给了 6 行就够。** IT 不需要读长文档。
+Happy to walk through it in ten minutes if that is faster.
 
 ---
 
-## 怎么找到 IT
+## 4 · Before the ticket: ask a person
 
-按成功率排序,不是按流程正规度:
+Ten minutes on Teams usually beats a ticket that gets routed twice. In order of what actually works:
 
-### 1. 先问沙特那套是谁做的(最快)
+**① Ask who owns an existing internal tool.** Not "can I have SSO" — "which internal app do you
+know of, and who owns its sign-in?" Whoever answers knows the pattern and can say it in one line.
 
-这是唯一一条**几乎不会失败**的路。你已经知道那个系统存在,那就一定有人负责它。
+**② Your local IT business partner.** They cannot approve it, but they know who does.
 
-问法:**"那个门户的 SSO 是谁做的?我想复用同样的方式。"**
+**③ ACE** — already in contact about the AI endpoint (see `IT-RESPONSE-ACE.md`). They do not own
+identity, but they know how internal tools get connected.
 
-**为什么最快**:对方不需要评估风险,只需要告诉你一个名字或者一个注册名。而且一旦走通,
-你后面所有事都在"已批准的模式"里。
-
-**找谁问**:告诉你沙特 portal 的那个人 —— 或者任何用过它的人,顺着他问 IT 对接人。
-
-### 2. 本地 IT business partner(次快)
-
-SLB 通常每个站点有对口的 IT BP。**他不一定能批,但他知道该找谁。**
-
-问法:**"我要做一个内部网页工具,需要 SSO。流程是什么?谁批?"**
-
-### 3. IT Service Desk / 服务单
-
-正规入口。**慢,但留痕。** 如果前两条都问不到,走这条。
-
-关键:**工单标题写 "SSO for internal web app — reuse existing pattern"**,不要写"申请新系统" ——
-那会被分到完全不同的队列。
-
-### 4. ACE(已经在联系)
-
-你已经有 `IT-RESPONSE-ACE.md` 在跟 ACE 谈 AI 接口。**顺带问一句 SSO 该找谁。**
-
-ACE 是 AI 团队,不一定管身份,但他们肯定知道内部工具的接入流程。
-
-### 5. 通过 DGM 往上推(最后手段)
-
-如果上面都不通,**这不是技术问题,是优先级问题** —— 那就该由 DGM 说"这个要做"。
-
-**但这个不该是第一步。** 先用第 1 条 —— 90% 的情况下,问对人五分钟就解决了。
+**④ Escalate through the sponsor** — only if the first three fail. If a business director says
+"this should exist", the ticket moves. As a request from one person it will sit.
 
 ---
 
-## 给你的判断
+## 5 · Do not say
 
-**不要等着 SSO 才继续做事。** 它挡住的只有"署名",不挡住:
+| Don't | Why |
+|---|---|
+| "new platform", "new system" | different queue, different approver |
+| "copy the one in another region" | make it about the standard, not about another team |
+| "urgent" | it is not; it blocks one capability |
+| "I built it myself" | invites a review of how, which is not the question |
 
-- 结构化采集
-- 评分和决策逻辑
-- 试验和验证流程
-- 收益核算
-
-**这些都已经是真的。** SSO 接上之后,只是把现在**手填的名字**换成**会话里的名字** ——
-数据模型不用改,因为接缝已经留好了(`actor || patch.decided_by`)。
-
-**所以推进顺序是:先演示,拿到 DGM 的认可,再拿这个认可去要 IT 的资源。**
-现在去要 SSO,你是一个人在要。演示之后去要,你背后有一个业务需求。
+**On the second one specifically.** Citing another region's implementation looks like leverage and
+behaves like a liability — it invites a copying conversation and buys nothing. The ask works
+perfectly well without it: *what is the standard here* is an ordinary question, because every
+internal tool has to sign people in somehow. Knowing a precedent exists is useful because it tells
+you the thing is possible. That does not mean citing it.
 
 ---
 
-## 演示时怎么处理这个问题
+## 6 · What to expect
 
-到评分区时,主动说这一句:
+Most likely first reply is a **form**: an application registration request. That is a good sign —
+it means the pattern exists and you are inside it.
 
-> *"These names are typed in today, because there is no sign-in yet. That is the one piece
-> I need from IT — and the Saudi portal already does exactly this, so it is a reuse, not a
-> new build."*
+Two fields will need a real answer:
 
-**主动说 = 你已经在管这件事。被问出来 = 系统有漏洞。** 同一件事,两种观感。
+| Field | What to put |
+|---|---|
+| Owner | yourself, until a business sponsor is named |
+| Hosting | "an SLB-managed server, location to be agreed" |
+
+If they ask what the app does, one sentence: *it records who decided what, and what they decided
+on.*
+
+---
+
+## 7 · What this does not do
+
+**It does not get the project sponsored.** IT can tell you how to sign people in. It cannot say
+whose system this is. That answer has to come from inside the business.
+
+So the order that works is: demo → sponsor says "this should exist" → then ask IT with a business
+need attached. Asking first is not wrong, and the ticket should still go now because it starts the
+clock — but do not expect it to solve the sponsorship question.
+
+---
+
+## 8 · Track it
+
+```
+Ticket: ____________________   opened: __________
+```
+
+---
+
+## 9 · In the demo
+
+At the scoring panel, say it before it is asked:
+
+> *"These names are typed in today, because there is no sign-in yet. That is the one piece I need
+> from IT."*
+
+Said first, it reads as a known limitation being managed. Asked as a question, it reads as a gap.
