@@ -304,6 +304,73 @@ body::after {
   background: linear-gradient(90deg, var(--accent-cyan), var(--brand-500));
 }
 
+/* The current page. Only aria-current="true" was styled, which is what the
+   homepage scroll spy sets — so no other page showed where you were. */
+.nav > a[aria-current="page"],
+.nav > .nav-group > a.is-current { color: var(--brand-600); font-weight: 600; }
+.nav > a[aria-current="page"]::after,
+.nav > .nav-group > a.is-current::after {
+  content: "";
+  position: absolute;
+  left: 12px; right: 12px; bottom: 2px;
+  height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--brand-500));
+}
+.nav-menu a[aria-current="page"] {
+  color: var(--brand-600); font-weight: 600; background: rgba(37, 99, 235, 0.09);
+}
+
+/* ---------------------------------------------------------------------------
+   Grouped navigation. The gates sit under the stage they belong to, so the top
+   level names eight things a reader already knows instead of eleven they do not.
+   Two levels only: a third would be worse than the flat list it replaced.
+   Opens on hover and on keyboard focus, so it is reachable without a mouse.
+   --------------------------------------------------------------------------- */
+.nav-group { position: relative; }
+/* The caret made the label's line box taller than a plain link's, so the two
+   pillar labels sat about 3px below everything else. A flex label keeps the
+   content height identical. */
+.nav-group > a { display: inline-flex; align-items: center; }
+.nav-caret {
+  display: inline-block;
+  width: 0; height: 0;
+  margin-left: 5px;
+  vertical-align: 1px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4px solid currentColor;
+  opacity: 0.45;
+  transition: transform 0.16s ease;
+}
+.nav-group:hover .nav-caret,
+.nav-group:focus-within .nav-caret { transform: rotate(180deg); }
+.nav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 70;
+  min-width: 218px;
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  background: #fff;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  border-radius: var(--r-md);
+  box-shadow: 0 20px 44px -26px rgba(11, 42, 109, 0.6), 0 2px 6px -4px rgba(11, 42, 109, 0.18);
+}
+.nav-group:hover > .nav-menu,
+.nav-group:focus-within > .nav-menu { display: flex; }
+.nav-menu a {
+  display: block;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: var(--r-xs);
+}
+.nav-menu a:hover { color: var(--brand-600); background: rgba(37, 99, 235, 0.07); }
+
 .head-tools { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
 .head-tools .tool-link { font-size: 13.5px; font-weight: 500; color: var(--ink-700); }
 .head-tools .tool-link:hover { color: var(--brand-600); }
