@@ -316,34 +316,8 @@
     <h2 class="h2" id="priorities-h">Focus areas that drive impact.</h2>
     <p class="sub">Every innovation is aligned with our core strategic priorities.</p>
   </div>
-  <div class="priority-grid">
-    <article class="priority-card reveal">
-      <span class="priority-icon" aria-hidden="true">
-        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.4"/><path d="M11 5V2.4M19 13h2.6"/><path d="m17.6 6.4 2.6-2.6"/><path d="M6 8 3.4 5.4"/><path d="M17.6 6.4 12.4 11.6"/></svg>
-      </span>
-      <h3 class="priority-title">Half<br />The Cost</h3>
-      <p class="priority-sub">Step-change efficiency.</p>
-      <div class="priority-stat"><b>-$4.2M</b><span>validated</span></div>
-    </article>
-
-    <article class="priority-card reveal" data-delay="1">
-      <span class="priority-icon" aria-hidden="true">
-        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6.5 20v-6.5M11.5 20V9M16.5 20v-4.5"/><path d="m5 11 4.5-5 3.5 3.5L19.5 3"/><path d="M15.6 3h3.9v3.9"/></svg>
-      </span>
-      <h3 class="priority-title">Double<br />The Value</h3>
-      <p class="priority-sub">More production. Better outcomes.</p>
-      <div class="priority-stat"><b>+$12.7M</b><span>revenue enabled</span></div>
-    </article>
-
-    <article class="priority-card reveal" data-delay="2">
-      <span class="priority-icon" aria-hidden="true">
-        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M19.6 14.6a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.3 1.1z"/></svg>
-      </span>
-      <h3 class="priority-title">Continuous<br />Improvement</h3>
-      <p class="priority-sub">Incremental impact at scale.</p>
-      <div class="priority-stat"><b>18K</b><span>hours saved</span></div>
-    </article>
-  </div>
+  <div class="priority-grid" id="priority-grid"><!-- rendered from SPARKLAB_CATALOG.ALIGNMENTS --></div>
+  
 </section>
 
 <!-- ======================= PIPELINE ======================= -->
@@ -674,6 +648,28 @@
   </div>
 </div>
 
+</div>
+
+<!-- ============ STRATEGIC PRIORITY DETAIL ============ -->
+<div class="modal-backdrop" id="priority-modal" role="dialog" aria-modal="true"
+     aria-labelledby="priority-modal-title" hidden>
+  <div class="glass modal prio-modal">
+    <button class="prio-close" type="button" data-action="close-priority" aria-label="Close">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"/></svg>
+    </button>
+    <p class="prio-eyebrow">Strategic priority</p>
+    <h2 class="prio-title" id="priority-modal-title"></h2>
+    <p class="prio-note" id="priority-modal-note"></p>
+    <p class="prio-desc" id="priority-modal-desc"></p>
+    <div class="prio-block">
+      <p class="prio-key">Definition</p>
+      <p class="prio-body" id="priority-modal-def"></p>
+    </div>
+    <div class="prio-block">
+      <p class="prio-key">Typical examples</p>
+      <div class="prio-chips" id="priority-modal-chips"></div>
+    </div>
+  </div>
 </div>
 
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>

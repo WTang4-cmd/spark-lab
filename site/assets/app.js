@@ -227,7 +227,102 @@
   /* ------------------------------------------------------ homepage binding */
   /* Only runs on the homepage: these elements do not exist elsewhere and the
      other surfaces must not be touched by page-specific wiring. */
+  /* Artwork only. Every word on these cards comes from SPARKLAB_CATALOG.ALIGNMENTS,
+     so the homepage and the Foundry priority picker cannot say different things. */
+  var PRIORITY_ICONS = {
+    'half-the-cost': '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.4"/><path d="M11 5V2.4M19 13h2.6"/><path d="m17.6 6.4 2.6-2.6"/><path d="M6 8 3.4 5.4"/><path d="M17.6 6.4 12.4 11.6"/>',
+    'double-the-value': '<path d="M3 20h18"/><path d="M6.5 20v-6.5M11.5 20V9M16.5 20v-4.5"/><path d="m5 11 4.5-5 3.5 3.5L19.5 3"/><path d="M15.6 3h3.9v3.9"/>',
+    'continuous-improvement': '<circle cx="12" cy="12" r="3.4"/><path d="M19.6 14.6a1.7 1.7 0 0 0 .35 1.9l.06.06a2 2 0 1 1-2.9 2.9l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.9-2.9l.06-.06a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.9-2.9l.06.06a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.9 2.9l-.06.06a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.3 1.1z"/>',
+  };
+
+  function renderPriorities() {
+    var host = $('#priority-grid');
+    if (!host) return;
+    var list = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [];
+    if (!list.length) return;
+
+    /* The number under each card is the contract figure for the value that priority
+       drives. It carries data-live, which is the same binding the headline tiles use,
+       so the projection updates it once real benefit accrues. */
+    var STAT = {
+      'half-the-cost':          { key: 'cost_reduction',  label: 'validated',       fallback: '$4.2M' },
+      'double-the-value':       { key: 'revenue_enabled', label: 'revenue enabled', fallback: '$12.7M' },
+      'continuous-improvement': { key: 'hours_saved',     label: 'hours saved',     fallback: '18K' }
+    };
+
+    host.innerHTML = list.map(function (a, i) {
+      var art = PRIORITY_ICONS[a.key] || '';
+      var st = STAT[a.key];
+      return '<button class="priority-card reveal" type="button" data-delay="' + (i % 3) + '"' +
+          ' data-priority="' + esc(a.key) + '"' +
+          ' aria-label="' + esc(a.label) + ' — open the definition and examples">' +
+        '<span class="priority-head">' +
+          '<span class="priority-icon" aria-hidden="true">' +
+            '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + art + '</svg>' +
+          '</span>' +
+          '<span class="priority-open" aria-hidden="true">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
+          '</span>' +
+        '</span>' +
+        '<span class="priority-title">' + esc(a.label) + '</span>' +
+        '<span class="priority-sub">' + esc(a.note) + '</span>' +
+        (st ? '<span class="priority-stat"><b data-live="' + st.key + '">' + st.fallback + '</b>' +
+             '<span>' + esc(st.label) + '</span></span>' : '') +
+      '</button>';
+    }).join('');
+    observeReveal(host);
+  }
+
+  /* ------------------------------------------------- priority dialog ------ */
+  var priorityModal = null;
+
+  function openPriority(key) {
+    if (!priorityModal) return;
+    var list = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [];
+    var a = list.filter(function (x) { return x.key === key; })[0];
+    if (!a) return;
+    $('#priority-modal-title').textContent = a.label;
+    $('#priority-modal-note').textContent = a.note || '';
+    $('#priority-modal-desc').textContent = a.description || '';
+    $('#priority-modal-def').textContent = a.definition || '';
+    $('#priority-modal-chips').innerHTML = (a.examples || []).map(function (x) {
+      return '<span class="prio-chip">' + esc(x) + '</span>';
+    }).join('');
+    priorityModal.hidden = false;
+    requestAnimationFrame(function () { priorityModal.classList.add('is-open'); });
+    var close = priorityModal.querySelector('.prio-close');
+    if (close) close.focus();
+  }
+
+  function closePriority() {
+    if (!priorityModal || priorityModal.hidden) return;
+    priorityModal.classList.remove('is-open');
+    setTimeout(function () { if (priorityModal) priorityModal.hidden = true; }, 220);
+  }
+
+  function initPriorityModal() {
+    priorityModal = $('#priority-modal');
+    if (!priorityModal) return;
+    priorityModal.addEventListener('click', function (e) {
+      if (e.target === priorityModal || e.target.closest('[data-action="close-priority"]')) closePriority();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closePriority();
+    });
+    var grid = $('#priority-grid');
+    if (grid) {
+      grid.addEventListener('click', function (e) {
+        var card = e.target.closest('[data-priority]');
+        if (card) openPriority(card.getAttribute('data-priority'));
+      });
+    }
+  }
+
   function initHome() {
+    renderPriorities();
+
     var stageFlow = $('#stage-flow');
     var stageDetail = $('#stage-detail');
 
@@ -457,6 +552,7 @@
   /* ------------------------------------------------------------------ boot */
   function boot() {
     initModal();
+    initPriorityModal();
     initChrome();
     initHome();
     initSpy();

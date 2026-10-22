@@ -93,7 +93,10 @@
     return { ok: problems.length === 0, problems: problems };
   }
 
-  var ALIGNMENTS = [
+  /* Read from the catalogue, which loads first, so the intake picker and the
+     homepage cannot drift apart. The fallback keeps the intake working if this
+     module is ever loaded on its own. */
+  var ALIGNMENTS = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [
     { key: 'half-the-cost',          label: 'Half The Cost',          note: 'Step-change efficiency' },
     { key: 'double-the-value',       label: 'Double The Value',       note: 'More production. Better outcomes.' },
     { key: 'continuous-improvement', label: 'Continuous Improvement', note: 'Incremental impact at scale' }

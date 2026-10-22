@@ -48,10 +48,43 @@ window.SPARKLAB_CATALOG = (function () {
   ];
 
   /* Strategic priorities from the homepage — what the solution is aligned to. */
+  /* The strategic priorities. This is the only place their wording lives: the
+     homepage renders from here and the Foundry picker reads it, so the two cannot
+     disagree about what a priority means. */
   const ALIGNMENTS = [
-    { key: 'half-the-cost',          label: 'Half The Cost',          note: 'Step-change efficiency' },
-    { key: 'double-the-value',       label: 'Double The Value',       note: 'More production. Better outcomes.' },
-    { key: 'continuous-improvement', label: 'Continuous Improvement', note: 'Incremental impact at scale' }
+    {
+      key: 'half-the-cost',
+      label: 'Half The Cost',
+      note: 'Step-change efficiency',
+      description: 'Eliminate waste, reduce manual effort, simplify workflows and improve resource '
+        + 'utilization across Well Construction operations.',
+      definition: 'Prioritizes ideas that lower operating cost, reduce non-productive effort, automate '
+        + 'repetitive activities and improve efficiency at scale.',
+      examples: ['Workflow Automation', 'AI-assisted Reporting', 'Resource Optimization',
+        'Remote Operations', 'Digital Self-Service']
+    },
+    {
+      key: 'double-the-value',
+      label: 'Double The Value',
+      note: 'More production. Better outcomes.',
+      description: 'Create competitive advantage through higher performance, faster delivery, stronger '
+        + 'customer outcomes and digital differentiation.',
+      definition: 'Prioritizes innovations that increase customer value, improve operational performance '
+        + 'and enable new business opportunities.',
+      examples: ['Customer Digital Products', 'Engineering Optimization', 'Operational Intelligence',
+        'Decision Support Tools', 'Performance Improvement Solutions']
+    },
+    {
+      key: 'continuous-improvement',
+      label: 'Continuous Improvement',
+      note: 'Incremental impact at scale.',
+      description: 'Enable a culture of experimentation, learning and incremental innovation across '
+        + 'every level of the organization.',
+      definition: 'Prioritizes ideas that strengthen organizational learning, improve quality, reduce '
+        + 'process variation and create repeatable best practices.',
+      examples: ['Lessons Learned', 'CI Initiatives', 'Operational Standards', 'Quality Improvements',
+        'Knowledge Reuse']
+    }
   ];
 
   const CATEGORIES = [
