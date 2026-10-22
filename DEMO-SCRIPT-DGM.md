@@ -1,234 +1,273 @@
-# DGM 演示脚本 · Spark Lab
+# DGM Demo Script · Spark Lab
 
-**形式**:录屏 + 旁白(无需露脸)
-**目标时长**:10 分 30 秒(精简版 6 分 30 秒,见文末)
-**站点**:http://127.0.0.1:3002
-
----
-
-## 录之前,先做这四件事
-
-1. **刷新一次首页**(`Cmd+R`),确保没有残留状态
-2. **关掉其他标签页** —— 尤其是有个人邮箱、微信的
-3. **不要在这次演示里真的提交一个想法** —— 提交会创建一条真实记录。想展示表单就打开、展示完按 Esc 关掉
-4. **浏览器缩放调到 100%**,窗口 1440 宽,这样导航不会折行
+**Format**: screen recording with voiceover (no camera)
+**Target length**: 10 min 30 s — a 6 min 30 s cut is at the end
+**Site**: http://127.0.0.1:3002
 
 ---
 
-## 他走的时候应该记住五件事
+## Before you hit record
 
-| # | 一句话 |
+1. **Refresh the homepage** (`Cmd+R`) so no stale state is left over
+2. **Close every other tab** — especially anything with personal mail or chat in it
+3. **Do not submit an idea during the demo.** Submitting really creates a record. If you want to
+   show the form, open it, talk about it, and press Escape
+4. **Browser zoom at 100%**, window 1440 wide, so the navigation stays on one line
+
+---
+
+## The five things he should leave with
+
+| # | One line |
 |---|---|
-| 1 | Spark Lab 是**一套系统**,不是一份 PPT |
-| 2 | 想法必须**对齐三个战略优先级之一**,否则不进流程 |
-| 3 | 每一关都有**硬门槛**,系统会**拒绝**,而不是"看起来完成了" |
-| 4 | 目前有**一条真实记录**(成都访客讲解),其余是示例 |
-| 5 | 成都那条已经有**实测基线**:年约 60 次参观、120–180 小时 |
+| 1 | Spark Lab is a **working system**, not a deck |
+| 2 | Every idea has to align to **one of three strategic priorities** |
+| 3 | Every gate is a **hard gate** — the system refuses rather than looking finished |
+| 4 | There is **one real record** (the Chengdu visitor experience); the rest is sample data |
+| 5 | That record now has a **measured baseline**: ~60 tours a year, 120–180 hours |
 
 ---
 
-# 完整演示 · 10:30
+# Full demo · 10:30
 
-## S1 · 开场(0:00 – 1:20)
+## S1 · Opening (0:00–1:20)
 
-**画面**:首页顶部,不动
+**Screen**: top of the homepage, don't scroll yet
 
-> 这是 Spark Lab 的运营系统。它不是一份材料,是一个可以点的系统。
+> This is the operating system for Spark Lab. It is not a set of slides — it is a system you can
+> click through.
 >
-> 我先说清楚它解决什么问题:我们有很多好想法,但大部分**没有被验证、没有被立项、也没有变成产品**。
+> Let me start with the problem it solves. We already have good ideas across the organisation. But
+> most of them are never validated, never funded, and never deployed.
 >
-> 这套系统的目的,是让一个想法从"有人提了一句"到"真的在创造价值",每一步都有记录、有决策人、有门槛。
+> What this system does is take an idea from "somebody mentioned it once" all the way to "it is
+> creating value" — with a record, a decision-maker and a gate at every step.
 
-**操作**:轻轻向下滚一点,让三个引擎完整进入画面
+**Action**: scroll down slightly until all three engine cards are in frame
 
-> Spark Lab 由三个引擎组成:**Foundry** 收集和筛选想法,**Sandbox** 做受控试验,**Cognitive Studio** 把验证过的概念做成可部署的产品。
+> Spark Lab runs on three engines. **Foundry** captures and prioritises ideas. **Sandbox** tests
+> them in a controlled way. **Cognitive Studio** turns validated concepts into deployable products.
 >
-> 这三个引擎,加上后面的**部署和收益**,就是整套系统。
+> Those three, plus **deployment and benefit measurement**, are the whole system.
 
 ---
 
-## S2 · 三个引擎(1:20 – 3:00)
+## S2 · The three engines (1:20–3:00)
 
-**操作**:点第一个卡片 **Foundry**
+**Action**: click the first card, **Foundry**
 
-> 点开一个引擎,不是一个简介 —— 是一份完整的定义。
+> When you open an engine you don't get a tagline. You get the full definition.
 
-**画面**:弹窗打开,停在 Definition 上
+**Screen**: the dialog, resting on Definition
 
-> 它是什么、为什么需要它、它具体做哪几件事、它产出什么。
+> What it is, why it exists, what it actually does, and what it produces.
 >
-> 最好的例子是它的第一句话:**"Is this idea worth exploring?"** —— 这个想法值得探索吗?这就是 Foundry 存在的全部理由。
+> The best part is the first line: **"Is this idea worth exploring?"** That single question is the
+> entire reason Foundry exists.
 
-**操作**:关掉(点右上角 × 或按 Esc),然后把鼠标停在 **Sandbox** 卡片上
+**Action**: close it (× or Escape), then **hover** the Sandbox card
 
-> Sandbox 问的是:**"这个想法在现实中行得通吗?"**
+> Sandbox asks a different question: **"Can this idea work in reality?"**
 
-**操作**:鼠标移到 **Studio**
+**Action**: hover **Studio**
 
-> Cognitive Studio 问的是:**"它能规模化、能创造价值吗?"**
+> And Cognitive Studio asks: **"Can this idea scale and create value?"**
 
-> 这三个问题,正好是一个想法要走过的三段。**这也是我们判断"一个想法该进哪个引擎"的标准。**
+> Those three questions are the three phases an idea has to pass through. They are also how we
+> decide which engine an idea belongs in.
 
 ---
 
-## S3 · 三个战略优先级(3:00 – 4:00)
+## S3 · The three strategic priorities (3:00–4:00)
 
-**操作**:点导航 **Priorities**,滚到三个卡片,点 **Half The Cost**
+**Action**: click **Priorities** in the nav, scroll to the cards, click **Half The Cost**
 
-> 每个想法必须对齐三个战略优先级之一。这三张卡也一样,点开是完整定义。
+> Every idea has to align to one of three strategic priorities. These cards work the same way —
+> click one and you get the full definition.
 
-**画面**:弹窗,停在 Definition / Typical focus areas / Success metrics
+**Screen**: the dialog on Definition / Typical focus areas / Success metrics
 
-> 有三个部分:**定义**、**典型领域**、**成功指标**。
+> Three parts: the definition, the typical focus areas, and the **success metrics**.
 >
-> 请注意最后这一段 —— **Success metrics**。首页上那些数字,来源就是这里:成本降低、工时节省、资源利用率。**指标不是随便写的,是挂在优先级上的。**
+> Look at the last one. That is where the numbers on the homepage come from — cost reduction, hours
+> saved, utilisation. The metrics are not invented; they hang off the priority.
 
-**操作**:按 Esc 关掉
+**Action**: Escape
 
 ---
 
-## S4 · Foundry 的真实记录(4:00 – 6:00)
+## S4 · The real record (4:00–6:00)
 
-**操作**:点导航 **Foundry**
+**Action**: click **Foundry** in the nav
 
-> 这里是收件箱。我说明一下:**目前只有一条真实记录**,就是成都基地的访客讲解。其他都是示例数据,后面我会标出来。
+> This is the inbox. Let me be straight with you: **there is exactly one real record here** — the
+> Chengdu visitor experience. Everything else in the system is sample data, and I will flag it when
+> we get there.
 
-**操作**:点开那一条 `SLB-WEC-CHG-2026-0001`
+**Action**: open `SLB-WEC-CHG-2026-0001`
 
-> 提交的人只写了一段话 —— 就是用大白话说"游客来了讲解不一致,准备很费时间"。
+> The submitter wrote one paragraph. In plain words: visitors come, the explanation isn't
+> consistent, and preparing for it takes real time.
 >
-> 系统把它结构化成五个要素:**问题陈述、影响、范围、优先级对齐、领域**。
+> The system turned that into five elements: **problem statement, impact, scope, priority
+> alignment, and domain.**
 
-**操作**:滚动,指着这五块
+**Action**: scroll through the five blocks
 
-> 这里很重要:结构化**不是系统编出来的**。它从原文里抽取,而且标注了哪些来自原文、哪些是推断。
+> This matters: the structure is **not invented**. It is extracted from what the person wrote, and
+> it is marked to show which parts came from their words and which are inferred.
 >
-> 这就是它的价值 —— **一个普通员工写的一段话,变成了一个可以被评审的记录。**
+> That is the value. One paragraph from an ordinary employee becomes a record that can actually be
+> reviewed.
 
 ---
 
-## S5 · 基线数字(6:00 – 7:30)· 这段最有说服力
+## S5 · The baseline (6:00–7:30) — the strongest scene
 
-**画面**:保持在这条记录上
+**Screen**: stay on the record
 
-> 记录上原来写着一句话:**"每年节省 160 小时"**。
+> The record originally said: **"160 hours saved per year."**
 >
-> DGM 一定会问:**这个数字从哪来的?** —— 老实说,原来是模板估出来的,不是测的。
+> The obvious question is: where did that number come from? Honestly — it was a template estimate.
+> Nobody had measured anything.
 >
-> 所以上周我把两个表拉了出来:访客登记系统的导出,和办公室主任手工记的接待表。
+> So last week I pulled two files: the export from the visitor registration system, and the office
+> director's manual reception log.
 
-**操作**:不要切页面,口头说数字即可(或者切到 Excel 也行)
+**Action**: stay on the record and just say the numbers — or cut to the spreadsheet if you prefer
 
-> 结果是:**每年大约 60 次参观**,每次讲解员花 **2 到 3 小时**,所以是 **120 到 180 小时**。
+> The result: about **60 tours a year**, **2 to 3 hours** each, so **120 to 180 hours** of effort.
 >
-> 160 小时**正好落在这个区间里**。所以那个数字量级是对的 —— 但它仍然是估算,不是计时。
+> The 160 hours sits right inside that range. So the magnitude was right. It is still an estimate,
+> not a time study.
 
-> 但更关键的是另一件事:**160 小时是成本,不是节省。**
+> But here is the more important point: **160 hours is the cost, not the saving.**
 >
-> 讲解这件事本身省不掉,访客还是要有人接待。能省的是**准备**和**重复讲**那一部分。所以这个想法的价值,主要不在省工时,而在**一致性** —— 同一个设备,不同的人讲的不一样,这是成都的同事亲口说的。
+> The hosting does not go away — somebody still has to receive the visitors. What can be reduced is
+> the **preparation** and the **re-telling**. So the value of this idea is not mainly about hours.
+> It is about **consistency**: the same equipment is explained differently by different guides.
+> That came directly from the team in Chengdu.
 
 ---
 
-## S6 · Sandbox 与两个门槛(7:30 – 9:00)
+## S6 · Sandbox and the two gates (7:30–9:00)
 
-**操作**:点导航 **Sandbox** → **Gate 2 · Admission**
+**Action**: click **Sandbox** in the nav, then **Gate 2 · Admission**
 
-> 一个想法要进 Sandbox,必须回答一个问题:**六周内能不能测出来?** 测不出来就不进。
+> To enter the Sandbox, an idea has to answer one question: **can we test this in six weeks?** If
+> not, it does not go in.
 
-**画面**:Gate 2 页面
+**Screen**: the Gate 2 page
 
-> 这一关现在卡在这里 —— **"Waiting on a Domain Owner"**,等业务负责人认领。**这是真实状态,不是演示效果。**
+> And this is where it currently sits: **"Waiting on a Domain Owner."** That is the real state of
+> this record, not a demo effect.
 >
-> 也就是说:想法有了、基线有了、但**还没有人认领这次试验**。
+> In other words: the idea exists, the baseline exists — but **nobody has claimed the experiment
+> yet.**
 
-**操作**:`/sandbox` 工作台 → Gate 3
+**Action**: the experiment workbench, then Gate 3
 
-> Sandbox 里面是试验工作台:实验假设、观察记录、结果。Gate 3 做验证 —— 它要求**可复现**:别人能按你记录的方法重做一遍。
+> Inside the Sandbox is the experiment workbench: hypothesis, observations, results. Gate 3 is
+> validation, and it requires **reproducibility** — someone else has to be able to repeat what you
+> documented.
 
-> 硬规则:**验证人不能是业务负责人本人。** 自己验证自己,不算验证。
+> One hard rule: **the reviewer cannot be the Domain Owner.** You do not get to validate your own
+> experiment.
 
 ---
 
-## S7 · Studio 与交付(9:00 – 10:00)
+## S7 · Studio and delivery (9:00–10:00)
 
-**操作**:导航 **Studio** → **Gate 4**
+**Action**: **Studio** → **Gate 4**
 
-> 验证通过的概念进 Cognitive Studio,做产品化。Gate 4 要求一份**六页纸**:方案、备选方案、风险、成本、时间表。
+> Validated concepts move into Cognitive Studio for productisation. Gate 4 requires a **six-pager**:
+> approach, alternatives, risks, cost, timeline.
 >
-> 六个部分里,**备选方案是必填**。为什么?因为"我们只想到一个办法"通常意味着还没认真想。
+> Of the six sections, **alternatives are mandatory**. Why? Because "we only thought of one way"
+> usually means nobody thought hard yet.
 
-**操作**:导航 **Studio** → **Delivery**
+**Action**: **Studio** → **Delivery**
 
-> 最后两关是部署和收益。
+> The last two gates are deployment and benefit.
 >
-> Gate 5 要求:**发布计划、回滚方案、以及一个有名有姓的运维负责人**。回滚方案缺一个,不能部署。
+> Gate 5 requires a release plan, a rollback plan, and **a named operations owner**. No rollback
+> plan, no deployment.
 >
-> Gate 6 要求:**至少一个经过财务确认的收益案例**。不是我们自己说省了多少钱,是财务认了才算。
+> Gate 6 requires **at least one Finance-validated benefit case**. Not our claim that we saved
+> money — Finance has to confirm it.
 
 ---
 
-## S8 · Impact 与 Admin(10:00 – 10:30)
+## S8 · Impact and Admin (10:00–10:30)
 
-**操作**:点导航 **Impact**
+**Action**: click **Impact**
 
-> 这是收益驾驶舱。这里有一个设计原则,我认为是最重要的:**每个数字都标注来源** —— 是真实观测的,还是示例数据。
+> This is the value cockpit. One design decision here matters more than any other: **every number
+> carries its source** — observed, or sample data.
 >
-> **系统宁可显示"我们还不知道",也不显示一个看起来完整的假数字。**
+> The system would rather say "we don't know yet" than show a number that looks complete and isn't.
 
-**操作**:点导航 **Admin**
+**Action**: click **Admin**
 
-> 最后是管理页:关卡的权重、阈值、名称,以及**谁在什么时候改了什么**。规则是透明的,而且改动有记录。
+> Finally, the admin page: gate weights, thresholds, naming, and **who changed what, and when**. The
+> rules are visible, and changes are logged.
 
 ---
 
-## S9 · 收尾(10:30 – 11:30)
+## S9 · Close (10:30–11:30)
 
-**画面**:回到首页
+**Screen**: back to the homepage
 
-> 我用三句话总结。
+> Three things to take away.
 >
-> **第一,这是一套会拒绝的系统。** 它不会因为想让它好看就让你过关。
+> **One: this system refuses.** It will not let something through just because we want it to look
+> good.
 >
-> **第二,现在有一条真实记录、和一套真实的基线。** 其余是示例,我上面都标出来了。
+> **Two: there is one real record and one real baseline.** Everything else is sample data, and I
+> flagged it as we went.
 >
-> **第三,下一步只有一件事需要你定:成都的访客讲解,谁来当这个试验的业务负责人。**
+> **Three: there is exactly one decision I need from you** — for the Chengdu visitor experience,
+> who is the Domain Owner who claims the experiment?
 
 ---
 
-# 精简版 · 6:30
+# Short cut · 6:30
 
-只讲四段,其余略过:
+Four scenes only:
 
-1. **S2 三引擎**(1:30 分钟)—— 建立词汇
-2. **S4 真实记录**(1:30 分钟)—— 证明能跑
-3. **S5 基线数字**(1:30 分钟)—— 证明有真数据
-4. **S6 Gate 2 卡点**(1:00 分钟)+ **S9 收尾**(1:00 分钟)
+1. **S2 — the three engines** (1:30) — establishes the vocabulary
+2. **S4 — the real record** (1:30) — proves it runs
+3. **S5 — the baseline** (1:30) — proves there is real data
+4. **S6 — Gate 2 is blocked** (1:00) + **S9 — close** (1:00)
 
-**S3、S7、S8 全部略过。** 如果他有兴趣,再单独讲。
+**Skip S3, S7 and S8.** Come back to them only if he asks.
 
 ---
 
-# 不要说的四句话
+# Four sentences not to say
 
-| ❌ 不要说 | 为什么 | ✅ 改说 |
+| Don't say | Why | Say instead |
 |---|---|---|
-| "已经有 32 个方案部署了" | 那些是 seeded 示例数据,不是真的 | "示例数据里展示的是流程长什么样" |
-| "这条记录走完了全流程" | **没有**。它只到 Gate 1 | "它过了第一关,后面还没走" |
-| "每年省 160 小时" | 160 是**成本**,不是节省 | "维持现状一年花 120 到 180 小时" |
-| "系统很完善了" | 链路的后半段还在接 | "前半段是真的,后半段还在建设" |
+| "We already have 32 solutions deployed" | Those are seeded sample figures | "The sample data shows what the flow looks like" |
+| "This record has been through the whole chain" | It has **not**. It reached Gate 1 | "It cleared the first gate; the rest hasn't happened" |
+| "It saves 160 hours a year" | 160 is the **cost**, not the saving | "Maintaining this today costs 120–180 hours a year" |
+| "The system is complete" | The back half of the chain is still being connected | "The front half is real; the back half is being built" |
 
 ---
 
-# 如果他问这三个问题
+# If he asks these three questions
 
-**Q:这些东西是真的还是假的?**
+**Q: Is this real or is it mock data?**
 
-> 首页那三个数字里,**提交的想法数是真实的**(现在 1 条),其余标着 seeded 的是示例。Impact 页每个数字都有标注。
+> Of the three numbers on the homepage, **the idea count is real** — it is 1. The others are marked
+> `seeded`. Every number on the Impact page carries its source.
 
-**Q:一条记录能不能从头走到尾?**
+**Q: Can one record travel the whole chain?**
 
-> **现在还不能。** 门 1 是真实数据驱动的,门 2 到门 6 目前是示例记录。接起来是下一步的工程工作。
+> **Not yet.** Gate 1 is driven by real data. Gates 2 through 6 currently show sample records.
+> Connecting them is the next piece of engineering.
 
-**Q:这个 160 小时能信吗?**
+**Q: Can I trust the 160 hours?**
 
-> 量级可以信 —— 60 次参观乘 2 到 3 小时。**但它是成本,不是节省。** 节省多少,要等试验测出来。
+> The magnitude, yes — 60 tours at 2 to 3 hours. **But it is cost, not saving.** How much is saved
+> has to come out of the experiment.
