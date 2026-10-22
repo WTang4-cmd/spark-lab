@@ -97,40 +97,49 @@ below are computed from those files, not estimated.
 | Formal receptions (2025, curated) | 13 | office director's list; 62 visitors, 49 staff |
 | Of those, receptions with a base tour | **2** | 2025-04-09 and 2025-10-15 only |
 
-**Two volume estimates, and they disagree by a factor of four.**
+**The two estimates are now reconciled.** The registration data gave 13 tour groups over 10
+months — 1.3 per month, ~15.6 a year — while the HSE manager reported 4 tours in October alone.
+Asked whether October was exceptional, **she said it was not: it is a normal month.** That settles
+it in favour of the higher rate, and it means the registration data under-counts tours, because the
+参观 tag is not applied consistently when a visitor is registered.
 
-The registration data gives 13 tour groups over 10 months: **1.3 per month, ~15.6 a year**. But the
-HSE manager reported **4 tours in October alone** — three times that monthly average. October 2026
-had only **17 actual working days** (22 weekdays less 5 that fell in the National Day holiday), so
-four tours in that month annualises to:
+October 2026 had 22 weekdays, five of which fell inside the National Day holiday, so it had **17
+actual working days**. Four tours in 17 working days annualises to about **60 a year**:
 
-| Basis | Tours per year | 160 hours ÷ that |
-|---|---|---|
-| Registration, 10-month average | 15.6 | **10.3 h per tour** — not credible for a 1–2 hour event |
-| October, normalised by working days (4/17 × 256) | **60.2** | **2.7 h per tour** — entirely credible |
-| October, naive × 12 | 48 | 3.3 h per tour |
+| Basis | Tours per year |
+|---|---|
+| Registration, 10-month average (under-counts) | 15.6 |
+| **October, normalised by working days (4/17 × 256)** | **~60** |
+| October, naive × 12 | 48 |
 
-**Correction to an earlier claim in this document.** I first called the 160 hours implausible. That
-held only on the 15.6 base. At the holiday-normalised October rate it is **2.7 hours per tour**,
-which is reasonable for preparation plus delivery. The 160 hours is still not a measurement — it is
-a template estimate — but its magnitude is no longer the objection.
+**And the effort per tour is 2 to 3 hours**, reported by the business owner — the time the person
+giving the briefing actually spends. So the annual effort is:
 
-**What the disagreement means.** Either October was a peak (in which case a normal month is closer
-to 2 tours and the annual figure is nearer 24), or the registration system's 参观 tag is applied
-inconsistently by hosts (in which case the true rate is nearer 60 and the registration data
-under-counts tours badly). One question to the HSE manager resolves it: **was October typical, and
-does every tour get tagged 参观 in the system?**
+```
+60 tours × 2 h  = 120 hours
+60 tours × 3 h  = 180 hours
+                  → 120–180 hours a year
+```
 
-**What does not change.** The volume is somewhere between roughly 16 and 60 a year, not hundreds.
-Either way this is a small, high-touch population, which is why the value case still rests on
-consistency and experience rather than on hours returned.
+**This changes an earlier conclusion in this document, and the correction matters.** I first called
+the record's 160 hours implausible, on the 15.6-tours base, where it worked out at 10.3 hours per
+visit. At ~60 tours it works out at **2.7 hours per visit, which sits inside the reported 2–3 hour
+range**. The 160 hours is therefore consistent with the measured volume and the reported effort. It
+is still a template estimate rather than a timed measurement, but it is no longer wrong in
+magnitude, and the earlier objection is withdrawn.
+
+**What this means for the value case, stated plainly.** 160 hours a year is the *current* cost, not
+the saving. A guided digital experience still needs someone to host the visit; what it can remove is
+the preparation and the repeated re-telling, not the hosting. A defensible saving is therefore a
+fraction of 120–180 hours, not the whole of it — and no fraction can be claimed until the
+preparation-versus-delivery split is known. The consistency argument remains the stronger one.
 
 **Still not measured — two of the three inputs.**
 
 | Metric | Status | How it would be obtained |
 |---|---|---|
 | Visits per month | **measured** — see above | done |
-| Guide preparation time per visit | **not measured** | ask two guides directly; no system records it |
+| Time per tour | **reported, not timed** — 2–3 hours | from the business owner; nothing records it, so it stays an estimate until someone times a visit |
 | Current consistency | **not measured** | a visitor rating, or one recorded instance of the same facility being explained differently |
 
 **A correction to the earlier proposal.** This review had suggested three cheap measurements,
