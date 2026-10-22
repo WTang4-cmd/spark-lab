@@ -207,11 +207,10 @@ function updateRecord(code, patch, actor) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision', 'decided_by', 'reason',
-      /* Attribution. The intake has no identity field yet, so a record can be
-         created with created_by null and attributed afterwards by whoever is in
-         a position to know. Self-declared either way until a login exists. */
-      'created_by'];
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason'];
+    /* created_by is deliberately absent. Identity is set once, from the actor, when
+       the record is created - it should come from the sign-in, not from someone
+       typing a name in later. Until sign-in exists it stays null and says so. */
     const next = Object.assign({}, before);
     const changed = [];
     allowed.forEach((k) => {

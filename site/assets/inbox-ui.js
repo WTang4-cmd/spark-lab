@@ -281,16 +281,19 @@
             ? '<details class="ib-source"><summary>As submitted, in the author\u2019s words</summary>' +
               '<p class="ib-scorer-note">' + ui.esc(rec.source_text) + '</p></details>'
             : '') +
-          '<div class="assessment-rows" style="margin-top:16px" id="ib-identity">' +
+          '<div class="assessment-rows" style="margin-top:16px">' +
             '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' + ui.esc(rec.created_by || 'not recorded') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Priority</span><span class="assessment-value">' + ui.esc(alignmentLabel(rec.priority_id)) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(rec.type || '—') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Domain</span><span class="assessment-value">' + ui.esc(rec.domain || '—') + '</span></div>' +
           '</div>' +
-          (rec.identity_note
-            ? '<p class="wb-disclaimer">' + ui.esc(rec.identity_note) + '</p>' : '') +
-          '<div class="wb-actions"><span class="wb-actions-key">Record details</span>' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-edit-identity">Correct these</button></div>' +
+          /* Two different reasons these are read-only, said plainly rather than
+             hidden behind an edit button that should never have been there. */
+          (rec.created_by ? '' :
+            '<p class="ib-provenance">Identity comes from the submitter\u2019s SLB account once sign-in is ' +
+            'wired up. Until then it is left unrecorded rather than typed in by hand.</p>') +
+          '<p class="ib-provenance">Priority, type and domain are fixed when the idea is captured. The ' +
+            'panel scores against them, so they cannot be edited after the fact.</p>' +
           '</section>' +
         '</div><div>' +
         scoringPanel + decisionPanel +
@@ -316,55 +319,6 @@
       if (!b) return;
       var a = b.getAttribute('data-action');
       if (a.indexOf('ib-') !== 0) return;
-
-      if (a === 'ib-edit-identity') {
-        var box = document.getElementById('ib-identity');
-        if (!box) return;
-        var rec0 = state.current;
-        var cat = window.SPARKLAB_CATALOG || {};
-        var prios = cat.ALIGNMENTS || [];
-        var doms = cat.BUSINESS_LINES || ['WCD', 'WCF', 'WCM', 'WCE'];
-        var tys = ['process', 'automation', 'analytics', 'digital_product', 'ai_model'];
-        function opts(list, cur) {
-          return list.map(function (x) {
-            var v = typeof x === 'string' ? x : x.key, l = typeof x === 'string' ? x : x.label;
-            return '<option value="' + ui.esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + ui.esc(l) + '</option>';
-          }).join('');
-        }
-        box.innerHTML =
-          '<div class="ib-edit-row"><label>Submitted by</label>' +
-            '<input class="wb-metric-input" id="ib-e-by" maxlength="60" value="' + ui.esc(rec0.created_by || '') + '" placeholder="Name of the person who submitted it" /></div>' +
-          '<div class="ib-edit-row"><label>Priority</label><select class="wb-metric-input" id="ib-e-prio">' + opts(prios, rec0.priority_id) + '</select></div>' +
-          '<div class="ib-edit-row"><label>Type</label><select class="wb-metric-input" id="ib-e-type">' + opts(tys, rec0.type) + '</select></div>' +
-          '<div class="ib-edit-row"><label>Domain</label><select class="wb-metric-input" id="ib-e-domain">' + opts(doms, rec0.domain) + '</select></div>' +
-          ((rec0.scores && rec0.scores.length)
-            ? '<p class="ib-override">The panel scored this against the current priority and domain. Changing either leaves that evidence stale.</p>'
-            : '') +
-          '<div class="wb-actions"><span class="wb-actions-key">Save</span>' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-cancel-identity">Cancel</button>' +
-            '<button class="btn btn-primary btn-sm" type="button" data-action="ib-save-identity">Save</button></div>';
-        return;
-      }
-
-      if (a === 'ib-cancel-identity') { renderWorkbench(); return; }
-
-      if (a === 'ib-save-identity') {
-        var by = (document.getElementById('ib-e-by') || {}).value || '';
-        var next = {
-          created_by: by.trim() || null,
-          priority_id: (document.getElementById('ib-e-prio') || {}).value || state.current.priority_id,
-          type: (document.getElementById('ib-e-type') || {}).value || state.current.type,
-          domain: (document.getElementById('ib-e-domain') || {}).value || state.current.domain
-        };
-        patch(state.current.code, next).then(function () {
-          return api('/' + encodeURIComponent(state.current.code));
-        }).then(function (out) {
-          state.current = out.record;
-          renderWorkbench();
-          ui.toast('Record details saved', next.created_by || 'no submitter recorded');
-        }).catch(function (err) { ui.toast('Could not save', err.message); });
-        return;
-      }
 
       if (a === 'ib-add-score') {
         var score = readScore();
