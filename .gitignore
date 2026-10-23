@@ -37,3 +37,7 @@ npm-debug.log*
 .vscode/
 .idea/
 *.swp
+
+# Build output — regenerate with tools/package.sh
+###
+dist/
