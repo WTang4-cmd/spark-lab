@@ -51,6 +51,46 @@ satisfied without an assessment. Which is exactly why it has to be tested rather
 
 ---
 
+## ACE is not what decides where the audio goes
+
+This is the easiest thing to get backwards, so it is stated plainly: **the destination is decided by
+where transcription happens, not by whether ACE supports audio.**
+
+| Approach | Audio ends up | Under our control | ACE involved |
+|---|---|---|---|
+| Web Speech, default mode | Google, Apple or Microsoft | **No** | No |
+| Web Speech, on-device mode | never leaves the device | Yes | No |
+| `MediaRecorder` → our server → ACE | ACE | Yes | **Only here** |
+| `MediaRecorder` → our server → another STT | that service | Yes | No |
+| WASM model in the page | never leaves the device | Yes | No |
+
+**And the default browser mode bypasses our server entirely.** With `SpeechRecognition` in its
+default mode the browser talks to the vendor directly: the audio never passes through our code, so
+"we will route it through ACE" is not an option on that path. ACE cannot be the destination of
+something we never receive.
+
+That leaves one real decision:
+
+**Do we need to control where the audio goes?**
+
+- **Yes** → use `MediaRecorder`, keep the audio blob ourselves, and choose the destination. Cost: a
+  little more code and a server route.
+- **No** → use `SpeechRecognition`. Cost: the destination is chosen by the user's browser, which is
+  the position this system exists to avoid.
+
+**Recommendation: `MediaRecorder`.** Control is the property this project keeps choosing — the
+structuring engine has a provider seam for exactly this reason, and audio deserves the same one.
+
+### Two capabilities, not one
+
+| Capability | Direction | Status |
+|---|---|---|
+| Structuring | text → JSON | already with ACE, the thirteen fields |
+| Transcription | audio → text | **separate; ACE may not offer it at all** |
+
+They are independent. If ACE has no audio, ACE can still do the structuring and the device can do
+the transcription, with each link going where it should.
+
 ## The browser question, including Safari
 
 For a fleet that is largely Apple, this is the part that matters. **The destination depends on which
