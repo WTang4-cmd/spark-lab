@@ -723,6 +723,16 @@
         return;
       }
 
+      if (action === 'back-to-intake') {
+        /* The textarea was never cleared, so returning to the step gives them their own
+           words back. That was the gap: once the brief was generated there was no way to
+           revise the paragraph that produced it. */
+        step('#foundry-intake');
+        var ta = $('#idea-text');
+        if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        return;
+      }
+
       if (action === 'view-spark-card') {
         if (!brief) return;
         sparkCard(brief);
