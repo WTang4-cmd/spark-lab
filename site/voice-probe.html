@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voice capability probe · Spark Lab</title>
+<!--
+  Diagnostic page. It reads what the browser can do. It does NOT record audio,
+  does NOT request the microphone, and sends nothing anywhere.
+
+  Its purpose: decide whether on-device speech recognition is available on a given
+  device, because that answer determines whether voice input can satisfy invariant
+  I8 without an egress assessment. Open it on an iPhone, a Mac and a Windows
+  laptop and compare the three results.
+-->
+<style>
+  :root { --brand:#1750C8; --ink:#0A2A6D; --mute:#5B6B88; --line:rgba(37,99,235,.14); }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:28px 20px 60px;
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(120% 90% at 50% 0%,#EAF1FE 0%,#F7FAFF 55%,#FFFFFF 100%);
+  }
+  main { max-width:640px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:-.02em; }
+  .sub { color:var(--mute); font-size:13px; margin:0 0 22px; }
+  .card {
+    background:rgba(255,255,255,.72); border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; margin-bottom:14px;
+    box-shadow:0 18px 40px -30px rgba(11,42,109,.5);
+  }
+  .card h2 { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--brand); margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:6px 0; border-top:1px solid var(--line); vertical-align:top; font-size:13px; }
+  tr:first-child td { border-top:none; }
+  td:first-child { color:var(--mute); width:46%; }
+  .v { font-weight:600; }
+  .yes { color:#0B7A3B; } .no { color:#A32020; } .unk { color:#8A5F10; }
+  code { background:#EEF4FF; padding:1px 5px; border-radius:4px; font-size:12px; }
+  .note { font-size:12px; color:var(--mute); margin-top:10px; }
+  .verdict { border-left:3px solid var(--brand); padding:12px 16px; background:rgba(37,99,235,.05);
+             border-radius:0 10px 10px 0; font-size:13px; }
+  .verdict b { color:var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Voice capability probe</h1>
+  <p class="sub">Read-only. No microphone is requested, no audio is recorded, nothing is sent.</p>
+
+  <div class="card">
+    <h2>This device</h2>
+    <table id="env"></table>
+  </div>
+
+  <div class="card">
+    <h2>Speech recognition</h2>
+    <table id="speech"></table>
+    <p class="note">"On-device" means the audio never leaves this machine. That is the only
+      property that matters for the compliance question.</p>
+  </div>
+
+  <div class="card">
+    <h2>Recording</h2>
+    <table id="rec"></table>
+    <p class="note">The container differs by browser. A transcription service has to accept both.</p>
+  </div>
+
+  <div class="card">
+    <h2>Verdict</h2>
+    <div class="verdict" id="verdict">Checking…</div>
+  </div>
+</main>
+<script>
+(function () {
+  function row(tbody, label, value, cls) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'); a.textContent = label;
+    var b = document.createElement('td');
+    b.className = 'v' + (cls ? ' ' + cls : '');
+    b.textContent = value;
+    tr.appendChild(a); tr.appendChild(b); tbody.appendChild(tr);
+  }
+
+  var env = document.getElementById('env');
+  row(env, 'Browser', navigator.userAgent.replace(/^Mozilla\/5\.0\s*/, '').slice(0, 78));
+  /* localhost and 127.0.0.1 are secure contexts even over http, so the protocol is the
+     wrong test. The browser exposes the real answer on window.isSecureContext. */
+  row(env, 'Secure context (microphone allowed)',
+      window.isSecureContext ? 'yes — ' + location.protocol.replace(':', '') : 'NO — the microphone is blocked here',
+      window.isSecureContext ? 'yes' : 'no');
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var speech = document.getElementById('speech');
+  row(speech, 'SpeechRecognition API', SR ? 'present' : 'absent', SR ? 'yes' : 'no');
+  row(speech, 'Availability check (available())', SR && SR.available ? 'present' : 'absent',
+      SR && SR.available ? 'yes' : 'unk');
+
+  var rec = document.getElementById('rec');
+  row(rec, 'MediaRecorder', window.MediaRecorder ? 'present' : 'absent', window.MediaRecorder ? 'yes' : 'no');
+  row(rec, 'getUserMedia', navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'present' : 'absent',
+      navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'yes' : 'no');
+  if (window.MediaRecorder) {
+    ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].forEach(function (t) {
+      row(rec, 'canRecord ' + t, MediaRecorder.isTypeSupported(t) ? 'yes' : 'no',
+          MediaRecorder.isTypeSupported(t) ? 'yes' : 'no');
+    });
+  }
+
+  var verdict = document.getElementById('verdict');
+
+  if (!SR) {
+    verdict.innerHTML = '<b>No speech API in this browser.</b> Voice input would have to run through ' +
+      'our own recorder and a transcription service — the on-device path is not available here.';
+    return;
+  }
+
+  if (!SR.available) {
+    verdict.innerHTML = '<b>Speech API present, but it cannot promise local processing.</b> ' +
+      'Without <code>available({processLocally:true})</code> this browser offers only the server-based ' +
+      'engine, which sends the audio to its vendor. <b>Do not enable voice on this device without an ' +
+      'egress assessment.</b>';
+    return;
+  }
+
+  SR.available({ langs: ['en-US', 'zh-CN'], processLocally: true }).then(function (a) {
+    var s = typeof a === 'string' ? a : JSON.stringify(a);
+    row(speech, 'processLocally: true', s,
+        /available/i.test(s) && !/unavailable/i.test(s) ? 'yes' : 'unk');
+    if (/available/i.test(s) && !/unavailable|downloadable/i.test(s)) {
+      verdict.innerHTML = '<b>On-device speech is available on this device.</b> Voice input can run ' +
+        'with no audio leaving the machine, which satisfies I8 without an egress assessment. ' +
+        'Still tag the result with the provider so the record says which engine produced the text.';
+    } else {
+      verdict.innerHTML = '<b>Reported as "' + s + '".</b> On-device is not immediately usable — either ' +
+        'the language pack is missing (downloadable) or this build does not support it (unavailable). ' +
+        'Voice on this device would need a transcription service, and therefore an assessment.';
+    }
+  }).catch(function (e) {
+    row(speech, 'processLocally: true', 'threw: ' + (e && e.message ? e.message : e), 'no');
+    verdict.innerHTML = '<b>The availability check failed.</b> Treat this device as server-only and ' +
+      'do not enable voice without an egress assessment.';
+  });
+})();
+</script>
+</body>
+</html>
