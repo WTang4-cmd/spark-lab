@@ -378,6 +378,39 @@
     step('#foundry-sixpager');
   }
 
+  /* ------------------------------------------------------- persist the brief
+     The detailed brief used to live only in `state.sixpager`. Closing the dialog
+     destroyed it, which meant the one document a build decision is supposed to rest
+     on could not be reopened by anyone — including the person who generated it. It
+     is written onto the record now, under derived.sixpager, so it travels with the
+     record and survives the browser. */
+  function saveSixPager(brief, sp) {
+    var code = brief && brief.record && brief.record.code;
+    if (!code || !brief.record.persisted) {
+      ui.toast('Detailed brief generated',
+        'This record has not reached the server, so the brief stays in this browser only.');
+      return;
+    }
+    /* PATCH replaces the whole object, so merge rather than send sixpager alone. */
+    var derived = Object.assign({}, brief.record.derived || {}, { sixpager: sp });
+    fetch('./api/v1/records/' + encodeURIComponent(code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ derived: derived })
+    }).then(function (res) {
+      if (!res.ok) throw new Error('server responded ' + res.status);
+      return res.json();
+    }).then(function (out) {
+      if (out && out.record) brief.record.derived = out.record.derived;
+      brief.record.sixpager = sp;
+      ui.toast('Detailed brief saved', 'Stored on ' + code + ' and can be reopened from there.');
+    }).catch(function (err) {
+      ui.toast('Could not save the detailed brief',
+        (err && err.message ? err.message : 'The server did not respond.') +
+        ' The brief is still on screen but is not stored.');
+    });
+  }
+
   /* -------------------------------------------------------------------- events */
   function init() {
     var modal = $('#idea-modal');
@@ -683,6 +716,7 @@
         btn.disabled = true;
         F.generateDetailedBrief(brief).then(function (sp) {
           renderSixPager(sp);
+          saveSixPager(brief, sp);
         }).catch(function () {
           ui.toast('Detailed brief unavailable', 'The provider did not return a six-pager.');
         }).then(function () { btn.disabled = false; });
