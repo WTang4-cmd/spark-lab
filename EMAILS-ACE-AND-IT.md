@@ -6,48 +6,69 @@
 
 **To:** Hatem Wahba (ACE Product Owner) · Swayan Jeet Mishra
 **CC:** DGM
-**Subject:** Spark Lab — formal request for evaluation and approval of an ACE integration
+**Subject:** Spark Lab — request to integrate ACE, and what it gives ACE back
 
 Hatem, Swayan,
 
-Sagar Vidhate asked me to send this formally, so here it is.
+Sagar Vidhate asked me to put this in writing. I have tried to make it worth your ten minutes by
+saying what is in it for ACE, not only what we need.
 
-**What Spark Lab is.** An internal portal for CHG Well Construction. A field engineer describes a
-problem in one paragraph; the portal turns it into a structured Innovation Record that then moves
-through prioritisation, a six-week experiment, validation and deployment, with each decision
-recorded and attributed.
+## What Spark Lab is
 
-**The integration we are asking you to evaluate.** One REST endpoint. It accepts a paragraph of
-free text and returns JSON conforming to a schema we provide. Nothing else — no chat, no retrieval,
-no agent, no state.
+An internal portal for **the whole of Well Construction** — not just the field. Field engineers,
+supervisors, leaders, sales, PSD and line management all sit on the same problem: a good idea
+arrives in a meeting or an email, and is lost. The portal gives it a record, a priority, a
+six-week test and a decision trail.
 
-**Why it matters.** Field engineers will not complete a twenty-field form. If capture requires
-structure, participation collapses and the innovation pipeline never fills. The model's job is
-narrow: read one paragraph and propose the structured fields. It does not decide, score,
-recommend or approve anything.
+## What we are asking ACE for
 
-**Data.** The submitter's own description of a work problem. No personal data, no customer data,
-no well data, no attachments. The submitted text and the structured result are stored in the
-record. If an external endpoint cannot be approved, our design already supports an on-premises
-model at the same seam.
+**One endpoint.** Text in, structured JSON out, conforming to a schema we provide. No chat, no
+retrieval, no agent, no state, no memory. The model reads one paragraph and proposes the
+structured fields. It does not decide, score, recommend or approve anything.
 
-**What we are asking for:**
+## Why this is worth ACE's time
 
-1. Evaluation of the requirement, and a decision on whether ACE can support it.
-2. If yes, an indication of which access route and what lead time we should plan for.
-3. If no, a named reason, so we can decide between an on-premises fallback and deferring capture.
+**Every idea from every layer of WEC would go through ACE.** A leader proposing something at a
+review, a supervisor flagging a delay, a sales team surfacing what a customer keeps asking for, a
+PSD engineer describing a recurring failure — all of it is capture, and all of it becomes an ACE
+call. Your team is working to get internal AI adopted across the business. This is a standing
+channel into a business function, not another pilot.
 
-**Where it stands.** The portal works end to end today without the model — a deterministic engine
-produces the structured fields. The integration improves the quality of capture, it does not gate
-the rest of the system.
+**It gives you a reference deployment.** Everyone has a demo. Far fewer have an internal product
+that a business unit built on ACE and runs in its own workflow. That is a better argument than a
+demo slide, and you are welcome to use it.
 
-Happy to walk through it in fifteen minutes if that is faster than a written exchange.
+**It uses the enterprise AI SLB has already paid for.** Every submission routed here is a call that
+does not go to an external model. The cost is already carried; the marginal spend is zero. The
+alternative for us is a third-party provider, which carries a per-call cost and an approval path
+that ACE does not.
+
+**It keeps the data inside.** The text is a staff member describing a work problem. If it stays on
+the SLB estate there is no egress assessment, no third-party data review, no new contract. That
+removes the largest source of delay from our side, and the largest source of risk from yours.
+
+**It tells you something you cannot get from an IT deployment.** This is unstructured text from
+operational people in a real business process. If ACE performs here, you have evidence for a use
+case class rather than a single application.
+
+## The honest limitation
+
+This is early. There is one record in the system today, and the portal works without the model —
+a deterministic engine produces the structured fields. What I am asking for is not a promise of
+volume, it is a decision on whether ACE can be the route when volume arrives.
+
+## What I am asking you to decide
+
+1. Whether ACE can support this requirement.
+2. If yes, which access route and what lead time to plan for.
+3. If no, a named reason — so I can choose between an on-premises fallback and deferring capture.
+
+Fifteen minutes on Teams is enough if that is easier than a written exchange. I am happy to
+demonstrate the portal as it stands.
 
 Best regards,
 Tang Wei
-Spark Lab · CHG Well Construction
-
----
+Spark Lab · CHG Well Construction · WTang4@slb.com
 
 # Email 2 · IT — the ticket that was parked
 
@@ -104,6 +125,10 @@ Tang Wei · CHG Well Construction · WTang4@slb.com
 # Before you press send
 
 **Look up the two ACE addresses in the directory.** I will not guess an email format.
+
+**Before sending, check one thing in the email above: "the marginal spend is zero" is true only if
+ACE is funded centrally rather than charged back per call. If your organisation charges ACE usage
+to the requesting function, soften that line to "already funded" and drop the cost claim.**
 
 **Find the DGM's address** for the CC on email 1.
 
