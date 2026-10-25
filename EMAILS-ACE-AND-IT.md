@@ -15,47 +15,42 @@ saying what is in it for ACE, not only what we need.
 
 ## What Spark Lab is
 
-An internal portal for **the whole of Well Construction** — not just the field. Field engineers,
-supervisors, leaders, sales, PSD and line management all sit on the same problem: a good idea
-arrives in a meeting or an email, and is lost. The portal gives it a record, a priority, a
-six-week test and a decision trail.
+An internal portal for **the whole of Well Construction** — the field, supervisors, leaders,
+sales, PSD, line management. They share one problem: a good idea arrives in a meeting or an email
+and is lost. The portal gives it a record, a priority, a six-week test and a decision trail.
 
 ## What we are asking ACE for
 
-**One endpoint.** Text in, structured JSON out, conforming to a schema we provide. No chat, no
-retrieval, no agent, no state, no memory. The model reads one paragraph and proposes the
-structured fields. It does not decide, score, recommend or approve anything.
+**One endpoint.** Text in, structured JSON out, against a schema we provide. No chat, no
+retrieval, no agent, no state. The model reads one paragraph and proposes the fields. It does not
+decide, score or approve anything.
 
 ## Why this is worth ACE's time
 
-**Every idea from every layer of WEC would go through ACE.** A leader proposing something at a
-review, a supervisor flagging a delay, a sales team surfacing what a customer keeps asking for, a
-PSD engineer describing a recurring failure — all of it is capture, and all of it becomes an ACE
-call. Your team is working to get internal AI adopted across the business. This is a standing
-channel into a business function, not another pilot.
+**Every idea from every layer of WEC becomes an ACE call.** A leader at a review, a supervisor
+flagging a delay, sales relaying what a customer keeps asking for, a PSD engineer describing a
+recurring failure — all capture, all routed here. Your team is working to get internal AI adopted
+across the business; this is a standing channel into a business function, not another pilot.
 
-**It gives you a reference deployment.** Everyone has a demo. Far fewer have an internal product
-that a business unit built on ACE and runs in its own workflow. That is a better argument than a
-demo slide, and you are welcome to use it.
+**It gives you a reference deployment.** Demos are common. A business unit running an internal
+product on ACE, in its own workflow, is not. Use it as you like.
 
-**It uses the enterprise AI SLB has already paid for.** Every submission routed here is a call that
-does not go to an external model. The cost is already carried; the marginal spend is zero. The
-alternative for us is a third-party provider, which carries a per-call cost and an approval path
-that ACE does not.
+**It uses the AI SLB has already funded.** Every submission here is a call that does not go to an
+external model. The alternative for us is a third-party provider — per-call cost, plus an approval
+path ACE does not need.
 
-**It keeps the data inside.** The text is a staff member describing a work problem. If it stays on
-the SLB estate there is no egress assessment, no third-party data review, no new contract. That
-removes the largest source of delay from our side, and the largest source of risk from yours.
+**It keeps the data inside.** The text is a staff member describing a work problem. On the SLB
+estate there is no egress assessment, no third-party review, no new contract — which removes the
+largest source of delay on our side and of risk on yours.
 
-**It tells you something you cannot get from an IT deployment.** This is unstructured text from
-operational people in a real business process. If ACE performs here, you have evidence for a use
-case class rather than a single application.
+**It is evidence from operational text, not an IT use case.** If ACE performs on this, you have a
+class of use case, not one application.
 
 ## The honest limitation
 
-This is early. There is one record in the system today, and the portal works without the model —
-a deterministic engine produces the structured fields. What I am asking for is not a promise of
-volume, it is a decision on whether ACE can be the route when volume arrives.
+This is early: one record in the system today, and the portal runs without the model because a
+deterministic engine produces the fields. I am not promising volume — I am asking whether ACE is
+the route when it arrives.
 
 ## What I am asking you to decide
 
@@ -63,8 +58,7 @@ volume, it is a decision on whether ACE can be the route when volume arrives.
 2. If yes, which access route and what lead time to plan for.
 3. If no, a named reason — so I can choose between an on-premises fallback and deferring capture.
 
-Fifteen minutes on Teams is enough if that is easier than a written exchange. I am happy to
-demonstrate the portal as it stands.
+Fifteen minutes on Teams is enough if that is easier than writing. Happy to show the portal.
 
 Best regards,
 Tang Wei
