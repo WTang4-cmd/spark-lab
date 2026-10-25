@@ -1,9 +1,7 @@
 # Voice input — design note
 
-**Verdict: design it now, do not ship the microphone until the audio path is decided.**
-
-The microphone button is the easy part. Where the audio goes is the whole question, and it is
-already answered by an invariant this system enforces.
+**Verdict: design it now, and the microphone may be shippable sooner than I first said — but only in
+its on-device mode.** That qualifier is the whole document.
 
 ---
 
@@ -17,8 +15,7 @@ every gate stay exactly as they are.
 
 Where it earns its place: the audience is not only the field. Leaders dictating between meetings,
 sales people in a car, supervisors walking a location — all of them can speak a paragraph faster
-than they can type one on a phone. **The value is highest where the keyboard is worst**, and that is
-a question for the users rather than an assumption for the design.
+than they can type one on a phone.
 
 ---
 
@@ -29,23 +26,59 @@ Invariant **I8**:
 > Any flow of record content to a service outside the SLB estate (including a model endpoint)
 > requires a recorded **egress assessment** and, where TCC applies, a classification that permits it.
 
-**The obvious implementation is therefore excluded.** The browser's Web Speech API
-(`webkitSpeechRecognition`) is one line of code and works today — and in Chrome it sends the audio
-to Google. That is record content leaving the estate with no assessment, which is exactly what I8
-forbids. It would be a violation built into the first commit.
+**The browser API has two modes, and this is the part I had wrong at first.**
 
-So there are three honest paths, and only one of them is compatible with the architecture as it
-stands:
+From [MDN, Using the Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API):
 
-| Path | Audio goes | Egress? | Verdict |
+> By default, using speech recognition on a web page involves a **server-based** recognition engine.
+> Your audio is sent to a web service for recognition processing, so it won't work offline.
+
+> To improve privacy and performance, you can specify that speech recognition be performed **on the
+> device**. This ensures that neither the audio nor the transcribed speech are sent to a third-party
+> service for processing.
+
+So:
+
+| Mode | Audio goes | Egress? | Verdict |
 |---|---|---|---|
-| Web Speech API in the browser | Google / Microsoft | **Yes, unassessed** | **No** |
-| Server-side call to an approved STT | An approved service | Assessable, recordable | **Preferred** |
-| On-device transcription (WASM Whisper) | Nowhere | **None** | Clean, but heavy |
+| Web Speech, **default** | Google, Apple or Microsoft, depending on the browser | **Yes, unassessed** | **No** |
+| Web Speech, **on-device** | Nowhere — stays on the machine | **None** | **Preferred, if supported** |
+| Approved server-side STT | An approved service | Assessable and recordable | Fallback |
+| WASM Whisper in the page | Nowhere | None | Heavy: tens of MB, fights the no-build rule |
 
-**On-device is the only path that avoids the question entirely**, and it fights the architecture:
-a Whisper model is tens of megabytes, and this project has no build step and no dependencies by
-design. Worth keeping in mind as a fallback if no STT service can be approved.
+**On-device is the best option on paper**: no egress, no server route, no dependency, and I8 is
+satisfied without an assessment. Which is exactly why it has to be tested rather than assumed.
+
+---
+
+## The browser question, including Safari
+
+For a fleet that is largely Apple, this is the part that matters. **The destination depends on which
+browser the user opens, and on whether that browser supports on-device recognition at all.**
+
+| Browser | Default behaviour | On-device available? |
+|---|---|---|
+| Chrome | Sends audio to Google | Reported in recent versions — **verify** |
+| Safari / iOS | Sends audio to Apple | **Unverified** — test per OS version |
+| Edge | Uses Microsoft's service | Reported — **verify** |
+
+**I will not claim Safari's behaviour from documentation.** It depends on the iOS or macOS version,
+the installed language packs, and whether the OS speech model is present. The only honest answer is
+a test, and the test is five lines:
+
+```js
+const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!R) return console.log('no speech API in this browser');
+if (R.available) {
+  R.available({ langs: ['en-US', 'zh-CN'], processLocally: true })
+   .then(a => console.log(a));   // 'available' | 'downloadable' | 'unavailable'
+} else {
+  console.log('no availability check — this browser cannot promise local processing');
+}
+```
+
+Run it on a company iPhone, a company MacBook and a Windows laptop. **Three answers, and the design
+follows from them — including whether the microphone appears on an iPhone at all.**
 
 ---
 
@@ -56,15 +89,20 @@ discipline, same versioning.
 
 ```js
 TRANSCRIBE = {
-  provider: 'off'      // 'off' | 'internal' | 'onprem'   — never a browser speech API
+  provider: 'off',       // 'off' | 'device' | 'internal' | 'onprem'
   endpoint: '/api/v1/foundry/transcribe',
   max_seconds: 120,
-  language: 'en-US'
+  language: 'en-US',
+  require_local: true    // refuse to run if there is any chance the audio leaves the device
 };
 ```
 
-**Default is `off`.** The microphone does not appear at all unless a deployment turns it on, so no
-environment can accidentally send audio somewhere unassessed.
+**Default is `off`.** The microphone does not appear unless a deployment turns it on, so no
+environment can send audio somewhere unassessed by accident.
+
+**`provider: 'device'` is the zero-infrastructure option, and `require_local: true` is what makes it
+safe:** if the device reports that local processing is unavailable, the microphone is not offered at
+all rather than quietly falling back to the vendor's servers.
 
 The seam contract:
 
@@ -72,14 +110,26 @@ The seam contract:
 transcribe(audioBlob) → {
   text: "the paragraph",
   confidence: 0.0–1.0,        // if the provider gives one
-  provider: "internal|onprem",
+  provider: "device|internal|onprem",
   duration_seconds: 34,
-  egress_assessment_ref: "…"  // required when provider is not on-premises
+  egress_assessment_ref: "…"  // required unless provider is 'device' or 'onprem'
 }
 ```
 
-The last field is the point. **A deployment cannot enable a remote transcriber without naming the
-assessment that permits it.** That is I8 enforced in code rather than in a document.
+**A deployment cannot enable a remote transcriber without naming the assessment that permits it.**
+That is I8 enforced in code rather than in a document.
+
+### The header that makes on-device real
+
+The page must send:
+
+```
+Permissions-Policy: on-device-speech-recognition=(self)
+```
+
+Without it, "on-device" is a **request** rather than a guarantee, and a request that silently changes
+destination is exactly the failure this design exists to prevent. **That one header is the difference
+between a feature that respects I8 and one that only appears to.**
 
 ---
 
@@ -87,34 +137,34 @@ assessment that permits it.** That is I8 enforced in code rather than in a docum
 
 Non-destructive, and typing always works:
 
-1. A microphone appears inside the textarea. Nothing is hidden behind a menu.
-2. Press to record. A timer is visible, because people lose track of time when speaking.
-3. Stop, or hit the two-minute cap. The recording is transcribed.
+1. A microphone appears inside the textarea. Nothing hidden behind a menu.
+2. Press to record. A timer is visible, because people lose track of time while speaking.
+3. Stop, or hit the two-minute cap. Transcription runs.
 4. **The text is inserted at the cursor and left editable.** It is a draft of what they said, not a
-   commitment. They can correct it before generating anything.
-5. If transcription fails: a plain notice, the textarea is untouched, and they type as before.
-   **A voice failure never loses work and never blocks the form.**
+   commitment.
+5. If transcription fails: a plain notice, the textarea untouched, and they type as before. **A voice
+   failure never loses work and never blocks the form.**
 
 No live streaming transcription. A paragraph is thirty seconds; stream-as-you-speak adds state,
 partial results and a cancellation problem for no benefit at this length.
 
-**Audio is discarded after transcription by default.** Keeping it is a decision that needs a
-reason, a retention period and an owner. If the connection is poor, keeping a local copy until
-transcription succeeds is the one case worth designing later.
+**Audio is discarded after transcription.** Keeping it needs a reason, a retention period and an
+owner. The one case worth designing later is a poor connection: keep a local copy until
+transcription succeeds.
 
 ---
 
 ## What must be true before this ships
 
-1. **An approved speech-to-text path.** Either an SLB-internal service, or an on-premises model.
-   This is the same question shape as ACE, and it may be the same answer.
-2. **An egress assessment** recorded against the deployment, if the service is outside the estate.
-3. **A retention decision** — whether audio is kept at all, and by whom it may be deleted.
-4. **A language decision.** The base is in Chengdu. If a visitor description is dictated in Chinese
-   and the record is English, transcription has to handle the mix, or the feature serves only the
-   people who type English anyway.
+1. **The three device tests above**, so the microphone appears only where local processing exists.
+2. **A language decision.** The base is in Chengdu. If a description is dictated in Chinese and the
+   record is English, transcription has to handle the mix — or the feature serves only the people who
+   already type English, who do not need it.
+3. **A retention decision** if any path keeps audio.
+4. **A recorded egress assessment** — only if a remote path is enabled for devices without local
+   processing.
 
-**Point 4 is not a detail.** It decides whether this feature helps the people it is aimed at.
+**Point 2 is not a detail.** It decides whether this helps the people it is aimed at.
 
 ---
 
@@ -123,26 +173,23 @@ transcription succeeds is the one case worth designing later.
 | Piece | Depends on | Effort |
 |---|---|---|
 | Microphone UI, states, timer, edit-in-place | nothing | half a day |
-| The `transcribe()` seam with an `off` default | nothing | half a day |
+| The `transcribe()` seam, `provider: 'off'` default | nothing | half a day |
+| On-device path with `available()` gating | the three device tests | half a day |
 | Server route `/api/v1/foundry/transcribe` | nothing (stub) | half a day |
-| Actual transcription | **the four items above** | days, once approved |
+| Remote transcription | egress assessment + approved service | days, once approved |
 
-So the visible feature can exist and be demonstrated with a stubbed transcriber, in the same way
-the structuring engine runs on a deterministic engine while ACE decides. **That is the pattern this
-project already uses, and it is the honest way to show it:** the button works, and the screen says
-which transcriber produced the text.
+The visible feature can exist and be demonstrated against a stubbed transcriber now — the same
+pattern the structuring engine uses while ACE decides.
 
 ---
 
 ## The question to ask
 
-To whoever owns speech services internally, and possibly ACE, since it is the same class of ask:
+To whoever owns speech services internally, possibly in the same conversation as ACE:
 
-> We need a transcription endpoint for a short recording of a staff member describing a work
-> problem, thirty to sixty seconds, one speaker. Not real-time. It may be dictated in Chinese and
-> needs to produce English, or it may be English throughout. Does an approved route exist internally,
-> or should this be an on-premises model? And what would the egress assessment look like if the
-> service is outside the estate?
+> We need transcription for a short recording of a staff member describing a work problem, thirty to
+> sixty seconds, one speaker, not real-time. It may be dictated in Chinese and needs to produce
+> English. Does an approved internal route exist, or should this be an on-premises model? And if a
+> device cannot process speech locally, what would the egress assessment require?
 
-**Ask it together with the ACE question.** Two endpoints, one conversation, one evaluation — and if
-ACE already handles audio, both answers arrive at once.
+**Ask it with the ACE question.** Two endpoints, one conversation, one evaluation.
