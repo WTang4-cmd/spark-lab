@@ -1,50 +1,66 @@
-# Reply to ACE — short version
+# Reply to ACE — 短版(128 词)
 
 **To:** Hatem Abuelenain · **CC:** Swayan Jeet Mishra, Gokulnath, [DGM]
-**Subject:** RE: Spark Lab — Workspaces test done; one thing left
-**Attachment:** `ACE-INTERFACE-SPEC.md` as PDF
-
-**188 words.** Paste from below.
+**Subject:** RE: Spark Lab — the workspace works; one thing left
 
 ---
+
+Hi Swayan,
+
+Yes — I will set up a call this week with everyone who should be on it.
 
 Hi Hatem,
 
-I did what you suggested. Built a workspace with the structuring instructions and ran a real
-paragraph through it: thirteen fields, valid codes, clean JSON. It works — you were right.
+I did what you suggested. Built the workspace, ran a real paragraph through it: thirteen fields,
+valid codes, clean JSON. You were right.
 
-One thing worth telling you. On effort, our own engine turns "two to three hours each time" into
-"149 hours per year" by silently assuming a visit frequency. Yours returned "2 to 3 hours per
-visit" — quoted, not invented. Your model was more careful than my code.
+The one thing it cannot do is run without a person. A colleague types a paragraph into our form and
+presses submit; the portal needs the JSON back inside that request. A workspace is a place a person
+goes.
 
-Only one thing is left, and it is not quality. Nobody is present when the structuring happens: a
-colleague types a paragraph into our form and presses submit, and the portal needs the JSON back
-inside that request. A workspace is a place a person goes.
-
-So please help me find the way to call ACE from a server — non-interactive, service credential. If
-one exists, tell me what it is. If it does not, tell me what it takes to create one, in writing,
-with a date.
+So: can ACE be called from a server — service credential, no person in the loop? If yes, tell me
+what it is. If no, tell me what it takes to build one, in writing, with a date.
 
 That is the only thing blocking me.
 
-Best regards,
-Tang Wei
-Spark Lab · CHG Well Construction · WTang4@slb.com
-
 ---
 
-## Notes
+## 我改了什么
 
-**The 149 comparison stays.** It is the only part that proves the test was real, and it costs three
-lines. It also happens to be flattering in a way that is true, which is rare — and it earns the
-right to make the ask at the end.
+**① 加回了一句你要的理由**
 
-**The closing is deliberately blunt:** *that is the only thing blocking me.* Not a request, a
-statement of fact. It leaves them with the problem, which is where it belongs.
+> *The one thing it cannot do is run without a person.*
 
-**If they reply "there is no API yet",** the follow-up is one line: *"Then what does it take to
-build one, and by when?"* — in writing, in the same thread. Keep it there rather than on Teams.
+**这是全信的关键。** 没有它,"能不能从服务器调用"听起来像技术偏好;有它,就是一个具体障碍。
 
-**Do not add a call invitation in writing.** Say it once in the thread if needed, but a call is
-where this could quietly become "let us discuss further". The ask is answerable in a sentence, and a
-sentence is what should come back.
+**② 把问题写成一句问句**
+
+你原来写的是:
+> *please help me find the way to call ACE from a server — non-interactive, service credential*
+
+改为:
+> *So: can ACE be called from a server — service credential, no person in the loop?*
+
+**问句比祈使句更容易被回答。** "帮我找个办法"对方可以理解为"这很难";"能不能"必须回答能或不能。
+
+**③ 删掉的东西**
+
+| 删掉 | 为什么 |
+|---|---|
+| 149 那一段 | 你自己删的,可以接受 —— 但代价是"它做得好"没有证据支撑 |
+| *in the loop* 之外的重复解释 | 一句就够 |
+| `~!` 和 *chiefs and experts* | 对 Product Owner 和 ML Manager,**"everyone who should be on it" 更准确** —— 因为还不知道该叫谁 |
+
+**④ 保留的**
+
+- **`You were right.`** —— 三个字,比任何客气话都有用
+- **`in writing, with a date`** —— 防止"我们再研究一下"
+- **`That is the only thing blocking me.`** —— 陈述,不是请求
+
+## 如果你想把 149 加回来
+
+**只需一句,插在 `You were right.` 之后:**
+
+> *For what it is worth: on effort, your model quoted "2 to 3 hours per visit" where my own engine invented "149 hours per year". That was the better answer.*
+
+**加 +32 词,但它让"你做得好"从客气变成事实。** 我建议加 —— 因为这句话同时证明了**你真的测过**。
