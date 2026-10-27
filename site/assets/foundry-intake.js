@@ -292,6 +292,37 @@
     if (n >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
     return '$' + n;
   }
+  /* An annual figure is REPORTED, never COMPUTED.
+     The field is `expected_time_savings` — a yearly number — and the engine used
+     to produce one unconditionally: hoursPerDay from the matched signal, times 220
+     working days. So an idea that never mentioned time came out as "127 hours per
+     year", and an idea that said "two to three hours each time" came out as "149
+     hours per year" by substituting a modelled assumption for the duration the
+     author actually stated.
+
+     Both are fabrications, and the second is the worse kind because it looks like
+     it came from the text. Initialising a figure from a template and multiplying
+     it by a working-year constant is how "160 hours" got onto a record and invited
+     the question of where it came from.
+
+     So the deterministic engine now does one thing only: if the author wrote an
+     annual figure, quote it. Otherwise the field says "Unknown". A real model can
+     do better than this — it can quote a per-visit duration and say so — which is
+     exactly the difference ACE demonstrated on the Chengdu record. A placeholder
+     should not pretend to that. */
+  function statedAnnualSaving(text) {
+    var t = String(text || '');
+    var m = /(\d+(?:\.\d+)?)\s*(hours?|hrs?)\s*(?:a|per|each)\s*(?:year|annum)/i.exec(t)
+         || /(\d+(?:\.\d+)?)\s*个?\s*小时[^。；;]{0,12}?(?:每年|一年)/.exec(t);
+    if (!m) return null;
+    var n = m[1];
+    /* Three forms, because the sentence and the field need different shapes: the
+       field wants "160 hours per year", the sentence already ends with "a year",
+       and the basis wants the number. Concatenating one form into all three is how
+       "160 hours per year per year" happened. */
+    return { text: n + ' hours per year', short: n + ' hours', value: Number(n) };
+  }
+
   function fmtHours(perDay) {
     var y = Math.round(perDay * 220);            // ~220 working days
     return y >= 1000 ? (Math.round(y / 100) / 10) + 'K hours' : y + ' hours';
@@ -772,7 +803,8 @@
       + (f.cad ? ', ' + f.cad : '')
       + (f.quote ? ', ' + f.quote : '');
     var words = f.words.length ? joinList(f.words) : (top || 'the workflow');
-    var hours = g.hours || 'the modelled effort';
+    /* The short form: the sentences around it already supply the period. */
+    var hours = g.hoursShort || null;
 
     var V = {
       problem_statement: [
@@ -785,7 +817,7 @@
       overview: [
         (f.cad ? cap(f.cad) + ', the output is assembled by hand from ' + (top ? 'several sources: ' + top : 'more than one system') + '.' : 'The output is assembled by hand from ' + (top || 'more than one system') + '.'),
         'Replace the manual effort in ' + (mark) + ' with one generated, reviewed output.',
-        'The ask is to ' + (f.need || 'generate rather than compile') + ', on ' + hours + ' of effort a year.',
+        hours ? 'The ask is to ' + (f.need || 'generate rather than compile') + ', on ' + hours + ' of effort a year.' : null,
         'Turn ' + (top || 'this workflow') + ' into a generated record that an accountable engineer reviews and signs.',
         'One automated path for ' + (mark) + ', so the effort stops scaling with volume.',
         cap(f.head) + ' — that manual routine becomes a generated output reviewed by the accountable engineer.'
@@ -811,10 +843,14 @@
         signal.value + (f.quote ? ' Removing ' + f.quote + ' of manual effort is the first measurable step.' : ' The first measurable step is ' + mark + '.'),
         'Value comes from the removed effort in ' + (top || 'this workflow') + ' and the consistency of the record. ' + signal.value,
         signal.value + ' It is realised per site as adoption spreads.',
-        'Returns roughly ' + hours + ' a year to the team' + (top ? ' doing ' + top : '') + '.',
+        hours ? 'Returns roughly ' + hours + ' a year to the team' + (top ? ' doing ' + top : '') + '.' : null,
         signal.value + ' The first measurable effect is on ' + words + '.'
       ]
     };
+    /* Remove the sentences that needed a figure when there is no figure. */
+    Object.keys(V).forEach(function (k) {
+      V[k] = V[k].filter(function (x) { return x !== null; });
+    });
     var arr = V[field] || [signal[field] || ''];
     return pick(arr, n);
   }
@@ -848,11 +884,14 @@
     var frag = fragments(text);
     /* figures first: every rendered sentence carries them, which is what makes
        two different ideas impossible to confuse */
+    var annual = statedAnnualSaving(text);
     var figs = {
       cost: money(cost),
       revenue: money(revenue),
-      hours: fmtHours(hoursPerDay) ,
-      hoursRaw: Math.round(hoursPerDay * 220)
+      /* Reported when the author stated one; null otherwise. Never computed. */
+      hours: annual ? annual.text : null,
+      hoursShort: annual ? annual.short : null,
+      hoursRaw: annual ? annual.value : null
     };
     var confidence = lineConfidence(text, detect(text) || signal);
     var assessment = {
@@ -910,7 +949,10 @@
         /* qualitative only — no figure is ever shown for value */
         cost_reduction_potential: costPotential(cost),
         revenue_potential: revenuePotential(revenue),
-        expected_time_savings: figs.hours + ' per year',
+        /* "Unknown" is the honest value when the text gives nothing to base a
+           figure on. It also keeps the field usable: a reader can tell an absence
+           from an estimate. */
+        expected_time_savings: figs.hours || 'Unknown',
         strategic_alignment: signal.alignment,
         suggested_business_line: signal.line,
         business_line_confidence: confidence,
@@ -919,7 +961,9 @@
         risk: risk,
         signals: [signal.key],
         /* the modelled reasoning behind the grades (internal, not for the card) */
-        _basis: { cost: cost, revenue: revenue, hours: Math.round(hoursPerDay * 220) },
+        _basis: { cost: cost, revenue: revenue,
+          hours: annual ? annual.value : null,
+          hours_source: annual ? 'stated in the description' : 'not stated — field left Unknown' },
         assessment: assessment,
         gate1: gate1Result,
         confidence: 'low',
