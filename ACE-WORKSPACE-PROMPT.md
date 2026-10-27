@@ -1,56 +1,50 @@
-# Paste-ready Workspace instruction
+# Workspace test — 500-byte constraint
 
-Two blocks. Put the first in the workspace **instructions**, the second in the **message**, then
-compare the output against the third.
+The instruction field on an ACE Workspace holds **500 bytes**. The full specification is about
+1,500, so it does not fit.
+
+**That constraint is itself worth noting.** Five hundred bytes is a conversational instruction — the
+kind a person writes for an assistant. A thirteen-field contract with four enum lists is a schema.
+The field is not sized for one. Keep that in mind for the call; it is a small piece of evidence about
+what the product is for.
+
+For a test it does not matter. **Put the rules in the instruction and the field list in the
+message.**
 
 ---
 
-## BLOCK 1 — Workspace instructions
-
-Copy everything between the lines into the instruction field.
+## BLOCK 1 — Instructions (484 / 500 bytes)
 
 ---
-You extract a structured Innovation Record from one paragraph written by an employee.
+Return ONLY a JSON object. No prose, no markdown fences, no extra keys.
 
-Read the paragraph and return **one JSON object with exactly these thirteen keys**. No prose before
-or after the JSON. No markdown fences. No extra keys.
-
-1. overview — one sentence saying what the idea is.
-2. problem_statement — what is wrong today, in the submitter's own terms.
-3. current_state — how the work is done now, including who does the manual part.
-4. proposed_solution — what would change.
-5. business_value — the qualitative value. Explain the benefit, do not price it.
-6. cost_reduction_potential — exactly one of: High, Medium, Low, Unknown
-7. revenue_potential — exactly one of: High, Medium, Low, Unknown
-8. expected_time_savings — a short string such as "149 hours per year", or "Unknown".
-9. strategic_alignment — exactly one of: half-the-cost, double-the-value, continuous-improvement
-10. suggested_business_line — exactly one of: WCD, WCF, WCM, WCE
-11. suggested_stage — exactly one of: Foundry, Sandbox, Cognitive Studio, Deployment
-12. complexity — exactly one of: High, Medium, Low, Unknown
-13. risk — exactly one of: High, Medium, Low, Unknown
+Extract an Innovation Record from the paragraph using the field list and allowed values in the message.
 
 Rules:
-
-- **Never invent a figure.** If the paragraph contains no number, expected_time_savings must be
-  "Unknown". A wrong number on this record is worse than an empty one, because someone will ask
-  where it came from.
-- Do not add commentary, caveats, confidence scores or alternative options.
-- If the paragraph is written in Chinese, write the field values in English.
-- Enum values are case-sensitive and must match the list exactly.
-- Keep every field to one to three sentences.
-
-Return only the JSON object.
+- 13 keys exactly, spelled as listed.
+- Do not invent figures. If the paragraph contains no number, expected_time_savings must be "Unknown".
+- Write values in English even when the input is Chinese.
+- Allowed values are case-sensitive and must match exactly.
+- One to three sentences per text field.
 ---
 
 ---
 
-## BLOCK 2 — The test message
-
-Paste this as the message, unchanged.
+## BLOCK 2 — Message (840 bytes, no limit)
 
 ---
-Visitors come to the base and every guide explains the equipment differently. Preparing the
-explanation takes two to three hours each time, and nothing is recorded for the next visit.
+FIELDS (13 keys, this exact spelling):
+overview, problem_statement, current_state, proposed_solution, business_value, expected_time_savings, cost_reduction_potential, revenue_potential, strategic_alignment, suggested_business_line, suggested_stage, complexity, risk
+
+ALLOWED VALUES:
+cost_reduction_potential, revenue_potential, complexity, risk: High | Medium | Low | Unknown
+strategic_alignment: half-the-cost | double-the-value | continuous-improvement
+suggested_business_line: WCD | WCF | WCM | WCE
+suggested_stage: Foundry | Sandbox | Cognitive Studio | Deployment
+expected_time_savings: short string like "149 hours per year", or "Unknown"
+
+PARAGRAPH:
+Visitors come to the base and every guide explains the equipment differently. Preparing the explanation takes two to three hours each time, and nothing is recorded for the next visit.
 ---
 
 ---
@@ -59,36 +53,41 @@ explanation takes two to three hours each time, and nothing is recorded for the 
 
 **Pass if all four are true:**
 
-1. It is valid JSON with **exactly thirteen keys**, no extras, no missing.
-2. `cost_reduction_potential`, `revenue_potential`, `complexity` and `risk` are each one of
-   `High`, `Medium`, `Low`, `Unknown` — spelled exactly that way.
-3. `strategic_alignment`, `suggested_business_line` and `suggested_stage` use the allowed codes, not
-   free text. `Sandbox` is valid; `sandbox phase` is not.
-4. `expected_time_savings` contains **no number that is not in the paragraph**. The paragraph says
-   "two to three hours each time" and "every guide", so a figure is only defensible if the model can
-   derive it from those words. **A confident invented number is the failure to look for.**
+1. Valid JSON with **exactly thirteen keys** — no extras, none missing.
+2. `cost_reduction_potential`, `revenue_potential`, `complexity`, `risk` each one of
+   `High`, `Medium`, `Low`, `Unknown`, capitalised that way.
+3. `strategic_alignment`, `suggested_business_line`, `suggested_stage` use the codes, not free text.
+   `Sandbox` passes; `sandbox phase` does not.
+4. `expected_time_savings` contains **no number that cannot be traced to the paragraph**.
 
-**The wording of the sentences will differ from our engine's. That is fine.** The shape, the codes
-and the no-invented-numbers rule are what the acceptance test is about.
+**The wording will differ from our engine's. That is fine.** Shape and codes are what the test is
+about.
 
-### What a failure tells us
+### The failure to watch for
+
+A confident hours figure with nothing behind it. The paragraph says "two to three hours each time"
+and "every guide". A model that turns that into a precise annual total has invented something — and
+that exact behaviour is what produced the 160-hour problem on the Chengdu record. **A vague answer is
+better than a confident fabrication here.**
 
 | What you see | What it means |
 |---|---|
-| Extra keys, or prose around the JSON | The workspace needs a stricter instruction, or the model needs JSON mode |
-| Enum values written differently (`MEDIUM`, `medium`, `Med`) | Post-processing will be needed, or a schema-constrained call |
-| A confident hours figure with no basis in the text | **The most important failure** — it is exactly the behaviour that produced the 160-hour problem |
-| Chinese input, Chinese output | The instruction needs the language rule stated more firmly |
-| All thirteen present and correct | The prompt works. The only remaining question is how to call it without a person. |
+| Prose around the JSON, or extra keys | Instruction needs to be firmer, or the model needs a JSON mode |
+| `MEDIUM`, `medium`, `Med` | Post-processing needed, or a schema-constrained call |
+| **A confident hours figure with no basis** | **The important failure** |
+| Chinese input, Chinese output | The language rule needs stating harder |
+| Thirteen keys, correct codes, no invented figure | The prompt works. Only the calling route remains. |
 
 ---
 
-## After the test
+## What the test actually establishes
 
-Bring two things to the call:
+**Not whether ACE can structure text.** Hatem is confident it can, and for good reason.
 
-1. **A screenshot** of the paragraph going in and the JSON coming out.
-2. **The instruction text above**, so they can see the prompt is already written and evaluated.
+**Whether a Workspace can be made to hold a fixed contract.** The 500-byte limit is the first
+symptom: the field is built for instructions, not schemas. If the output is still consistent when the
+schema lives in the message, then a workspace plus a fixed message template works — and the calling
+route is the only remaining question. If the output drifts, the contract needs to live somewhere the
+model is forced to obey it, which is an API with a schema parameter.
 
-That turns the conversation from "we would like a workspace" into "the workspace is built and it
-works; how do we call it from a server".
+**Bring both the workspace and this page to the call.**
