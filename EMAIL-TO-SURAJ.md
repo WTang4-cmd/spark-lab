@@ -1,4 +1,4 @@
-# 给 Suraj 的邮件 —— TASK7172313(两句话版)
+# 给 Suraj 的邮件 —— TASK7172313
 
 **他的状态:** Enterprise Architect, Enterprise Enable。**培训到 10 月 30 日,自动回复到 10/31。**
 **Amanda Wang(YWang15)已在 2026-10-28 16:53 批准。** 他是剩下的那一步。
@@ -7,48 +7,53 @@
 
 ## 邮件
 
-**Subject:** TASK7172313 — DGM-pushed; last step before the Spark Lab DPM number
+**Subject:** TASK7172313 — Spark Lab DPM registration; Amanda approved, awaiting your sign-off
 
 > Hi Suraj,
 >
-> Amanda approved her part on 28 October and yours is the last step before the DPM number exists. Could
-> you approve it on your return, or hand it to whoever is covering your queue?
+> Amanda has already approved her part of TASK7172313, so only your sign-off is left. When you are back
+> and it is convenient, I would be grateful if you could approve it — or hand it to whoever is covering
+> your queue.
 >
 > Thanks,
 > Tang Wei
+> Spark Lab · CHG Well Construction · WTang4@slb.com
 
 ---
 
-## 为什么是这两句
+## 三处刻意的写法
 
-**第一句给了三件他最想知道的事:**
+**① 标题就把"Amanda 已批"说出来**
 
-| 片段 | 回答了他的什么问题 |
-|---|---|
-| *"Amanda approved her part on 28 October"* | 这个到哪一步了? |
-| *"yours is the last step"* | 剩下多少? |
-| *"before the DPM number exists"* | 卡着什么? |
+`Amanda approved, awaiting your sign-off`
 
-**第二句是请求,同时给了退路。**
+**他还没打开邮件,就已经知道这是一件小活** —— 不是"一个请求",是"一步"。**这件事的心理成本从"我要评估"降到"我签个字"。**
 
-*"or hand it to whoever is covering your queue"* —— **他人在培训,这句让转交成为体面选择。**
+**② "only your sign-off is left"**
 
----
+**不是"还需要你审批",是"只剩下你签字"。** 前者听起来像流程里的一环,后者听起来像差一步。
 
-## 长度是被挪走,不是被删掉
+**③ "I would be grateful if you could approve it"**
 
-**"DGM 推的"这层紧迫感在标题里:** `DGM-pushed`
+**这是"你方便的时候给批一下"的英文说法。** 它把动作交到他手上,而不是挂在期限上。
 
-**标题不算句子,但他一定会看到。** 正文里不重复,因为他已经知道了。
+**④ 退路仍然留着**
 
-**这就是两句话能装下全部信息的原因 —— 不是删内容,是换位置。**
+*"or hand it to whoever is covering your queue"*
+
+**人在培训,这句话让转交成为体面选择 —— 而且它不削弱"我很需要你批"这个态度,只是承认现实。**
 
 ---
 
-## 教训
+## 上一版为什么生硬
 
-**这份文件的前一版是五段。** 用户要求"最多两句话"。
+**上一版是:**
 
-**这已经是同一条反馈的第四次**(ACE 回信 498 → 188 → 128 词;这封 5 段 → 2 句)。
+> *"Amanda approved her part on 28 October and yours is the last step before the DPM number exists. Could you
+> approve it on your return, or hand it to whoever is covering your queue?"*
 
-**默认应该短。** 写长的成本是我多花时间、对方少读,而我每次都要被要求一次才改。
+**问题在第 2 句开头:** *"Could you approve it on your return"* —— **这是任务指派,不是请求。**
+
+**同样两句话,把"on your return"换成"when it is convenient",把"could you"换成"would be grateful if you could",语气就从一个上级的口吻变成一个同事的口吻。**
+
+**真实情况是:他不是我的下级,而且他帮我这一下,对我很关键。** 信里应该体现这一点。
