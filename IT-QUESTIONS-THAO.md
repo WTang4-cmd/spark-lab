@@ -77,11 +77,9 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
 
 **What comes after**
 
-6. **The page references SAQP, and I expect the product side is mine** — the DPM process already names
-   me as product owner of this. What I want to confirm is the split rather than the ownership: **who is
-   responsible for the hardened host, the OS and host-level scanning, and the network side** — and who
-   presents those during the assessment. I will prepare the application, its documentation and the test
-   users; I would rather not assume the platform work is mine as well.
+6. **On SAQP** — I will own the application, its documentation and the test users. Who owns the
+   hardened host, host-level scanning and the network side, and who presents those during the
+   assessment? I would rather agree the split now than discover it during the review.
 
 If 1–3 can be answered quickly, that unblocks the code. The rest can follow.
 
@@ -98,9 +96,9 @@ REF: INC014384827
 
 `redirect_uri` 从环境变量读,所以换域名是改配置,不是改代码。**代码不需要为此调整。**
 
-**SAQP 的分工要一次问清。**
+**第 6 条的写法:认下自己的,问清别人的,不解释。**
 
-product owner 是应用的责任人,不是服务器管理员。主动认下应用和文档,同时问清主机、系统扫描、网络归谁 —— 这样既显得清楚边界,又不会默默把不属于你的活儿扛下来。
+不用铺垫"我是 product owner"、不用引用别的流程、不用说明为什么问。**三句话:我做什么、谁做什么、现在说清比评审时说清好。**
 
 ---
 
@@ -143,6 +141,6 @@ product owner 是应用的责任人,不是服务器管理员。主动认下应�
 | 第 1 + 2 条 | **角色权限可以一起做**,不用手工映射表 |
 | 第 3 条 | 知道走哪个入口注册 |
 | 第 4 条 | 知道正式域名和本地开发 URI —— **两条都要,否则登录进不去** |
-| 第 6 条 | 知道 SAQP 的准备工作归谁 |
+| 第 6 条 | 知道 SAQP 的分工,不会把平台工作默默接下来 |
 
 **第 4 条最容易被忽略,但它最硬:** Entra 的 redirect URI 是**精确匹配**。生产域名和本地开发 URI 必须**在申请时一起注册**,否则你在本地开发时根本登不进去 —— 而报错信息通常含糊得查不出原因。
