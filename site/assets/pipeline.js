@@ -102,6 +102,21 @@
     '</div>';
   }
 
+  /* The three engines have designed marks from the programme slides; Deployment
+     does not, and keeps its glyph rather than borrowing one of theirs. */
+  var LAYER_MARK = {
+    foundry: 'engine-foundry.png',
+    sandbox: 'engine-sandbox.png',
+    studio:  'engine-cognitive.png'
+  };
+
+  function layerBadge(layer, size, stroke) {
+    var file = LAYER_MARK[layer.key];
+    if (!file) return ui.icon(layer.icon, size, stroke);
+    return '<img class="pl-layer-mark" src="./assets/' + file + '" alt="" width="' + (size + 8) +
+           '" height="' + (size + 8) + '" />';
+  }
+
   function renderLayers() {
     var host = $('#layer-sections');
     if (!host) return;
@@ -122,7 +137,7 @@
 
       return '<section class="glass pl-layer reveal" data-delay="' + (li % 4) + '" data-layer="' + ui.esc(layer.key) + '">' +
         '<header class="pl-layer-head">' +
-          '<span class="pl-layer-icon">' + ui.icon(layer.icon, 20, 1.7) + '</span>' +
+          '<span class="pl-layer-icon">' + layerBadge(layer, 20, 1.7) + '</span>' +
           '<span class="pl-layer-titles">' +
             '<span class="pl-layer-name">' + ui.esc(layer.label) + '</span>' +
             '<span class="pl-layer-hint">' + ui.esc(layer.hint) + '</span>' +

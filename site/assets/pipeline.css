@@ -55,11 +55,14 @@
   padding-bottom: 16px; margin-bottom: 18px;
   border-bottom: 1px solid rgba(37, 99, 235, 0.10);
 }
+/* Marks from the programme slides sit on a flat white tile: a tinted tile fights
+   the amber and the teal, which are two of the marks' own colours. */
+.pl-layer-mark { display: block; width: 30px; height: 30px; object-fit: contain; }
 .pl-layer-icon {
   width: 42px; height: 42px; flex: 0 0 auto;
   display: grid; place-items: center;
   border-radius: 12px;
-  background: linear-gradient(150deg, #ffffff, #e3eefd);
+  background: linear-gradient(150deg, #f7fbff, #eaf2fd);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow: 0 8px 18px -14px rgba(11, 42, 109, 0.9), inset 0 1px 0 #fff;
   color: var(--brand-500);
@@ -177,3 +180,22 @@
   .pl-item-pilot { grid-template-columns: 1fr; }
   .pl-empty { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   One colour per engine, sampled from the programme slides: Foundry #FBA011,
+   Sandbox #5DD6CB, Cognitive Studio #9A9A9A. Darkened for text so each passes
+   against the pale cards. Deployment has no brand colour of its own and keeps
+   the page blue.
+   ------------------------------------------------------------------------- */
+.pl-layer[data-layer="foundry"] .pl-layer-name { color: #D98800; }
+.pl-layer[data-layer="sandbox"] .pl-layer-name { color: #2BA79B; }
+.pl-layer[data-layer="studio"]  .pl-layer-name { color: #8A8F98; }
+
+.reuse-mark { display: block; width: 15px; height: 15px; object-fit: contain; }
+.reuse-step[data-layer="foundry"] span { color: #D98800; }
+.reuse-step[data-layer="sandbox"] span { color: #2BA79B; }
+.reuse-step[data-layer="studio"]  span { color: #8A8F98; }
+/* .reuse-step[data-layer…] span would colour the hint too, so it is reset with a
+   selector specific enough to win. */
+.reuse-step[data-layer] span em { color: var(--ink-500); }
