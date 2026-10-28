@@ -1,0 +1,91 @@
+/* ============================================================================
+   Dashboard — counts, not estimates.
+
+   Every panel carries its own sample size, because four records drawn as a pie
+   look exactly as authoritative as four hundred. There is deliberately no trend
+   line: a line needs history, and a handful of records over a few weeks would
+   suggest growth rather than what it is.
+   ========================================================================== */
+
+.dh-hero { padding-top: 44px; }
+.dh-hero .sub { max-width: 62ch; }
+
+/* ---------- filters ---------- */
+.dh-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(37, 99, 235, 0.12);
+}
+.dh-filter-group { display: flex; align-items: center; gap: 10px; }
+.dh-filter-label {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-400);
+}
+.dh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dh-chip {
+  padding: 5px 12px; border-radius: var(--r-pill);
+  font-size: 11.5px; font-weight: 600;
+  color: var(--brand-700);
+  background: rgba(37, 99, 235, 0.07);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.dh-chip:hover { background: rgba(37, 99, 235, 0.14); }
+.dh-chip[aria-pressed="true"] { background: var(--brand-600); color: #fff; border-color: var(--brand-600); }
+.dh-count { margin-left: auto; font-size: 11.5px; color: var(--ink-500); }
+
+/* ---------- grid ---------- */
+.dh-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 1080px) { .dh-grid { grid-template-columns: 1fr; } }
+@media (min-width: 1081px) { .dh-grid { grid-template-columns: 1fr 1.15fr 1fr; } }
+
+.dh-card { padding: 22px 22px 18px; display: flex; flex-direction: column; min-height: 260px; }
+.dh-card-h { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-600); }
+.dh-card-sub { margin-top: 5px; font-size: 11.5px; color: var(--ink-500); line-height: 1.5; }
+.dh-note {
+  margin-top: auto; padding-top: 14px;
+  font-size: 11px; color: var(--ink-400);
+  border-top: 1px solid rgba(37, 99, 235, 0.1);
+}
+
+/* ---------- horizontal bars ---------- */
+.dh-bars { margin-top: 18px; display: flex; flex-direction: column; gap: 11px; }
+.dh-bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 34px; align-items: center; gap: 10px; }
+.dh-bar-label { font-size: 11.5px; color: var(--ink-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* `display: block` is not decoration here: these are spans, and width has no
+   effect on an inline element, so the fill rendered at zero. */
+.dh-bar-track {
+  display: block;
+  height: 10px; border-radius: var(--r-pill);
+  background: rgba(37, 99, 235, 0.09); overflow: hidden;
+}
+.dh-bar-fill {
+  display: block;
+  height: 100%; border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--brand-500), var(--brand-700));
+  transition: width 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dh-bar-zero .dh-bar-fill { background: rgba(37, 99, 235, 0.25); }
+.dh-bar-value { font-size: 12px; font-weight: 700; color: var(--ink-700); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- donut ---------- */
+.dh-donut-wrap { margin-top: 16px; display: flex; align-items: center; gap: 18px; }
+.dh-donut { width: 120px; height: 120px; flex: 0 0 auto; }
+.dh-donut circle { transition: stroke-dasharray 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.dh-donut-total { font-size: 22px; font-weight: 700; fill: var(--ink-800); }
+.dh-donut-label { font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--ink-400); }
+.dh-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.dh-legend li span.dh-swatch + * { white-space: normal; }
+.dh-legend li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-600); }
+.dh-swatch { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+.dh-legend b { font-weight: 700; color: var(--ink-800); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* ---------- why ---------- */
+.dh-why { padding: 22px 24px; }
+.dh-why-p { margin-top: 8px; font-size: 12.5px; line-height: 1.6; color: var(--ink-600); max-width: 78ch; }
+
+/* ---------- empty ---------- */
+.dh-empty { padding: 26px 0; font-size: 12.5px; color: var(--ink-400); }

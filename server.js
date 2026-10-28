@@ -343,6 +343,10 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(ROOT, 'sandbox.html'));
   }
 
+  if (pathname === '/dashboard' || pathname === '/dashboard/') {
+    return serveFile(res, path.join(ROOT, 'dashboard.html'));
+  }
+
   if (pathname === '/pipeline' || pathname === '/pipeline/') {
     console.log(`${log} → 200 (pipeline)`);
     return serveFile(res, path.join(ROOT, 'pipeline.html'));
