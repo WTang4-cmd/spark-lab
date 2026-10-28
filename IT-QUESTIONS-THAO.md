@@ -53,18 +53,25 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
    The page is written for "Vendor/SAAS side configuration". Do we use the same route
    (`azureapprequest.es.slb.com`), or is there a different one for internal applications?
 
-4. **What are the constraints on the redirect URI?** Ours would be `https://<host>:8888/auth/callback`
-   — a non-standard port. Is a port acceptable, and is exact match enforced? And is there a development
-   URI convention, such as localhost, that I can use while building before a production URI is assigned?
+4. **What hostname will this application get?** I assume it will not stay on a host:port — everything
+   else I have seen here lives under a hostname (for example the CI portal at
+   `ksa.ci.wec.slb.com`), which suggests an App Proxy published name rather than a port. If that is
+   right, what is the naming convention for WEC tools and what would ours be? I will register
+   `https://<that host>/auth/callback`.
+
+   While building, can I also register `http://localhost:3002/auth/callback` as a development URI?
+   Exact-match is enforced, so I need both from the start.
 
 5. **Is PKCE expected, and is the app a confidential client** with a secret? Roughly how often does the
    secret need rotating — I would rather design for the rotation than retrofit it.
 
 **What comes after**
 
-6. **The page references SAQP.** For an internal tool like this, who is the "product team" that presents
-   the system for testing — us, or the IT team that owns the server? I would rather prepare the right
-   materials than the wrong ones.
+6. **The page references SAQP, and I expect the product side is mine** — the DPM process already names
+   me as product owner of this. What I want to confirm is the split rather than the ownership: **who is
+   responsible for the hardened host, the OS and host-level scanning, and the network side** — and who
+   presents those during the assessment. I will prepare the application, its documentation and the test
+   users; I would rather not assume the platform work is mine as well.
 
 If 1–3 can be answered quickly, that unblocks the code. The rest can follow.
 
@@ -72,6 +79,20 @@ Thanks,
 Tang Wei
 Spark Lab · CHG Well Construction · WTang4@slb.com
 REF: INC014384827
+
+---
+
+## 两条推论的后果
+
+**域名会变,所以那个 `:8888` 链接是临时的。**
+
+现在已经发给同事的地址(`spark-lab.netpivot.top:8888`)只是测试用。**真正的地址会挂在 `wec.slb.com` 下面**,形态类似沙特的 `ksa.ci.wec.slb.com`。
+
+**对代码没有影响:** `OIDC.redirect_uri` 从环境变量读,换域名是改配置。**但已经发给别人的链接,到时候要重新发一次。**
+
+**SAQP 的分工要一次问清。**
+
+product owner 是应用的责任人,不是服务器管理员。**主动认下应用和文档,同时问清主机、系统扫描、网络归谁** —— 这样既显得清楚边界,又不会默默把不属于你的活儿扛下来。
 
 ---
 
