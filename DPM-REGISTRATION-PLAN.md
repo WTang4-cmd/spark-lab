@@ -131,13 +131,19 @@ DPM 首页 → **Registration** 悬停,三个选项:
 | Business Criticality | **R2 (Risk to Integrity)** |
 | Cyber Security Risk | **Tier-4 (Very Low)** |
 | Authentication Method | **Entra ID** |
-| Application URL | `https://wec.ci.slb.com/` |
+| Application URL | **待定** —— 见下方说明 |
 
 **`Hosting Operating Model = Self Managed` 是最有价值的一条。** 沙特团队自己运维,不交给 D&I —— **SAQP 第 6 问的答案有先例了,而两处必须一致。**
 
 **`Business Capability = Performance Improvement`** 是三个最难填的字段之一,这里直接有了答案。
 
-**`Application URL = https://wec.ci.slb.com/`** —— **这就是 Q4 真正在问的东西**。形态清楚了:不是 host:port,是 `*.slb.com` 下的主机名。
+**关于 Application URL:那个字段填的是 `https://wec.ci.slb.com/`,但据用户确认该域名并不存在。**
+
+**所以那是一个填过的字段,不是一个可用的事实。** 它可能是历史值、占位值,或者记录没更新。
+
+**教训:DPM 里的字段是某人填进去的声明,不是活的事实。** 这和"160 小时"是同一类错误 —— 把记录值当成了观察值。
+
+**可作为参考的只有一点:** 形态是 `*.slb.com` 下的主机名,不是 host:port。**具体叫什么,要问 IT,不能从别人记录里抄。**
 
 ### 一个要注意的差别:Spark Lab 不只是一个 CI 门户
 

@@ -66,9 +66,9 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
    Do we use the same route (`azureapprequest.es.slb.com`), or is there a different one for internal
    applications?
 
-4. **What hostname will this application be published under?** I have seen internal WEC tools published
-   as App Proxy hostnames under slb.com rather than host and port — `wec.ci.slb.com` for example. Is
-   there a naming convention for WEC tools, and what would ours be?
+4. **What hostname should this application use?** I would propose something like
+   `chg.sparklab.wec.slb.com`, but I am guessing at the convention and would rather you told me what
+   it should be.
 
    I would like to register both `https://<that host>/auth/callback` and
    `http://localhost:3002/auth/callback` at request time. Exact match is enforced, so I need both from
