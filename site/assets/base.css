@@ -100,10 +100,10 @@
 :root {
   /* Brand */
   --brand-900: #061a3f;
-  --brand-800: #0a2a6d;
-  --brand-700: #0f3d99;
-  --brand-600: #1750c8;
-  --brand-500: #2563eb;
+  --brand-800: #0014DC;
+  --brand-700: #0014DC;
+  --brand-600: #0014DC;
+  --brand-500: #0014DC;
   --brand-400: #4a86d6;
   --brand-300: #7fb0e8;
   --brand-200: #b9d8f7;
@@ -129,7 +129,10 @@
   --glass-blur: 18px;
 
   /* Accents */
-  --accent-cyan: #38bdf8;
+  /* The accent was a sky blue, which is a second hue beside the brand blue. SLB's
+     palette is blue, white and black, so the accent converges on the brand blue and
+     the gradients that start here collapse to a solid. */
+  --accent-cyan: #0014DC;
   --accent-blue: #3b6fe0;
   --accent-deep: #1d4ed8;
   --success: #14a06a;
