@@ -1,97 +1,127 @@
-# OIDC 落地计划
+# OIDC — what the process document settles, and what it does not
 
-**状态**:IT 已给出流程文档(内网 Confluence,我无法访问)。**下一步是从文档里取回下面 10 项。**
-
----
-
-## 一、先确定一件决定工作量的事
-
-**认证应该发生在代理层,还是应用里?**
-
-| 方案 | 谁做 OIDC | 我们改什么 | 工作量 |
-|---|---|---|---|
-| **A · 代理做 SSO** | 反向代理 / SSO 网关 | **几乎不用改代码** —— 代理认证后,把用户名放进 `X-SparkLab-Actor` 头 | **半天** |
-| **B · 应用做 OIDC** | 我们的 Node 服务 | 完整的授权码流程、会话、令牌校验 | **3–5 天** |
-
-**你现在的部署是 A 的雏形** —— 代理上有 Basic 认证,只是**没把用户名传给应用**,所以记录里全是 `null`。
-
-**如果 IT 的 OIDC 流程是给代理/网关用的,那我们只需要让代理把 `remote_user` 传过来。**
-**如果是给应用用的,就要写完整流程。**
-
-**判断方法:文档里如果出现 `client_id`、`client_secret`、`redirect_uri`,是 B。如果出现"网关"、"代理"、"header 透传",是 A。**
+Source: `OIDC Single Sign-On(Sso) Flow`, Directory Services, Confluence page 497124825.
 
 ---
 
-## 二、从文档里取回这 10 项
+## 一、文档已经回答的(不要再问)
 
-| # | 要问的 | 填在这里 |
-|---|---|---|
-| 1 | IdP 是哪家?(Entra ID / Okta / 其他) | ____________ |
-| 2 | 是 A(代理)还是 B(应用)? | ____________ |
-| 3 | **Redirect URI 必须精确匹配吗?** 允许 `https://spark-lab.netpivot.top:8888/auth/callback` 吗? | ____________ |
-| 4 | 授权端点(authorization endpoint) | ____________ |
-| 5 | 令牌端点(token endpoint) | ____________ |
-| 6 | JWKS 公钥地址(校验 ID token 签名用) | ____________ |
-| 7 | 申请的 scope(需要 `openid profile email` 吗?) | ____________ |
-| 8 | **返回哪些 claim?** 有 `email` 吗?有 `groups` / `roles` 吗? | ____________ |
-| 9 | 是否要求 PKCE?client_secret 怎么保管、多久轮换? | ____________ |
-| 10 | 申请表单 / 审批人 / 预计周期? | ____________ |
+| 项 | 答案 |
+|---|---|
+| **IdP** | Microsoft Entra ID. Main SLB tenant `41ff26dc-250f-4b13-8981-739be8610c21` (slb001) |
+| **谁做 OIDC** | **应用自己实现** —— 文档通篇写的是 "Vendor/SAAS side configuration" 和 "Configure the Vendor Side App" |
+| **注册方式** | https://azureapprequest.es.slb.com/ → 邮件到 `aad-app-reg-email@slb.com`,含 Application ID |
+| **授权端点** | `https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/oauth2/v2.0/authorize` |
+| **令牌端点** | `https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/oauth2/v2.0/token` |
+| **登出端点** | `https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/oauth2/v2.0/logout` |
+| **Issuer** | `https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/v2.0` |
+| **JWKS / userinfo** | 从 `https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/v2.0/.well-known/openid-configuration` |
+| **Scope** | `openid`, `profile`, `email`(可选), `offline_access`(可选), `User.Read`(可选) |
+| **Redirect URI** | 在 Entra 的 Authentication 标签页按应用配置,值由我们提供 |
+| **client secret** | Entra > Certificates & Secrets 创建,**值只显示一次** |
 
-**第 3 和第 8 最容易被忽略,也最容易卡住:**
+**三个关键的流程细节:**
 
-- **第 3**:redirect URI 差一个斜杠就登录失败,而且报错通常很含糊
-- **第 8**:没有 `groups` claim,就**没法自动判断谁是 TDM、谁是 BLM** —— 那就得另外维护一张映射表
+1. **如果有任何权限的 Type 是 `Application`(不是 Delegated)**,需要 **SAQP 团队**批准,联系人 **Pierre Moubarak**
+2. **如果有权限的 `Admin consent required = Yes`**,要另外在 http://azureapirequest.es.slb.com 提单,由 **ActiveDirectory-L3** 审
+3. **`openid` + `profile` 是 Delegated,不需要 admin consent** —— 所以最小配置可能不需要那两道审批
 
 ---
 
-## 三、拿到答案后,我要写的东西
+## 二、文档没回答的三件事(这才是要问的)
 
-**如果是方案 B(应用做 OIDC):**
+### ① 我们是内部团队,不是 vendor —— 同一个流程适用吗?
+
+**文档从头到尾写的是 "Vendor/SaaS"。** 我们不是外部供应商,是 CHG Well Construction 内部自建的小工具。
+
+**这决定我们要不要走 `azureapprequest.es.slb.com` 那个面向供应商的入口。** 也许还有一条内部应用的路径,文档没提。
+
+**这是最该问的一条。**
+
+### ② ID token 里到底带哪个字段作为用户标识?
+
+文档把 `email` 标成 **(optional)**。那默认回来的可能是 `preferred_username`、`upn` 或 `oid`。
+
+**我们必须知道拿哪个字段当人名**,否则 `created_by` 会是一串 GUID。
+
+### ③ 能不能拿到 `groups` claim?
+
+**文档完全没提。** 没有它,就**没法自动判断谁是 TDM、谁是 BLM** —— 权限那件事就得手工维护一张映射表。
+
+**这三条不解决,代码写完也接不上。**
+
+---
+
+## 三、工作量修正
+
+**之前我说"半天或一周",现在答案明确了:一周左右。**
+
+因为文档确认是应用实现,所以要做:
 
 ```
-GET  /auth/login      → 302 到 IdP,带 state + nonce(+ PKCE)
-GET  /auth/callback   → 校验 state、换令牌、验 ID token 签名与声明、建立会话
-GET  /auth/logout     → 清会话,可选地调 IdP 的 end_session
+GET  /auth/login      → 302 到 authorize,带 state + nonce
+GET  /auth/callback   → 校验 state,用 code 换 token,验 ID token(jwks + iss + aud + exp + nonce)
+                       → 建立签名会话 cookie
+GET  /auth/logout     → 清会话,调 end_session
 ```
 
-**会话用签名的 HttpOnly cookie**(HMAC),不需要服务端存储 —— 和现有零依赖的风格一致。
+**不依赖 PKCE**(有 client secret,是 confidential client),但**必须校验 state 和 nonce**,否则有 CSRF 和重放风险。
 
-**然后替换掉现在这个临时做法:**
-
-```js
-// 现在:谁都能伪造
-const actor = req.headers['x-sparklab-actor'] || basicUser || null;
-
-// 之后:来自签名会话
-const actor = sessionFromCookie(req) || null;
-```
-
-**这个替换一完成,三件事同时成立:**
-
-1. `created_by` 自动是提交人
-2. `decided_by` 自动是决策人
-3. **权限可以按角色判断** —— Move to Sandbox 只给 Foundry Lead
+**已经做好的部分不用重做:** `resolveActor()` 那个入口就是会话要接的地方,配置块里的五个字段和文档要求完全对应。
 
 ---
 
-## 四、拿到答案前,我能先做的
+## 四、给 IT 的回信(短)
 
-**不用等,现在就能做两件事:**
+**主题:** RE: INC014384827 — read the OIDC process; three things it does not cover
 
-**① 配置骨架** —— `OIDC = { issuer, client_id, client_secret, redirect_uri, scopes }`,默认关闭
+Hello,
 
-**② 会话与 actor 解析** —— 签名 cookie 的读写,把 `actor` 从请求头改成会话
+I read the OIDC SSO Flow page and I have the endpoints I need. Thank you — that answered most of
+it, and I no longer need to ask whether SSO terminates at the proxy: the process expects the
+application to implement the OIDC client, so that is what I will do.
 
-**这两件不依赖 IT 的任何回答。** 做完之后,填配置就能通。
+Three things the page does not cover, and each one blocks the integration:
+
+**1. We are not a vendor.** The page is written for "Vendor/SAAS side configuration". We are an
+internal CHG Well Construction team building an internal tool on an SLB-managed server. Does the
+same registration route (azureapprequest.es.slb.com) apply to us, or is there a different one for
+internal applications?
+
+**2. Which claim identifies the user?** The permission list marks `email` as optional, so I need to
+know which claim is reliably present and should be used as the person's identity — `email`,
+`preferred_username`, `upn`, or something else. If none is guaranteed, tell me which one to request.
+
+**3. Can we receive a `groups` claim?** We need it to map a signed-in user to a role (TDM, BLM, HRM,
+Domain SME, Foundry Lead) without maintaining a separate mapping table by hand. If groups are not
+available as a token claim, what is the recommended alternative?
+
+Only `openid` and `profile` (both delegated) should be needed at minimum, so I expect we can avoid
+the SAQP and admin-consent routes — please correct me if that is wrong.
+
+Best regards,
+Tang Wei
+Spark Lab · CHG Well Construction · WTang4@slb.com
+REF: INC014384827
 
 ---
 
-## 五、回复 IT 时建议加一句
+## 五、为什么这么写
 
-> "Before I follow the process: is the SSO expected to terminate at our reverse proxy and pass the
-> authenticated user through a header, or is the application expected to implement the OIDC client
-> itself? That single answer decides whether this is half a day or a week of work on our side."
+**不要说"代理还是应用"了** —— 文档答了。再问一次会显得没读。
 
-**这句话会让对方给一个明确答复** —— 而不是让你读完三页文档还不确定该做哪一种。
+**第一问最重要,而且措辞很关键:** "We are not a vendor." 这是一个身份问题,不是一个流程问题。对方必须判断你属于哪条路径,而不是让你自己猜。
 
-**如果他们答"代理做"**,那这件事今天就可能完成:**你现在的代理已经在做认证了,只是没告诉我们。**
+**第三问要给出后果:** 没有 groups 就要手工维护映射表 —— 让对方知道不解决的代价,而不是只问"有没有"。
+
+**最后主动说"我预计不需要那两道审批"** —— 如果错了他会纠正,对了就省掉两轮往返。
+
+---
+
+## 六、现在就能做的
+
+**文档回答了端点,所以我可以先把代码写完,配置留空。**
+
+写完的效果:`/auth/login` 会跳到微软登录页,回来之后 `/whoami` 显示真实姓名 —— 只差一个 client_id 和 secret。
+
+**要我现在开始写吗?** 大约一天,而且**不阻塞**等他回信:注册应用要时间,代码可以先到位。
