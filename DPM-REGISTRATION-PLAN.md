@@ -110,10 +110,92 @@ DPM 首页 → **Registration** 悬停,三个选项:
 
 ---
 
-## 五、一个可以省的选项
+## 五、先例:WEC KSA CI Project Portal(EAR-AA-30318)
 
-**那个走了 3 个月的 DPM(`EAR-AA-29992`,Tribal Knowledge Robot)是另一个应用,不能给 Spark Lab 用。**
+**这是最接近的同类应用** —— WEC 的 CI 门户,已上线。它的 DPM 记录可以直接照抄。
 
-**但如果它的 Portfolio / ValueStream 已经确定,那三项可以直接沿用** —— 省掉最难填的部分。
+### 照抄这些
 
-**值得去看一眼它的详情页,把那三个字段抄下来。**
+| 字段 | 值 |
+|---|---|
+| Application Type | **Homegrown** |
+| Architecture Type | **Platform Application** |
+| Deployment Type | **Third Party Hosted** |
+| Hosting Operating Model | **Self Managed** |
+| SaaS | **False** |
+| SLB Data Classification | **Internal (Private)** |
+| Customer Data Classification | **No Customer Data** |
+| Application User | **SLB Only** |
+| Domain / Category | **Quality / Integrity Assurance** |
+| Business Capability | **Performance Improvement** |
+| Business Criticality | **R2 (Risk to Integrity)** |
+| Cyber Security Risk | **Tier-4 (Very Low)** |
+| Authentication Method | **Entra ID** |
+| Application URL | `https://wec.ci.slb.com/` |
+
+**`Hosting Operating Model = Self Managed` 是最有价值的一条。** 沙特团队自己运维,不交给 D&I —— **SAQP 第 6 问的答案有先例了,而两处必须一致。**
+
+**`Business Capability = Performance Improvement`** 是三个最难填的字段之一,这里直接有了答案。
+
+**`Application URL = https://wec.ci.slb.com/`** —— **这就是 Q4 真正在问的东西**。形态清楚了:不是 host:port,是 `*.slb.com` 下的主机名。
+
+### 需要改的
+
+| 字段 | KSA 的值 | Spark Lab |
+|---|---|---|
+| Short Name | WEC KSA CI Project Portal | `SPARK LAB` 之类 |
+| Application URL | `https://wec.ci.slb.com/` | **待 Q4 回复**,但形态是确定的 |
+| PI Type | LSPI | **大概率更低** —— Spark Lab 不存个人数据 |
+
+### 他们的资格认证状态(照实记录)
+
+| 项 | 状态 |
+|---|---|
+| DPQP | **No DPQP Needed — LSPI** |
+| NAQP | **Not Started** |
+| **SAQP** | **`DPM-QP-033027` — Awaiting Requester Input** |
+| Legal Review | `RITM1272985` — **Open** |
+| TCC Review | `RITM1358618` — **Closed Complete(2026-09-15)** |
+
+**三条结论:**
+
+**① SAQP 在 DPM 里是一条有编号的记录**(`DPM-QP-xxxxxx`),不是邮件往返。
+
+**② 它的状态是 `Awaiting Requester Input`** —— **等待申请人提供材料。这证实了 SAQP 的材料由业务方准备。**
+
+**③ 他们 In Service Date 是 2026-07-15(已上线),而 SAQP 仍未完成。**
+
+**所以先例是:上线可以在 SAQP 完成之前。** 但这有两种解释 —— 要么流程允许,要么他们的合规状态滞后。**别据此认为 SAQP 可以跳过。**
+
+### 他们的人员结构
+
+| 角色 | 他们填的 |
+|---|---|
+| Application Owner | Abdelhamid Bouhedouf |
+| Business Owner | Farhad Gadimov |
+| Portfolio Owner | Beatriz Eugenia Gutaqui |
+| Business Portfolio Owner | Chanro Choudhary |
+| Org Unit Owner | Monica Mirca |
+| Solution Architect | Abdelhamid Bouhedouf |
+| Enterprise Architect | Yash Mali |
+| TCC Representative | Adrian Rotaru |
+| Legal Representative | Jaime Castano |
+
+**注意:`Application Owner`、`Solution Architect`、`DevOps Manager`、`Data Contact` 都是同一个人。**
+
+**小团队一人多角是常态 —— 所以 Spark Lab 这几个可以都是你,但 `Business Owner` 应该是 DGM。**
+
+---
+
+## 六、还需要确认的
+
+**KSA 那份给了 Domain、Category、Business Capability 三个答案。剩下两个没答案:**
+
+| 字段 | 情况 |
+|---|---|
+| **Portfolio** | KSA 的在 Quality 域下。**Spark Lab 若同域,大概率同一个 Portfolio** |
+| **Portfolio Owner** | KSA 是 Beatriz Eugenia Gutaqui —— **同域则大概率相同** |
+
+**这两项在工单里问一句确认,比填错强。**
+
+**另外那个走了 3 个月的 DPM(`EAR-AA-29992`,Tribal Knowledge Robot)是另一个应用,不能给 Spark Lab 用** —— 但它的 Portfolio 字段也值得看一眼,作为交叉验证。
