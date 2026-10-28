@@ -40,68 +40,77 @@
 
 ---
 
-## 回信(约 200 词)
+## 回信(约 130 词 —— 直接问)
 
 > Hi Hatem,
 >
-> That is a real answer — the first that treats unattended execution as a supported mode. Yes please to
-> non-prod access; I would rather test than speculate.
+> Yes please to the non-prod access.
 >
-> Partly it solves it. It removes the person, which is what I could not do. What is less clear is
-> whether it fires on an event and returns a value. My case is: someone presses submit, and thirteen
-> structured fields have to come back inside that same request, so they see their own idea structured
-> while still on the page.
+> **One direct question first: does Scheduled Prompts expose an interface I can call — something that takes
+> text in and returns JSON out, on demand?** That is the thing I actually need, and everything else follows
+> from it.
 >
-> So the test questions would be:
+> If it does, the three things I would test are: whether each run can carry different text, where the
+> output goes and whether something else can read it, and whether a run can be triggered rather than
+> waiting for the schedule.
 >
-> 1. Is the prompt fixed, or can each run carry different text? Every submission is different.
-> 2. Where does the output go, and can something else read it?
-> 3. Can a run be triggered on demand rather than waiting for the schedule? If so the schedule is only a
->    default, and this becomes an interface I can build against.
+> If it does not, then it does not fit my case — someone presses submit and needs the structured fields
+> back inside that request — and I would rather know now than in two weeks.
 >
-> If 3 is yes I can work with a queue instead of a call — I would just need to know the latency. If 1 is
-> no, it will not fit, and I would rather learn that now.
+> What do you need for access?
 >
-> What do you need from me for access?
->
-> Best regards,
 > Tang Wei
 > Spark Lab · CHG Well Construction · WTang4@slb.com
 
 ---
 
-## 为什么这么回
+## 为什么第一版绕了,以及为什么那是错的
 
-**① 先肯定它解决了什么**
+**第一版把"有没有接口"藏进了三个行为问题里。** 用户的意见是对的:那是在绕。
 
-*"It removes the person, which is what I could not do."*
+**绕的原因:** 前面每次直接要接口,都被导向 "you can use Workspaces"。所以第一版改用行为描述,想让他无法绕开。
 
-**这句话是真的,而且他会记住。** 之前的往来里他一直在给替代方案,而这一次的方案确实推进了一件事。
+**但那是防御动作,不是沟通需要。** 而且它有一个真实的代价:
 
-**② 说清障碍的形状,不否定方案**
+| 直接问 | 绕的问法 |
+|---|---|
+| 答案只能是"有"或"没有" | 可以答成"这个功能应该能帮上忙" |
+| 无法被引导到别的产品 | 容易被引导 |
+| 一句话 | 三段话 |
 
-*"What is less clear is whether it fires on an event and returns a value."*
+**模糊的问题得到模糊的答案,这才是真正的风险。** 护住对话的代价是把需求问丢了。
 
-**不说"这不行",说"这里还有两个未知"。** 前者会终止对话,后者会让对方帮你查。
-
-**③ 三个问题问在功能边界上,不是问"Yes/No"**
-
-**第 3 问是那一把钥匙。** 如果"定时"只是默认,整个方案就从"不适用"变成"可用的队列接口"。
-
-**④ 主动接受退一步的方案**
-
-*"I can work with a queue instead of a call."*
-
-**这句话会让他愿意去查第 3 问** —— 因为他知道问了有结果,不会白费。
-
-**⑤ 给出"如果不成"的出口**
-
-*"If 1 is no, it will not fit, and I would rather learn that now."*
-
-**允许失败答案,才拿得到真答案。**
+**三个子问题不是"问题",是"如果答案是有,我要验什么"** —— 它们应该出现在前提成立之后,而不是替代那一问。
 
 ---
 
-## 顺带一句:两周是一个真实的时间点
+## 为什么直接问更好
 
-**"about 2 weeks" 是他给的第一个日期。** 所以这件事现在有了一个可验证的期限 —— **两周后要么能测,要么他得解释为什么不能。** 这在之前的三个月里从没出现过。
+**① 它不能被答成别的东西**
+
+*"Does Scheduled Prompts expose an interface I can call"* —— **这个问题的答案只能是有或没有。** 没有空间回答"你可以试试 Workspaces"。
+
+**② 它把需求说清楚了,而不是把方案描述清楚了**
+
+**之前几轮我问的是"能不能去掉人",那是需求。** 这个问的是"有没有可调用的东西",那是接口。**两者不是一回事,而后者才是我真正缺的。**
+
+**③ 它给出了失败的条件**
+
+*"If it does not, then it does not fit my case ... and I would rather know now than in two weeks."*
+
+**这一句让"没有"成为一个可接受的答案**,而不是需要回避的结论。
+
+---
+
+## 仍然保留的一句话
+
+*"If it does, the three things I would test are ..."*
+
+**这句留着,但它现在是验收清单,不是问题本身。** 它证明我不是在问一个笼统的问题 —— **我知道自己拿到之后要验什么。**
+
+---
+
+## 两周这个期限仍然成立
+
+**"about 2 weeks" 是这条线上第一个具体日期。** 两周后要么能测,要么他得解释为什么不能。
+
