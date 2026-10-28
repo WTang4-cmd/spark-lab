@@ -14,7 +14,7 @@ validation, productisation, deployment and benefit realisation — with each dec
 recorded, attributed and auditable.
 
 It is **in development**, not in production. It will be hosted on an SLB-managed server.
-A colleague runs a test instance today so the workflow can be reviewed.
+A working instance exists for review while it is in development.
 
 ## 2. The business requirement
 

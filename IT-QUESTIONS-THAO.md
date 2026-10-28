@@ -6,6 +6,18 @@
 
 ---
 
+## 给 IT 的任何材料里,不要出现这些
+
+| 不要出现 | 原因 |
+|---|---|
+| **任何临时部署地址**(域名、IP、端口) | 与审批无关,且会引出"这个跑在哪里"的追问 |
+| **"同事的服务器"** | 同上。要说部署形态,只说"SLB 管理的服务器,待批" |
+| **内部文件的路径** | 材料只给相关的几页,不要整份仓库 |
+
+**这不是隐瞒,是只给相关的东西。** 如果对方直接问"现在跑在哪",如实回答 —— **但不要主动写进材料里。**
+
+---
+
 ## 原则
 
 **他在两小时前刚更新了那份文档。所以文档里有的,一个字都不要问。**
@@ -53,14 +65,12 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
    The page is written for "Vendor/SAAS side configuration". Do we use the same route
    (`azureapprequest.es.slb.com`), or is there a different one for internal applications?
 
-4. **What hostname will this application get?** I assume it will not stay on a host:port — everything
-   else I have seen here lives under a hostname (for example the CI portal at
-   `ksa.ci.wec.slb.com`), which suggests an App Proxy published name rather than a port. If that is
-   right, what is the naming convention for WEC tools and what would ours be? I will register
-   `https://<that host>/auth/callback`.
+4. **What hostname will this application be published under?** I assume internal tools here are
+   published as App Proxy hostnames rather than host and port. Is there a naming convention for WEC
+   tools, and what would ours be? I will register `https://<that host>/auth/callback`.
 
-   While building, can I also register `http://localhost:3002/auth/callback` as a development URI?
-   Exact-match is enforced, so I need both from the start.
+   I would also like to register `http://localhost:3002/auth/callback` for local development. Exact
+   match is enforced, so I need both from the start.
 
 5. **Is PKCE expected, and is the app a confidential client** with a secret? Roughly how often does the
    secret need rotating — I would rather design for the rotation than retrofit it.
@@ -84,15 +94,13 @@ REF: INC014384827
 
 ## 两条推论的后果
 
-**域名会变,所以那个 `:8888` 链接是临时的。**
+**域名会是发布形态,不是 host:port。**
 
-现在已经发给同事的地址(`spark-lab.netpivot.top:8888`)只是测试用。**真正的地址会挂在 `wec.slb.com` 下面**,形态类似沙特的 `ksa.ci.wec.slb.com`。
-
-**对代码没有影响:** `OIDC.redirect_uri` 从环境变量读,换域名是改配置。**但已经发给别人的链接,到时候要重新发一次。**
+`redirect_uri` 从环境变量读,所以换域名是改配置,不是改代码。**代码不需要为此调整。**
 
 **SAQP 的分工要一次问清。**
 
-product owner 是应用的责任人,不是服务器管理员。**主动认下应用和文档,同时问清主机、系统扫描、网络归谁** —— 这样既显得清楚边界,又不会默默把不属于你的活儿扛下来。
+product owner 是应用的责任人,不是服务器管理员。主动认下应用和文档,同时问清主机、系统扫描、网络归谁 —— 这样既显得清楚边界,又不会默默把不属于你的活儿扛下来。
 
 ---
 
@@ -134,7 +142,7 @@ product owner 是应用的责任人,不是服务器管理员。**主动认下应
 | 第 1 条 | 会话里能拿到人名,`created_by` 变真名 |
 | 第 1 + 2 条 | **角色权限可以一起做**,不用手工映射表 |
 | 第 3 条 | 知道走哪个入口注册 |
-| 第 4 条 | 知道 redirect URI 能不能带 `:8888` —— **这条不通就部署不了** |
+| 第 4 条 | 知道正式域名和本地开发 URI —— **两条都要,否则登录进不去** |
 | 第 6 条 | 知道 SAQP 的准备工作归谁 |
 
-**第 4 条最容易被忽略,但它最硬:** 如果 Entra 不接受非标准端口,你现在的 `spark-lab.netpivot.top:8888` **整个方案就得换端口或换域名**。
+**第 4 条最容易被忽略,但它最硬:** Entra 的 redirect URI 是**精确匹配**。生产域名和本地开发 URI 必须**在申请时一起注册**,否则你在本地开发时根本登不进去 —— 而报错信息通常含糊得查不出原因。
