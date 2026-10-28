@@ -285,11 +285,23 @@ body::after {
   height: var(--header-h);
 }
 .brand { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
-.brand-mark { display: flex; align-items: center; gap: 7px; }
-.brand-mark .logo-text {
-  font-size: 19px; font-weight: 800; letter-spacing: 0.02em; color: var(--brand-600);
+/* Co-brand lockup: the company mark, a hairline, then the product's own mark and
+   name. Two brands, each in its own colour - recolouring the star to blue would
+   make it read as part of the corporate mark rather than as the product's.
+
+   Both marks are supplied artwork and carry their own clear space, so the sizes
+   below are the image boxes, not the ink. */
+.brand { display: flex; align-items: center; gap: 13px; flex: 0 0 auto; }
+.brand-slblogo { display: block; height: 34px; width: auto; }
+.brand-rule {
+  width: 1px; height: 24px; flex: 0 0 auto;
+  background: rgba(0, 20, 220, 0.2);
 }
-.brand-divider { font-size: 15px; font-weight: 500; color: var(--ink-700); letter-spacing: 0.01em; }
+.brand-star { display: block; width: 19px; height: 19px; flex: 0 0 auto; }
+.brand-divider {
+  font-size: 15.5px; font-weight: 700;
+  color: var(--brand-800); letter-spacing: -0.005em;
+}
 
 .nav { display: flex; align-items: center; gap: 4px; margin: 0 auto; }
 .nav a {
