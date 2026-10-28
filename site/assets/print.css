@@ -25,6 +25,41 @@
 
 @media print {
 
+  /* ------------------------------------------------------------------------
+     SLB blue is rgb(0, 20, 220). Sampled from the brand guidelines cover: of
+     the pixels on it, 50,293 are exactly that value and the next most common
+     colour is pure white. The palette is blue, white and black - there is no
+     blue-black in it, and the screen theme's navy is not a brand colour.
+
+     Rather than rewrite every rule, the tokens are redefined for print: the
+     page styles all reference --brand-* and --ink-*, so the document shifts to
+     the brand palette in one place instead of fifty.
+     ---------------------------------------------------------------------- */
+  :root {
+    --print-blue:  #0014DC;
+    --print-black: #000000;
+
+    --brand-900: #0014DC;
+    --brand-800: #0014DC;
+    --brand-700: #0014DC;
+    --brand-600: #0014DC;
+    --brand-500: #0014DC;
+    --brand-400: #0014DC;
+    --brand-300: #4C5AE6;
+    --brand-200: #B9C0F5;
+    --brand-100: #E2E4FB;
+    --brand-050: #FFFFFF;
+
+    --ink-900: #000000;
+    --ink-800: #000000;
+    --ink-700: #000000;
+    --ink-600: #000000;
+    --ink-500: #000000;
+    --ink-400: #0014DC;
+    --ink-300: #4C5AE6;
+    --success: #0014DC;
+  }
+
   /* Colour is information here — a status band, a stage, a rule. Ask for it. */
   html, body {
     -webkit-print-color-adjust: exact;

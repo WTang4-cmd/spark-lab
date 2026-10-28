@@ -86,9 +86,9 @@
         '<div class="pm-top">' +
           '<div class="pm-logo">' +
             '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-              '<path d="M16 2.6 27.6 9v14L16 29.4 4.4 23V9z" fill="#0f3d99"/>' +
+              '<path d="M16 2.6 27.6 9v14L16 29.4 4.4 23V9z" fill="#0014DC"/>' +
               '<path d="M16 6.6 23.8 11v10L16 25.4 8.2 21V11z" fill="#ffffff"/>' +
-              '<path d="M16 10.8 19.6 13v6L16 21.2 12.4 19v-6z" fill="#0f3d99"/>' +
+              '<path d="M16 10.8 19.6 13v6L16 21.2 12.4 19v-6z" fill="#0014DC"/>' +
             '</svg>' +
             '<span class="pm-wordmark">SLB</span>' +
           '</div>' +
