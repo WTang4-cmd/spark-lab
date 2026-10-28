@@ -89,7 +89,12 @@
                occupies 74% by 63% of a padded canvas - so no crop is applied. */
             '<img src="./assets/slb-logo-positive.png" alt="SLB" />' +
           '</div>' +
-          '<div class="pm-doctype">Spark Lab<br/>Solution record</div>' +
+          '<div class="pm-brand-right">' +
+            /* Cropped from the Spark Lab one-pager at 300 dpi. The lockup already
+               carries the SPARK LAB wording, so it is not set again in text. */
+            '<img src="./assets/spark-lab-logo.png" alt="Spark Lab" />' +
+            '<span class="pm-doctype">Solution record</span>' +
+          '</div>' +
         '</div>' +
         '<p class="pm-code">SOLUTION RECORD' +
           (p.version ? ' \u00b7 v' + ui.esc(p.version) : '') +
