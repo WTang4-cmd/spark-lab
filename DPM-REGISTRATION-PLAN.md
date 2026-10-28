@@ -139,6 +139,27 @@ DPM 首页 → **Registration** 悬停,三个选项:
 
 **`Application URL = https://wec.ci.slb.com/`** —— **这就是 Q4 真正在问的东西**。形态清楚了:不是 host:port,是 `*.slb.com` 下的主机名。
 
+### 一个要注意的差别:Spark Lab 不只是一个 CI 门户
+
+**KSA 那个是纯 CI 门户,所以它填 `Domain = Quality`。**
+
+**Spark Lab 覆盖三条线:CI、HTC、Double the Value。** 前两条大概率还在 Quality / Performance Improvement 下,**但 Double the Value 是面向客户和收入的**,不属于 Quality 域。
+
+**所以 Domain / Category 这一项不能照抄,要自己判断:**
+
+| 选项 | 后果 |
+|---|---|
+| 照抄 `Quality / Integrity Assurance` | 简单,但可能把"Double the Value"类项目归到了错的域 |
+| 选一个更宽的域 | 更准确,但可能触发不同的 Portfolio Owner 和审查路径 |
+
+**建议在工单里问一句:**
+
+> "The closest precedent I have is a WEC CI portal registered under Domain Quality / Business Capability
+> Performance Improvement. This portal also covers HTC and Double-the-Value workstreams — is Quality the
+> right domain, or should it sit somewhere broader?"
+
+**这一句比填错强:** Domain 决定 Portfolio、决定 Business Portfolio Owner、决定审查走谁。**填错以后要改,比现在问一句麻烦得多。**
+
 ### 需要改的
 
 | 字段 | KSA 的值 | Spark Lab |

@@ -61,16 +61,18 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
 
 **The registration itself**
 
-3. **Our tool is internal** — built by a CHG Well Construction team, running on an SLB-managed server.
-   The page is written for "Vendor/SAAS side configuration". Do we use the same route
-   (`azureapprequest.es.slb.com`), or is there a different one for internal applications?
+3. **Our tool is internal** — Spark Lab Portal, built by a CHG Well Construction team and covering the
+   CI, HTC and Double-the-Value workstreams. The page is written for "Vendor/SAAS side configuration".
+   Do we use the same route (`azureapprequest.es.slb.com`), or is there a different one for internal
+   applications?
 
-4. **What hostname will this application be published under?** I assume internal tools here are
-   published as App Proxy hostnames rather than host and port. Is there a naming convention for WEC
-   tools, and what would ours be? I will register `https://<that host>/auth/callback`.
+4. **What hostname will this application be published under?** I have seen internal WEC tools published
+   as App Proxy hostnames under slb.com rather than host and port — `wec.ci.slb.com` for example. Is
+   there a naming convention for WEC tools, and what would ours be?
 
-   I would also like to register `http://localhost:3002/auth/callback` for local development. Exact
-   match is enforced, so I need both from the start.
+   I would like to register both `https://<that host>/auth/callback` and
+   `http://localhost:3002/auth/callback` at request time. Exact match is enforced, so I need both from
+   the start or I cannot develop against it.
 
 5. **Is PKCE expected, and is the app a confidential client** with a secret? Roughly how often does the
    secret need rotating — I would rather design for the rotation than retrofit it.
