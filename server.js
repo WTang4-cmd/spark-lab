@@ -18,6 +18,70 @@ const store = require('./store.js');
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
 const ROOT = path.join(__dirname, 'site');
+
+/* ---------------------------------------------------------------- identity --
+   Where the acting user's name comes from. One function decides it, so the source
+   can change without touching any route.
+
+   Today the source is the reverse proxy: it authenticates the caller and is
+   expected to pass the name through a header. That is the seam OIDC will occupy,
+   whichever way IT answers — if the proxy does SSO, it keeps passing the name and
+   nothing here changes; if the application does OIDC, resolveActor reads a signed
+   session instead and the rest of the code is untouched.
+
+   The header is only trusted from a known peer. Before this, any client could send
+   `X-SparkLab-Actor: DGM` and every record it touched would be attributed to the
+   DGM. A header is a claim, not an identity, unless you know who sent it. */
+const TRUSTED_PROXY = (process.env.SPARKLAB_TRUSTED_PROXY || '')
+  .split(',').map((x) => x.trim()).filter(Boolean);
+
+const OIDC = {
+  /* Default off. The application-side flow is not implemented: whether it is
+     needed at all depends on whether SSO terminates at the proxy, which is the
+     open question with IT. The block exists so the answer has somewhere to land. */
+  enabled: process.env.SPARKLAB_OIDC === '1',
+  issuer: process.env.SPARKLAB_OIDC_ISSUER || null,
+  client_id: process.env.SPARKLAB_OIDC_CLIENT_ID || null,
+  client_secret: process.env.SPARKLAB_OIDC_CLIENT_SECRET || null,
+  redirect_uri: process.env.SPARKLAB_OIDC_REDIRECT_URI || null,
+  scopes: process.env.SPARKLAB_OIDC_SCOPES || 'openid profile email'
+};
+
+function isTrustedPeer(req) {
+  const ip = (req.socket && req.socket.remoteAddress) || '';
+  const normalised = ip.replace(/^::ffff:/, '');
+  if (normalised === '127.0.0.1' || normalised === '::1') return true;
+  return TRUSTED_PROXY.indexOf(normalised) >= 0;
+}
+
+function basicUserOf(req) {
+  const h = req.headers.authorization || '';
+  const m = /^Basic\s+(.+)$/i.exec(h);
+  if (!m) return null;
+  try {
+    const decoded = Buffer.from(m[1], 'base64').toString('utf8');
+    const idx = decoded.indexOf(':');
+    return idx > 0 ? decoded.slice(0, idx) : null;
+  } catch (e) { return null; }
+}
+
+/* The single place that answers "who is acting". Returns the name and where it
+   came from, because a name without its source is not evidence. */
+function resolveActor(req) {
+  const forwarded = req.headers['x-sparklab-actor'] || req.headers['x-remote-user'] || null;
+  if (forwarded) {
+    if (!isTrustedPeer(req)) {
+      /* Recorded rather than silently dropped: a forged header is worth knowing
+         about, and a silent ignore would look like the header simply was not set. */
+      console.warn(`[identity] rejected actor header from untrusted peer ${req.socket.remoteAddress}`);
+      return { actor: null, source: 'rejected-untrusted-peer' };
+    }
+    return { actor: String(forwarded), source: 'proxy-header' };
+  }
+  const basic = basicUserOf(req);
+  if (basic) return { actor: basic, source: 'basic-auth' };
+  return { actor: null, source: 'none' };
+}
 const LIVE_PROJECTION = process.env.LIVE_PROJECTION === '1';
 
 const MIME = {
@@ -62,6 +126,16 @@ const server = http.createServer((req, res) => {
   const log = `${new Date().toISOString()} ${req.method} ${pathname}`;
 
   // --- ops endpoints -------------------------------------------------------
+  if (pathname === '/whoami') {
+    /* Lets the proxy be verified from outside: once SSO is in place this should
+       return the signed-in user and the source it came from. It deliberately does
+       not echo anything else. */
+    const r = resolveActor(req);
+    return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
+      trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled }),
+      { 'content-type': 'application/json' });
+  }
+
   if (pathname === '/health') {
     console.log(`${log} → 200`);
     return send(res, 200, JSON.stringify({ status: 'ok', service: 'spark-lab-preview', port: PORT }),
@@ -140,18 +214,8 @@ const server = http.createServer((req, res) => {
             authenticated the caller — this is real identity, not a claim
          3. null, which the record then reports honestly as unattributed
        §5.2.1 makes owner accountability required, so this matters. */
-    const basicUser = (() => {
-      const h = req.headers.authorization || '';
-      const m = /^Basic\s+(.+)$/i.exec(h);
-      if (!m) return null;
-      try {
-        const decoded = Buffer.from(m[1], 'base64').toString('utf8');
-        const idx = decoded.indexOf(':');
-        return idx > 0 ? decoded.slice(0, idx) : null;
-      } catch (e) { return null; }
-    })();
-    const actorHeader = req.headers['x-sparklab-actor'] || req.headers['x-remote-user'] || null;
-    const actor = actorHeader || basicUser || null;
+    const resolved = resolveActor(req);
+    const actor = resolved.actor;
     const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
 
     /* Over-size bodies are answered with 413 rather than dropped mid-stream: a
