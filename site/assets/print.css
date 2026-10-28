@@ -1,0 +1,219 @@
+/* ============================================================================
+   Print — a solution record you can hand to someone.
+
+   Loaded only by the product detail page. Everything on screen stays as it is;
+   this file describes the sheet of paper instead: an A4 page, an SLB masthead,
+   the record itself, and a footer that identifies the page once it is separated
+   from its siblings.
+
+   The blue is printed as a solid, not as the on-screen gradient. A gradient
+   survives on a screen and muddies on a printer, and the logo is the one thing
+   that must not look wrong on paper.
+   ========================================================================== */
+
+/* ---------- screen: hide what belongs on paper ----------
+   This sheet is linked by the page and therefore applies on screen too, so the
+   blocks that exist only to be printed have to be removed here. Without this the
+   masthead renders above the page's own heading and the record appears twice. */
+.print-only { display: none; }
+
+/* ---------- the sheet ---------- */
+@page {
+  size: A4;
+  margin: 15mm 14mm 18mm;
+}
+
+@media print {
+
+  /* Colour is information here — a status band, a stage, a rule. Ask for it. */
+  html, body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #fff !important;
+  }
+  body {
+    font-size: 9.5pt;
+    line-height: 1.5;
+    color: var(--ink-800);
+  }
+
+  /* ---------- nothing that is navigation ---------- */
+  .site-header,
+  .site-footer,
+  .foot-bar,
+  nav.nav,
+  .crumbs,
+  .detail-actions,
+  .toast-wrap,
+  .btn,
+  .btn-quiet,
+  .skip-link,
+  [data-action] {
+    display: none !important;
+  }
+
+  /* The ambient background is two fixed, full-bleed layers. On screen they sit
+     behind the glass; on paper a fixed layer fills the sheet, which printed as a
+     solid pale-blue block over the last page. */
+  body::before,
+  body::after { display: none !important; }
+  .modal-backdrop { display: none !important; }
+
+  /* ---------- nothing that is decoration ---------- */
+  .glass,
+  .detail-hero,
+  .detail-card,
+  .solution-card {
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  body * { box-shadow: none !important; }
+
+  /* The cover artwork is a screen asset. On paper it costs ink and says nothing. */
+  .detail-cover { display: none !important; }
+
+  /* The masthead already carries the name, the stage and the business line, so
+     the on-page title would print it a second time. Keep the page's own
+     identifying strip — owner, technical owner, updated — and drop the rest. */
+  .detail-head .detail-name,
+  .detail-head .detail-tagline,
+  .detail-head .detail-tags { display: none !important; }
+
+  /* Interactive chrome: nothing here can be clicked on paper. */
+  .detail-readiness,
+  .detail-availability,
+  .shot-tabs { display: none !important; }
+
+  /* ---------- only on paper ---------- */
+  .print-only { display: block !important; }
+  /* .print-foot is a flex row, and the rule above would flatten it. */
+  .print-foot { display: flex !important; }
+
+  /* The reveal utility animates blocks into view. On paper there is nothing to
+     animate, so neutralise it — but do not hide it: .reveal marks content, and
+     hiding it deleted most of the record. */
+  .reveal, .reveal.is-in, [class*="reveal"] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+    visibility: visible !important;
+  }
+
+  .print-masthead {
+    border-bottom: 2.5pt solid var(--brand-700);
+    padding-bottom: 7mm;
+    margin-bottom: 8mm;
+  }
+  .pm-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10mm;
+    margin-bottom: 6mm;
+  }
+  .pm-logo { display: flex; align-items: center; gap: 3mm; }
+  .pm-logo svg { width: 11mm; height: 11mm; }
+  .pm-wordmark {
+    font-size: 13pt; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--brand-800);
+  }
+  .pm-doctype {
+    font-size: 7.5pt; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ink-400);
+    text-align: right;
+  }
+  .pm-code {
+    font-size: 8pt; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--brand-600);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 2mm;
+  }
+  .pm-title {
+    font-size: 19pt; font-weight: 700; line-height: 1.2;
+    color: var(--brand-900);
+    letter-spacing: -0.01em;
+    margin-bottom: 5mm;
+  }
+  .pm-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4mm 6mm;
+    border-top: 0.5pt solid var(--brand-200);
+    padding-top: 4mm;
+  }
+  .pm-meta div { min-width: 0; }
+  .pm-meta span {
+    display: block;
+    font-size: 6.5pt; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-400);
+    margin-bottom: 1mm;
+  }
+  .pm-meta b {
+    display: block;
+    font-size: 9pt; font-weight: 600; color: var(--brand-900);
+    line-height: 1.35;
+  }
+
+  /* ---------- headings ---------- */
+  h1, h2, h3, .h1, .h2, .h3, .detail-section-h, .eyebrow {
+    color: var(--brand-800) !important;
+    break-after: avoid;
+  }
+  .eyebrow {
+    font-size: 7pt !important;
+    letter-spacing: 0.16em !important;
+    color: var(--brand-600) !important;
+    margin-bottom: 2mm !important;
+  }
+  .sub { color: var(--ink-600); font-size: 9.5pt; }
+  p, li { orphans: 3; widows: 3; }
+
+  /* ---------- blocks ---------- */
+  .detail-section,
+  .detail-card,
+  .fact,
+  .kv,
+  .lifecycle-step,
+  .stat,
+  table, tr, blockquote, figure {
+    break-inside: avoid;
+  }
+  .detail-section { margin-bottom: 6mm !important; }
+
+  /* ---------- footer that identifies the sheet ---------- */
+  .print-foot {
+    margin-top: 9mm;
+    border-top: 0.5pt solid var(--brand-200);
+    padding-top: 3mm;
+    display: flex;
+    justify-content: space-between;
+    gap: 8mm;
+    font-size: 7pt;
+    color: var(--ink-400);
+  }
+  .print-foot b { color: var(--ink-600); font-weight: 600; }
+  .print-foot .pf-right {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* .related-meta truncates with nowrap + ellipsis to keep a tidy grid on screen.
+     On paper that eats the end of a figure - "$62..." reads as a corrupt number
+     rather than a rounded one. Only that line is loosened; the card layout is
+     untouched, because a broader selector flattened the whole grid. */
+  .related-meta {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  /* ---------- a link is useless on paper ---------- */
+  a[href^="http"]::after,
+  a[href^="./"]::after { content: ""; }
+}

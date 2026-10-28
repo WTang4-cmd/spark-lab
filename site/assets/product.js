@@ -76,6 +76,44 @@
       '</div>';
   }
 
+  /* ------------------------------------------------------------------ print */
+  /* Shown only on paper. The masthead is what a reader sees when the page is
+     separated from the rest of the stack, and the footer is what identifies it
+     once it has been. Neither is visible on screen. */
+  function printMasthead(p) {
+    var lines = (p.businessLines && p.businessLines.length) ? p.businessLines.join(' \u00b7 ') : '\u2014';
+    return '<div class="print-only print-masthead">' +
+        '<div class="pm-top">' +
+          '<div class="pm-logo">' +
+            '<svg viewBox="0 0 32 32" aria-hidden="true">' +
+              '<path d="M16 2.6 27.6 9v14L16 29.4 4.4 23V9z" fill="#0f3d99"/>' +
+              '<path d="M16 6.6 23.8 11v10L16 25.4 8.2 21V11z" fill="#ffffff"/>' +
+              '<path d="M16 10.8 19.6 13v6L16 21.2 12.4 19v-6z" fill="#0f3d99"/>' +
+            '</svg>' +
+            '<span class="pm-wordmark">SLB</span>' +
+          '</div>' +
+          '<div class="pm-doctype">Spark Lab<br/>Solution record</div>' +
+        '</div>' +
+        '<p class="pm-code">SOLUTION RECORD' +
+          (p.version ? ' \u00b7 v' + ui.esc(p.version) : '') +
+          ' \u00b7 ' + ui.esc(p.slug) + '</p>' +
+        '<h1 class="pm-title">' + ui.esc(p.name) + '</h1>' +
+        '<div class="pm-meta">' +
+          '<div><span>Business line</span><b>' + ui.esc(lines) + '</b></div>' +
+          '<div><span>Strategic alignment</span><b>' + ui.esc(alignLabel(p.alignment)) + '</b></div>' +
+          '<div><span>Stage</span><b>' + ui.esc(stageLabel(p.stage)) + '</b></div>' +
+          '<div><span>Last updated</span><b>' + ui.esc(p.lastUpdated || '\u2014') + '</b></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function printFoot(p) {
+    return '<div class="print-only print-foot">' +
+        '<span><b>Spark Lab</b> \u00b7 CHG Well Construction \u00b7 Solution Catalog</span>' +
+        '<span class="pf-right">' + ui.esc(p.slug) + '</span>' +
+      '</div>';
+  }
+
   /* ------------------------------------------------------------------- hero */
   function heroHtml(p) {
     return '<nav class="crumbs" aria-label="Breadcrumb">' +
@@ -134,6 +172,8 @@
               ui.icon('i-users', 15, 1.9) + ' Contact solution owner</button>' +
             '<button class="btn-quiet" type="button" data-action="copy-link" data-url="' + ui.esc(window.location.href) + '">' +
               ui.icon('i-link', 15, 1.9) + ' Copy shareable link</button>' +
+            '<button class="btn-quiet" type="button" data-action="download-pdf" data-slug="' + ui.esc(p.slug) + '">' +
+              ui.icon('i-download', 15, 1.9) + ' Download PDF</button>' +
           '</div>' +
         '</div>' +
       '</header>';
@@ -357,14 +397,15 @@
     if (meta) meta.setAttribute('content', p.tagline + '. ' + p.description.slice(0, 120));
 
     var root = $('#product-root');
-    root.innerHTML = heroHtml(p) + adoptionHtml(p) +
+    root.innerHTML = printMasthead(p) + heroHtml(p) + adoptionHtml(p) +
       '<div class="detail-body section" style="margin-top:26px">' +
         '<div class="detail-main">' +
           overviewHtml(p) + valueHtml(p) + screenshotsHtml(p) + deploymentHtml(p) +
         '</div>' +
         sideHtml(p) +
       '</div>' +
-      relatedHtml(p);
+      relatedHtml(p) +
+      printFoot(p);
 
     ui.observeReveal(root);
   }
@@ -399,6 +440,12 @@
         ui.toast('Pilot interest registered', (product ? product.name : 'This solution') + ' is in the ' +
           (product ? stageLabel(product.stage) : 'Sandbox') + '. ' +
           (product ? MP.sponsors(product)[0].name : 'The business owner') + ' will be in touch about joining the pilot.');
+        return;
+      }
+      if (kind === 'download-pdf') {
+        /* Print stylesheet does the work; the dialog's "Save as PDF" is the
+           download. No server round trip, no generated file to keep in step. */
+        window.print();
         return;
       }
       if (kind === 'notify-owner') {
