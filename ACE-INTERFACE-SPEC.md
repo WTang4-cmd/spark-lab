@@ -110,6 +110,31 @@ The wording does not have to match the example above. The shape and the codes do
 
 ---
 
+## One requirement that follows from ACE being multi-model
+
+ACE is a routing layer, not a single model. The console offers `GPT 5.2`, `GPT 4.1`, `Gemini 3` and
+`Claude Sonnet 4.6`, with `Auto` marked coming soon.
+
+**That matters here, because a fixed output shape is the whole contract.** A model that returns the
+thirteen fields with the permitted values is usable; one that returns twelve, or writes "Medium risk"
+where `Medium` was required, is not. The shape has to hold whichever model answers.
+
+So:
+
+1. **Please pin the model for this integration.** Do not route it automatically. `Auto` is the one
+   option that makes the contract unpredictable, because the answer changes with the router.
+2. **Name the model and version in the response or the endpoint description**, so the call can be
+   attributed. We store both `model_version` and `prompt_version` on every record already, so an
+   output that changes can be traced to a change in prompt or in model rather than argued about.
+3. **Expect the acceptance test to be run once per model** if the model can change. A pass on
+   `GPT 5.2` is not evidence for `Gemini 3`.
+
+None of this is a complaint about multi-model routing. It is useful — no lock-in, and the choice of
+model stays with ACE. It simply means the field contract must be tested against the model that will
+actually be used, not against whichever one happened to answer first.
+
+---
+
 ## What happens on a bad response
 
 The application validates every response against the thirteen keys and the enum values. If
