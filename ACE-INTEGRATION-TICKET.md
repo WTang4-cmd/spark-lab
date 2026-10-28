@@ -50,6 +50,68 @@ IT Digital Enablement / AI Governance → 治理
 
 ---
 
+## 先别提工单 —— 先问一个名字
+
+**用户的判断是对的,而且这一点很容易被忽略:**
+
+> **上一张单的路径就是:服务台解决不了 → 升级给产品负责人。再提一张,大概率还是这条路径。**
+
+**所以"再提一张单"本身不是解法。** 但两件事要分开:
+
+| 写法 | 会去哪 |
+|---|---|
+| "我需要 ACE 的帮助",或业务应用选错 | 服务台 → 升级 → Hatem |
+| **"集成/API 请求,按 ACE 文档归 DES & D&A Pune 所有"** | **有机会直接进集成组** |
+
+**关键在"点名"。不点名就按默认路由走。**
+
+**而更好的做法是不参加抽签。** 已经有一条到 Hatem 的直接通道,那就用它问一句:
+
+### 给 Hatem 的短信(不是提问,是请求转接)
+
+> Hi Hatem,
+>
+> One follow-up, and it is a small one.
+>
+> I understand from the ACE documentation that the integration and API roadmap sits with the Digital
+> Enterprise Systems and Data & Analytics teams in Pune, rather than with the product. Before I raise
+> another ticket — the last one came to you, which is probably where it would land again — could you
+> point me at the right person on that side, or forward the request to them?
+>
+> The ask is one page and I have attached it. One stateless call: text in, thirteen fields out. Nothing
+> bespoke, and not urgent.
+>
+> If it is simpler to say "there is nothing on the roadmap, stop asking", that is a perfectly good
+> answer and it closes the loop for me.
+>
+> Best regards,
+> Tang Wei
+
+**为什么这封比工单好:**
+
+**① 它承认了路由问题,而不是假装没有。** *"the last one came to you, which is probably where it would land again"* —— 这句话让他知道你不是在浪费他时间。
+
+**② 它给了一个不用帮忙的出口。** *"If it is simpler to say there is nothing on the roadmap, that is a perfectly good answer"* —— **允许对方说 no,回复率会高得多。**
+
+**③ 它请求的是转接,不是解答。** **转接是他一秒钟能做的事;解答需要他去问别人。** 求小的,得到的多。
+
+---
+
+## 隐私问题完全不要经过 Hatem
+
+**`Controlled AI Tools` 的登记和保留期,归 AI Governance / Integrity —— 和产品负责人无关。**
+
+**而且这个问题和接口问题最好分开走:**
+
+| 问题 | 走哪 |
+|---|---|
+| 有没有接口 | Hatem 转接 → DES/D&A |
+| 保留期与访问 | **Integrity / Privacy**,独立问 |
+
+**混在一张单里,会被当成一个问题转一圈回到起点。**
+
+---
+
 ## 要提的工单
 
 **路径:** ESM → Information Technology → IT – Need Help? → **Create an IT Ticket for Business Application** → Business Application 选 **"Ace (SLB's Internal Generative AI Application)"**
