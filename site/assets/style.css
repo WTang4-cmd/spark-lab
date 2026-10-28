@@ -118,11 +118,29 @@
   letter-spacing: -0.015em;
   color: var(--brand-700);
 }
+
+/* One colour per engine, sampled from the programme slides:
+   Foundry #FBA011, Sandbox #5DD6CB, Cognitive Studio #9A9A9A. */
+.layer--foundry .layer-title { color: #D98800; }
+.layer--sandbox .layer-title { color: #2BA79B; }
+.layer--studio  .layer-title { color: #8A8F98; }
+.layer--foundry .layer-icon { box-shadow: 0 8px 18px -10px rgba(251, 160, 17, 0.85), inset 0 0 0 1px rgba(251, 160, 17, 0.18); }
+.layer--sandbox .layer-icon { box-shadow: 0 8px 18px -10px rgba(93, 214, 203, 0.9), inset 0 0 0 1px rgba(93, 214, 203, 0.22); }
+.layer--studio  .layer-icon { box-shadow: 0 8px 18px -10px rgba(112, 70, 255, 0.7), inset 0 0 0 1px rgba(112, 70, 255, 0.16); }
+/* The three marks are the supplied artwork from the programme slides, one per
+   engine, each in its own colour: Foundry amber, Sandbox teal, Cognitive Studio
+   purple on a neutral tile. The tile is flat white because a tinted tile fights
+   the amber and the teal, which are two of the three marks' own colours. */
+.layer-mark {
+  display: block;
+  width: 38px; height: 38px;
+  object-fit: contain;
+}
 .layer-icon {
-  width: 46px; height: 46px;
+  width: 50px; height: 50px;
   display: grid; place-items: center;
   border-radius: 12px;
-  background: linear-gradient(150deg, #ffffff, #dbeafe);
+  background: #fff;
   box-shadow: 0 6px 14px -8px rgba(11, 42, 109, 0.6), inset 0 1px 0 #fff;
 }
 .layer-body {
