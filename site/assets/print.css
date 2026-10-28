@@ -150,11 +150,13 @@
     gap: 10mm;
     margin-bottom: 6mm;
   }
-  .pm-logo { display: flex; align-items: center; gap: 3mm; }
-  .pm-logo svg { width: 11mm; height: 11mm; }
-  .pm-wordmark {
-    font-size: 13pt; font-weight: 700; letter-spacing: 0.02em;
-    color: var(--brand-800);
+  /* The logo file includes its own clear space, so the box below is the mark
+     plus breathing room rather than the mark alone. */
+  .pm-logo { display: flex; align-items: center; }
+  .pm-logo img {
+    display: block;
+    width: 26mm;
+    height: auto;
   }
   .pm-doctype {
     font-size: 7.5pt; font-weight: 700; letter-spacing: 0.16em;
