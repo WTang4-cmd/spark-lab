@@ -136,7 +136,7 @@
 
   /* ------------------------------------------------------------ I2 status --- */
   /* How far the record is from satisfying I2, and precisely what is missing.
-     "2 of 3 scores" is useless; "one more score, and it must be the domain SME"
+     "2 of 3 scores" is useless; "one more score, and it must be the domain expert"
      is actionable. */
   function i2Status(record, cfg) {
     var c = cfg || config();
@@ -149,7 +149,7 @@
       missing.push((c.required_scores - scorers.length) + ' more score' +
         ((c.required_scores - scorers.length) === 1 ? '' : 's') + ' (has ' + scorers.length + ' of ' + c.required_scores + ')');
     }
-    if (c.require_sme && !sme.length) missing.push('a domain SME must score it');
+    if (c.require_sme && !sme.length) missing.push('a Domain SME or TLM Mgr must score it');
 
     /* one scorer must not supply two scores — that would fake the quorum */
     var names = scorers.map(function (s) { return esc(s.scorer).trim().toLowerCase(); });
@@ -258,7 +258,7 @@
   /* The four things a Gate 1 review needs, mirroring the layout of the other
      gates so the surfaces stay consistent. */
   var EVIDENCE = [
-    { key: 'scores',     label: 'Panel Scores',   question: 'Have 3 scorers scored it, including a domain SME?' },
+    { key: 'scores',     label: 'Panel Scores',   question: 'Have 3 scorers scored it, including a Domain SME or TLM Mgr?' },
     { key: 'value_thesis', label: 'Value Thesis', question: 'Is the value stated, and against which priority?' },
     { key: 'alignment',  label: 'Priority Alignment', question: 'Which strategic priority does it serve?' },
     { key: 'duplication', label: 'Duplication Check', question: 'Is this already covered elsewhere in the portfolio?' }
@@ -275,7 +275,7 @@
     var scores;
     if (!status.count) scores = { level: LEVELS.LOW, note: 'no panel score has been recorded' };
     else if (!status.satisfied) scores = { level: LEVELS.LOW, note: status.missing.join('; ') };
-    else scores = { level: LEVELS.HIGH, note: status.count + ' scores recorded, including a domain SME' };
+    else scores = { level: LEVELS.HIGH, note: status.count + ' scores recorded, including a Domain SME or TLM Mgr' };
 
     var thesis = esc(r.hypothesis).trim() || esc((r.value_thesis || {}).summary).trim();
     var value_thesis = !thesis
