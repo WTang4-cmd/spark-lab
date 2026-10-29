@@ -43,7 +43,7 @@
     { key: 'TDM', label: 'TDM' },
     { key: 'BLM', label: 'BLM' },
     { key: 'HRM', label: 'HRM' },
-    { key: 'SME', label: 'Domain SME' },
+    { key: 'SME', label: 'Domain SME/TLM Mgr' },
     { key: 'other', label: 'Other' }
   ];
 
