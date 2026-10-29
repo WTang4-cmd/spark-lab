@@ -982,86 +982,116 @@
   }
 
   /* ------------------------------------------------------- SixPager (Step 5) */
+  /* Six factors, not eleven sections. A section can say the same thing as the one
+     before it - this document used to print current_state as the problem statement
+     whenever the two matched - whereas a factor is a question, and two identical
+     questions are one question. Writing the document as questions is what keeps it
+     from repeating itself.
+
+     Each factor carries a state, because the honest answer to "can this be
+     generated" is "partly". answered means a reader can act on it. needs_author
+     means the engine has written what it can and a person must finish it, and the
+     `needs` line says what is missing rather than leaving a gap that reads as an
+     oversight. */
   function buildSixPager(result) {
     var r = result.record, d = r.derived, s = result.signal;
     var costs = ['Discovery and process mapping', 'Data access and integration', 'Build and model work',
       'Pilot support and training', 'Ongoing support and model governance'];
+    var problemText = (r.problem_statement === d.problem_statement) ? d.current_state : r.problem_statement;
+
+    var factors = [
+      {
+        key: 'problem_and_evidence',
+        title: 'Problem and evidence',
+        question: 'What is wrong, how do we know, and what has already been tried?',
+        state: 'needs_author',
+        needs: 'What has already been attempted here, and why it did not work. ' +
+               'Without that, the reader cannot tell this apart from the version someone tried before.',
+        body: [problemText],
+        list: (problemText === d.current_state
+                /* The body already is the current state, so repeating it as a
+                   bullet said the same sentence twice - which is the exact fault
+                   that turned eleven sections into six factors. */
+                ? []
+                : ['Today: ' + d.current_state])
+              .concat(['The workflow is manual, its quality depends on the individual, and no structured record is produced for later analysis.'])
+      },
+      {
+        key: 'what_changes',
+        title: 'What changes',
+        question: 'What would be different, and for whom?',
+        state: 'answered',
+        body: [
+          d.proposed_solution,
+          'Execution continues to sit with the accountable role; the system assembles the evidence and proposes, the human decides.'
+        ]
+      },
+      {
+        key: 'what_its_worth',
+        title: 'What it is worth',
+        question: 'What is the value, and where does that number come from?',
+        state: 'answered',
+        body: [
+          d.business_value + ' Cost reduction is graded ' + d.cost_reduction_potential +
+            ' and revenue potential ' + d.revenue_potential + '.',
+          d.expected_time_savings === 'Unknown'
+            ? 'No time saving is claimed: the submission did not state one, and none has been modelled in its place.'
+            : 'Time returned to the business: ' + d.expected_time_savings + '.',
+          'Values are graded at intake, not quantified. Any figure is validated with Finance at Gate 6 before it is reported as realised.'
+        ]
+      },
+      {
+        key: 'what_it_takes',
+        title: 'What it takes',
+        question: 'What would it require, who owns it, and what is the route?',
+        state: 'needs_author',
+        needs: 'A named operations owner and a named business owner for this work. ' +
+               'A route without an accountable person is a plan, not a commitment.',
+        body: ['A small delivery team over one to two quarters, and the following from the business:'],
+        list: costs.concat(s.resources).concat([
+          'Foundry — Gate 1: prioritisation and scoring by the Foundry panel',
+          'Sandbox — Gate 2: bounded experiment against the baseline',
+          'Cognitive Studio — Gate 4: build with a model card where AI is involved',
+          'Deployment — Gate 5: release with rollback and a named operations owner'
+        ])
+      },
+      {
+        key: 'what_could_go_wrong',
+        title: 'What could go wrong',
+        question: 'How does this fail, and what holds if it does?',
+        state: 'answered',
+        body: ['Risk assessed as ' + d.risk + '.'],
+        list: [
+          'Data access may extend the timeline beyond the estimate.',
+          'Adoption depends on the workflow fitting how crews actually work.',
+          'Estimates are unvalidated until Finance reviews the baseline.',
+          d.risk === 'High'
+            ? 'Any operational or safety dependency requires HSE review before deployment.'
+            : 'Scope creep beyond the described workflow should be parked, not absorbed.'
+        ]
+      },
+      {
+        key: 'how_we_will_know',
+        title: 'How we will know',
+        question: 'What would show, after the fact, that this worked?',
+        state: 'needs_author',
+        needs: 'The author must name the measure and the number that would count as success. ' +
+               'The engine has no way to know what "working" means for this work, and a ' +
+               'template answer here is the one a panel will reject.',
+        body: ['Measured against a baseline captured before the pilot starts:'],
+        list: s.metrics.concat(['Adoption: active users and locations', 'Data quality: completeness of the generated record'])
+      }
+    ];
+
     return {
       provider: CONFIG.provider,
       title: r.title,
       code: r.code,
-      sections: [
-        {
-          key: 'executive_summary', title: 'Executive Summary',
-          body: [d.overview, d.business_value + ' Cost reduction potential is graded ' + d.cost_reduction_potential +
-            ' and revenue potential ' + d.revenue_potential +
-            ', with ' + d.expected_time_savings + ' returned to the business.',
-            'Aligned to ' + alignmentLabel(r.priority_id) + ' and suggested for the ' + d.suggested_business_line +
-            ' business line at ' + d.suggested_stage + ' with ' + d.complexity.toLowerCase() + ' implementation complexity and ' +
-            d.risk.toLowerCase() + ' risk.' +
-            ' Suggested next step: ' + d.assessment.suggested_next_step.label + ' — ' + d.assessment.suggested_next_step.reason + '.']
-        },
-        {
-          key: 'problem_statement', title: 'Problem Statement',
-          body: [r.problem_statement === d.problem_statement ? d.current_state : r.problem_statement, d.current_state]
-        },
-        {
-          key: 'current_state', title: 'Current State',
-          body: [d.current_state,
-            'The workflow is manual, its quality depends on the individual, and no structured record is produced for later analysis.']
-        },
-        {
-          key: 'future_state', title: 'Future State',
-          body: [d.proposed_solution,
-            'Execution continues to sit with the accountable role; the system assembles the evidence and proposes, the human decides.']
-        },
-        {
-          key: 'business_value', title: 'Business Value',
-          body: [d.business_value, 'Value is graded, not quantified, at intake. Any figure must be validated with Finance at Gate 6 before it is reported as realised.']
-        },
-        {
-          key: 'cost_reduction', title: 'Cost Reduction',
-          body: ['Potential graded ' + d.cost_reduction_potential + ', driven by removed manual effort and avoided rework. ' +
-            'No figure is quoted at intake: the baseline is confirmed with Finance at Gate 6, not asserted here.']
-        },
-        {
-          key: 'revenue_opportunity', title: 'Revenue Opportunity',
-          body: ['Potential graded ' + d.revenue_potential + ' through faster, more consistent delivery. ' +
-            'Assumes adoption across the ' + d.suggested_business_line + ' business line; the figure is validated with Finance before it is ever reported.']
-        },
-        {
-          key: 'resources_required', title: 'Resources Required',
-          body: ['A small delivery team over one to two quarters, and the following from the business:'],
-          list: costs.concat(s.resources)
-        },
-        {
-          key: 'risks', title: 'Risks',
-          body: ['Risk assessed as ' + d.risk + '.'],
-          list: [
-            'Data access may extend the timeline beyond the estimate.',
-            'Adoption depends on the workflow fitting how crews actually work.',
-            'Estimates are unvalidated until Finance reviews the baseline.',
-            d.risk === 'High'
-              ? 'Any operational or safety dependency requires HSE review before deployment.'
-              : 'Scope creep beyond the described workflow should be parked, not absorbed.'
-          ]
-        },
-        {
-          key: 'success_metrics', title: 'Success Metrics',
-          body: ['Measured against a baseline captured before the pilot starts:'],
-          list: s.metrics.concat(['Adoption: active users and locations', 'Data quality: completeness of the generated record'])
-        },
-        {
-          key: 'implementation_path', title: 'Implementation Path',
-          body: ['Suggested route through the operating layers. Gate decisions remain with the Foundry panel and domain owners.'],
-          list: [
-            'Foundry — Gate 1: prioritisation and scoring by the Foundry panel',
-            'Sandbox — Gate 2: bounded experiment against the baseline',
-            'Cognitive Studio — Gate 4: build with a model card where AI is involved',
-            'Deployment — Gate 5: release with rollback and a named operations owner'
-          ]
-        }
-      ]
+      factors: factors,
+      outstanding: factors.filter(function (f) { return f.state === 'needs_author'; }).length,
+      /* Kept so anything still reading .sections - saved briefs, older renderers -
+         does not have to change shape to keep working. */
+      sections: factors
     };
   }
 

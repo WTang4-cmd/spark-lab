@@ -362,17 +362,37 @@
     step(progressive ? '#foundry-progress' : '#foundry-result');
   }
 
+  /* Six factors, each a question. A factor the engine could not finish is shown
+     with its state and a line saying what the author must add - an empty section
+     reads as an omission, and a filled-in guess reads as a finding. */
+  var FACTOR_STATE = {
+    answered:     { label: 'Answered',      cls: 'is-answered' },
+    needs_author: { label: 'Needs author',  cls: 'is-needs' },
+    not_answered: { label: 'Not answered',  cls: 'is-empty' }
+  };
+
   function renderSixPager(sp) {
     state.sixpager = sp;
-    $('#sixpager-code').textContent = sp.code + ' · detailed brief';
+    var list = sp.factors || sp.sections || [];
+    var outstanding = typeof sp.outstanding === 'number'
+      ? sp.outstanding
+      : list.filter(function (f) { return f.state === 'needs_author' || f.state === 'not_answered'; }).length;
+
+    $('#sixpager-code').textContent = sp.code + ' · ' +
+      (outstanding ? 'draft, ' + outstanding + ' of ' + list.length + ' need the author' : 'complete');
     $('#sixpager-title').textContent = sp.title;
-    $('#sixpager-body').innerHTML = sp.sections.map(function (s, i) {
-      return '<section class="sixpager-section">' +
-        '<h3 class="sixpager-h"><span class="sixpager-num">' + (i + 1) + '</span>' + ui.esc(s.title) + '</h3>' +
-        s.body.map(function (p) { return '<p class="sixpager-p">' + ui.esc(p) + '</p>'; }).join('') +
-        (s.list ? '<ul class="sixpager-list">' + s.list.map(function (li) {
+    $('#sixpager-body').innerHTML = list.map(function (sec, i) {
+      var st = FACTOR_STATE[sec.state] || null;
+      return '<section class="sixpager-section' + (st ? ' ' + st.cls : '') + '">' +
+        '<h3 class="sixpager-h"><span class="sixpager-num">' + (i + 1) + '</span>' + ui.esc(sec.title) +
+          (st ? '<span class="sixpager-state ' + st.cls + '">' + ui.esc(st.label) + '</span>' : '') +
+        '</h3>' +
+        (sec.question ? '<p class="sixpager-q">' + ui.esc(sec.question) + '</p>' : '') +
+        (sec.body || []).map(function (para) { return '<p class="sixpager-p">' + ui.esc(para) + '</p>'; }).join('') +
+        (sec.list ? '<ul class="sixpager-list">' + sec.list.map(function (li) {
           return '<li>' + ui.esc(li) + '</li>';
         }).join('') + '</ul>' : '') +
+        (sec.needs ? '<p class="sixpager-needs"><b>Still to write.</b> ' + ui.esc(sec.needs) + '</p>' : '') +
       '</section>';
     }).join('');
     step('#foundry-sixpager');

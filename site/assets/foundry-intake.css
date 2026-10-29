@@ -815,3 +815,44 @@
 .foundry-save-state[data-state="pending"] { color: var(--ink-300); }
 .foundry-save-state[data-state="saved"] { color: var(--brand-600); }
 .foundry-save-state[data-state="failed"] { color: #8a5f10; }
+
+/* ---------------------------------------------------------------------------
+   Six factors. Each is a question, and the state badge says whether the engine
+   finished it. A factor that needs the author is marked in place rather than
+   left blank, because a blank section reads as an oversight and an invented one
+   reads as a finding - both are worse than a visible gap.
+   ------------------------------------------------------------------------- */
+.sixpager-q {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ink-400);
+  line-height: 1.5;
+}
+.sixpager-state {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.sixpager-state.is-answered { background: rgba(0, 20, 220, 0.08); color: var(--brand-700); }
+.sixpager-state.is-needs    { background: rgba(251, 160, 17, 0.14); color: #9a6100; }
+.sixpager-state.is-empty    { background: rgba(0, 0, 0, 0.07); color: var(--ink-500); }
+
+.sixpager-section.is-needs { border-left: 2px solid rgba(251, 160, 17, 0.5); padding-left: 14px; }
+
+.sixpager-needs {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: rgba(251, 160, 17, 0.08);
+  border: 1px dashed rgba(251, 160, 17, 0.45);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-600);
+}
+.sixpager-needs b { color: #9a6100; }
