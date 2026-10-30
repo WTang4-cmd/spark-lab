@@ -468,6 +468,8 @@
     $('#sixpager-code').textContent = sp.code + ' · ' +
       (outstanding ? 'draft, ' + outstanding + ' of ' + list.length + ' need the author' : 'complete');
     $('#sixpager-title').textContent = sp.title;
+    var pcode = document.getElementById('sixpager-print-code');
+    if (pcode) pcode.textContent = sp.code;
     $('#sixpager-body').innerHTML = list.map(function (sec, i) {
       var st = FACTOR_STATE[sec.state] || null;
       return '<section class="sixpager-section' + (st ? ' ' + st.cls : '') + '">' +

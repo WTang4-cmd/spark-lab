@@ -279,16 +279,95 @@
 }
 
 /* ---------- print: the six-pager becomes the document ---------- */
+/* Paper has margins. Without them the running footer is clipped at both edges,
+   which reads as a broken print rather than a narrow page. */
+@page { size: A4; margin: 15mm 14mm; }
+
 @media print {
   body > *:not(#idea-modal) { display: none !important; }
   .modal-backdrop { position: static; background: none; padding: 0; }
+
+  /* The ambient background is two fixed, full-bleed layers. On screen they sit
+     behind the glass; on paper a fixed layer fills the sheet, which printed as a
+     solid pale-blue block over everything after the last factor. Same fault as
+     the product-page print sheet - fixed layers do not paginate. */
+  body::before,
+  body::after { display: none !important; }
   .modal--foundry {
     width: 100%; max-height: none; box-shadow: none; border: 0;
     background: #fff; backdrop-filter: none; padding: 0;
+    /* The screen version scrolls, and an overflow box clips horizontally too.
+       On paper there is nothing to scroll, so the clip has to go or the running
+       footer loses a character at each end. */
+    overflow: visible !important;
   }
   .foundry-actions, .foundry-result-head .btn { display: none !important; }
-  .sixpager-section { break-inside: avoid; }
+
+  /* -------------------------------------------------------------------------
+     The six factors on paper.
+
+     Colour carries meaning here - a state badge says whether a factor is
+     finished, and the amber box says what is missing - so colour printing is
+     requested rather than left to the browser's default of dropping it.
+     ---------------------------------------------------------------------- */
+  html, body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    background: #fff !important;
+  }
+
+  /* The document header is the same line the screen shows, promoted. */
+  .foundry-record-code#sixpager-code,
+  #sixpager-code {
+    font-size: 8pt !important;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #0014DC !important;
+  }
+  #sixpager-title { font-size: 19pt !important; color: #0014DC !important; }
+
+  .sixpager { display: block !important; }
+  .sixpager-section {
+    break-inside: avoid;
+    margin-bottom: 6mm;
+    page-break-inside: avoid;
+  }
+  .sixpager-h { break-after: avoid; font-size: 12pt; }
+  .sixpager-q { color: #000 !important; font-style: italic; }
+  .sixpager-p, .sixpager-list li { font-size: 9.5pt; line-height: 1.5; }
+
+  /* A badge or a dashed box that prints as white is worse than useless: it looks
+     like a formatting mistake rather than a statement. Give both an edge. */
+  .sixpager-state {
+    border: 0.5pt solid currentColor;
+    background: transparent !important;
+  }
+  .sixpager-section.is-needs {
+    border-left: 2.5pt solid #FBA011 !important;
+    padding-left: 4mm;
+  }
+  .sixpager-needs {
+    background: #FFF8E8 !important;
+    border: 0.75pt dashed #C98A00 !important;
+    break-inside: avoid;
+  }
+  .sixpager-needs b { color: #8A5F00 !important; }
+
+  /* The footer exists only to identify the printed sheet. */
+  .sixpager-print-foot {
+    display: flex !important;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2mm 8mm;
+    margin-top: 8mm;
+    padding: 3mm 2mm 0;
+    border-top: 0.5pt solid #B9C0F5;
+    font-size: 7pt;
+    color: #0014DC;
+  }
 }
+
+.sixpager-print-foot { display: none; }
 
 /* ==========================================================================
    Graded values — qualitative, never a fabricated figure
