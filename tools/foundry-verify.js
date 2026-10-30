@@ -388,7 +388,7 @@ SRV.stderr.on('data', () => {});
     (await val(`document.getElementById('sixpager-body').textContent`)).match(/\$\s?[\d.,]+[KM]?/g) || 'none');
   check('six-pager has all six factors, each stated as a question',
     await val(`(function(){var t=document.getElementById('sixpager-body').textContent;
-      var titles=['Problem and evidence','What changes','What it is worth','What it takes','What could go wrong','How we will know'];
+      var titles=['Problem and evidence','What changes','What it is worth','What it takes','Challenges and answers','How we will know'];
       var qs=document.querySelectorAll('#sixpager-body .sixpager-q').length;
       return titles.every(function(h){return t.indexOf(h)>=0;}) && qs===6;})()`));
   check('each factor carries a state, and the gaps are named',

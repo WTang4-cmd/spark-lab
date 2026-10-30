@@ -1056,18 +1056,25 @@
         ])
       },
       {
-        key: 'what_could_go_wrong',
-        title: 'What could go wrong',
-        question: 'How does this fail, and what holds if it does?',
-        state: 'answered',
-        body: ['Risk assessed as ' + d.risk + '.'],
+        /* A bare risk list is not useful in a review, because the panel asks about
+           each one anyway. Writing them as the challenges a panel will raise makes
+           the missing answers visible, which is the point of the section.
+           This replaced "What could go wrong": same count of factors, but every
+           line now has an owner instead of being a statement nobody answers. */
+        key: 'challenges_and_answers',
+        title: 'Challenges and answers',
+        question: 'What will a panel challenge, and what is the answer?',
+        state: 'needs_author',
+        needs: 'An answer to each challenge below. They are the questions this work ' +
+               'will be asked, and a challenge left unanswered is the one that stops it.',
+        body: ['Risk assessed as ' + d.risk + '. Each line below is a challenge a reviewer will raise.'],
         list: [
-          'Data access may extend the timeline beyond the estimate.',
-          'Adoption depends on the workflow fitting how crews actually work.',
-          'Estimates are unvalidated until Finance reviews the baseline.',
+          'Data access could extend the timeline. What is the evidence it will not?',
+          'Adoption depends on the workflow fitting how crews actually work. What have crews said?',
+          'The estimates are unvalidated until Finance reviews the baseline. When will that happen?',
           d.risk === 'High'
-            ? 'Any operational or safety dependency requires HSE review before deployment.'
-            : 'Scope creep beyond the described workflow should be parked, not absorbed.'
+            ? 'An operational or safety dependency would need HSE review. Has it started?'
+            : 'Scope may creep beyond the described workflow. Where is the line, and who holds it?'
         ]
       },
       {
