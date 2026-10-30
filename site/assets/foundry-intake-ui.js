@@ -327,6 +327,91 @@
   }
 
   /* -------------------------------------------------------------- render steps */
+  /* ---------------------------------------------------------------- tenets
+     Tenets are the constraints the author will not trade away, so they belong
+     where the author is: the moment they see their own idea structured. They are
+     written onto the record because they hold at every gate, not only here, and
+     the panel reads them rather than writes them. */
+  function tenetsHtml() {
+    return '<div class="tenets-block" id="tenets-block">' +
+      '<p class="tenets-h">What will this work not compromise on?</p>' +
+      '<p class="tenets-sub">Two or three constraints you would hold even when holding them costs time. ' +
+        'They are recorded against the idea and apply at every gate, not just this one.</p>' +
+      '<ul class="tenets-list" id="tenets-list"></ul>' +
+      '<div class="tenets-add">' +
+        '<input id="tenets-input" type="text" maxlength="160" ' +
+          'placeholder="e.g. No outside service before the classification is recorded." />' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="add-tenet">Add</button>' +
+      '</div>' +
+      '<p class="tenets-count" id="tenets-count"></p>' +
+    '</div>';
+  }
+
+  function currentTenets() {
+    var b = state.brief;
+    return (b && b.record && Array.isArray(b.record.tenets)) ? b.record.tenets : [];
+  }
+
+  function renderTenets() {
+    var list = document.getElementById('tenets-list');
+    var count = document.getElementById('tenets-count');
+    if (!list) return;
+    var t = currentTenets();
+    list.innerHTML = t.map(function (x, i) {
+      return '<li>' + ui.esc(x) +
+        '<button class="tenets-remove" type="button" data-action="remove-tenet" data-index="' + i +
+        '" aria-label="Remove this tenet">&times;</button></li>';
+    }).join('');
+    if (count) {
+      count.textContent = t.length === 0
+        ? 'None stated yet. That is allowed — but a panel will ask what you would not trade.'
+        : t.length + ' of 6' + (t.length < 2 ? '. Two or three is usually the useful number.' : '.');
+    }
+    var input = document.getElementById('tenets-input');
+    var btn = document.querySelector('[data-action="add-tenet"]');
+    var full = t.length >= 6;
+    if (input) input.disabled = full;
+    if (btn) btn.disabled = full;
+  }
+
+  function persistTenets() {
+    var b = state.brief;
+    if (!b || !b.record || !b.record.code || !b.record.persisted) {
+      renderTenets();
+      return;
+    }
+    fetch('./api/v1/records/' + encodeURIComponent(b.record.code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ tenets: currentTenets() })
+    }).catch(function () {
+      ui.toast('Tenets not saved', 'They are kept in this browser only until the record saves.');
+    });
+  }
+
+  function addTenet() {
+    var input = document.getElementById('tenets-input');
+    if (!input) return;
+    var v = String(input.value || '').trim();
+    if (!v) return;
+    var t = currentTenets();
+    if (t.length >= 6) return;
+    if (t.indexOf(v) >= 0) { input.value = ''; return; }
+    state.brief.record.tenets = t.concat([v]);
+    input.value = '';
+    renderTenets();
+    persistTenets();
+    input.focus();
+  }
+
+  function removeTenet(i) {
+    var t = currentTenets();
+    if (!(i >= 0 && i < t.length)) return;
+    state.brief.record.tenets = t.slice(0, i).concat(t.slice(i + 1));
+    renderTenets();
+    persistTenets();
+  }
+
   function renderResult(brief, progressive) {
     state.brief = brief;
     $('#foundry-record-code').textContent = brief.record.code + ' · draft';
@@ -337,6 +422,8 @@
     host.innerHTML = FIELDS.map(function (f) {
       return fieldMarkup(f, displayValue(brief, f.key), brief);
     }).join('');
+    host.innerHTML += tenetsHtml();
+    renderTenets();
 
     $$('.foundry-actions', $('#foundry-result')).forEach(function (a) { a.hidden = progressive; });
     $$('.foundry-field', host).forEach(function (el) {
@@ -760,6 +847,8 @@
         return;
       }
       if (action === 'back-to-brief') { step('#foundry-result'); return; }
+      if (action === 'add-tenet') { addTenet(); return; }
+      if (action === 'remove-tenet') { removeTenet(parseInt(e.target.getAttribute('data-index'), 10)); return; }
       if (action === 'print-brief') { window.print(); return; }
 
 

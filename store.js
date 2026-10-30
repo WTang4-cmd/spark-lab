@@ -34,6 +34,13 @@ const AUDIT_FILE = path.join(DATA_DIR, 'audit.json');
 
 /* §5.2.1 enumerations — kept here so an invalid stage cannot be written. */
 const STAGES = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', 'deployed', 'realised', 'parked', 'rejected'];
+
+/* Tenets are the constraints the work will not trade away - "we will not connect
+   an outside service to get live sooner". They live on the record rather than in
+   the six-factor document because they hold at every gate, not in one document.
+   Capped, because a list that grows without limit stops constraining anything. */
+const MAX_TENETS = 6;
+const MAX_TENET_LENGTH = 160;
 const STATUSES = ['draft', 'active', 'blocked', 'on_hold', 'closed'];
 const TYPES = ['digital_product', 'ai_model', 'automation', 'analytics', 'process'];
 const SENSITIVITY = ['open', 'domain', 'confidential'];
@@ -114,6 +121,20 @@ function validateRecord(input) {
   if (input.type && TYPES.indexOf(input.type) < 0) problems.push('unknown type');
   if (input.sensitivity && SENSITIVITY.indexOf(input.sensitivity) < 0) problems.push('unknown sensitivity');
 
+  if (input.tenets !== undefined && input.tenets !== null) {
+    if (!Array.isArray(input.tenets)) problems.push('tenets must be a list');
+    else {
+      if (input.tenets.length > MAX_TENETS) problems.push('at most ' + MAX_TENETS + ' tenets');
+      input.tenets.forEach((x, i) => {
+        const v = t(x);
+        if (!v) problems.push('tenet ' + (i + 1) + ' is empty');
+        else if (v.length > MAX_TENET_LENGTH) {
+          problems.push('tenet ' + (i + 1) + ' must be ' + MAX_TENET_LENGTH + ' characters or fewer');
+        }
+      });
+    }
+  }
+
   return problems;
 }
 
@@ -130,7 +151,7 @@ function createRecord(input, actor) {
     const CLIENT_FIELDS = ['title', 'problem_statement', 'hypothesis', 'priority_id', 'domain',
       'type', 'stage', 'status', 'sensitivity', 'owner_id', 'sponsor_id', 'contributors',
       'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text',
-      'derived', 'scores', 'maturity'];
+      'derived', 'scores', 'maturity', 'tenets'];
     const clean = {};
     CLIENT_FIELDS.forEach((k) => { if (k in input) clean[k] = input[k]; });
     const record = Object.assign({}, clean, {
@@ -142,6 +163,7 @@ function createRecord(input, actor) {
       type: clean.type || 'digital_product',
       sensitivity: clean.sensitivity || 'open',
       maturity: clean.maturity || 'unscored',
+      tenets: Array.isArray(clean.tenets) ? clean.tenets.map((x) => String(x).trim()).filter(Boolean) : [],
       stage_entered_at: now,
       created_at: now,
       updated_at: now,
@@ -207,12 +229,19 @@ function updateRecord(code, patch, actor) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision', 'decided_by', 'reason'];
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'tenets'];
     /* created_by is deliberately absent. Identity is set once, from the actor, when
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
     const next = Object.assign({}, before);
     const changed = [];
+    /* Same normalisation on the way in as on the way out, so a patch cannot
+       store a shape that create would have rejected. */
+    if (Array.isArray(patch.tenets)) {
+      patch = Object.assign({}, patch, {
+        tenets: patch.tenets.map((x) => String(x).trim()).filter(Boolean)
+      });
+    }
     allowed.forEach((k) => {
       if (k in patch && JSON.stringify(patch[k]) !== JSON.stringify(before[k])) {
         next[k] = patch[k];

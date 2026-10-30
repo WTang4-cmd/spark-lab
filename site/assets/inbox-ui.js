@@ -257,6 +257,23 @@
 
     $('#ib-code').textContent = rec.code + ' · submitted ' + (rec.created_at || '').slice(0, 10);
     $('#ib-title-el').textContent = rec.title;
+    /* Tenets are stated by the author and judged by the panel, so the panel is
+       shown them but cannot edit them here. They sit above the record because
+       they constrain how everything below is read. */
+    (function () {
+      var host = $('#ib-tenets');
+      if (!host) return;
+      var ten = Array.isArray(rec.tenets) ? rec.tenets : [];
+      host.innerHTML = ten.length
+        ? '<div class="ib-tenets">' +
+            '<p class="ib-tenets-h">What this will not compromise on</p>' +
+            '<ul>' + ten.map(function (x) { return '<li>' + ui.esc(x) + '</li>'; }).join('') + '</ul>' +
+          '</div>'
+        : '<div class="ib-tenets is-none">' +
+            '<p class="ib-tenets-h">What this will not compromise on</p>' +
+            '<p class="ib-tenets-empty">The author stated none. That is allowed, and it is worth asking why.</p>' +
+          '</div>';
+    })();
     $('#ib-body').innerHTML =
       '<div class="wb-grid"><div>' +
         /* The structured record is what the panel decides on, so the structured
@@ -397,7 +414,8 @@
       section.innerHTML =
         '<div class="wb-head"><div><p class="eyebrow" id="ib-code"></p>' +
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
-        '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div><div id="ib-body"></div>';
+        '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
+        '<div id="ib-tenets"></div><div id="ib-body"></div>';
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
     }).catch(function (err) {
       $('#list').innerHTML = '<p class="sbx-note">Could not load ' + ui.esc(code) + ': ' + ui.esc(err.message) + '</p>';

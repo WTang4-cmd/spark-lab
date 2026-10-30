@@ -856,3 +856,43 @@
   color: var(--ink-600);
 }
 .sixpager-needs b { color: #9a6100; }
+
+/* ---------------------------------------------------------------------------
+   Tenets — the constraints the author will not trade away. On the record rather
+   than in the six-factor document, because they hold at every gate.
+   ------------------------------------------------------------------------- */
+.tenets-block {
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px dashed rgba(0, 20, 220, 0.25);
+}
+.tenets-h { font-size: 13px; font-weight: 700; color: var(--brand-800); }
+.tenets-sub { margin-top: 5px; font-size: 11.5px; line-height: 1.55; color: var(--ink-500); max-width: 62ch; }
+.tenets-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.tenets-list li {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  background: rgba(0, 20, 220, 0.05);
+  border-left: 2px solid var(--brand-600);
+  font-size: 12px; line-height: 1.5; color: var(--ink-700);
+}
+.tenets-remove {
+  margin-left: auto; flex: 0 0 auto;
+  border: 0; background: none; cursor: pointer;
+  font-size: 15px; line-height: 1; color: var(--ink-300); padding: 0 2px;
+}
+.tenets-remove:hover { color: var(--brand-700); }
+.tenets-add { display: flex; gap: 8px; margin-top: 11px; }
+.tenets-add input {
+  flex: 1 1 auto; min-width: 0;
+  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(0, 20, 220, 0.18);
+  font: inherit; font-size: 12px;
+  background: #fff; color: var(--ink-800);
+}
+.tenets-add input:disabled { background: rgba(0,0,0,.03); color: var(--ink-300); }
+.tenets-count { margin-top: 8px; font-size: 10.5px; color: var(--ink-400); }
