@@ -440,6 +440,165 @@
     '</div>';
   }
 
+  /* ----------------------------------------------------------------- photos
+     Evidence photographs for the panel. The browser re-encodes each picture
+     through a canvas before sending it: that caps the file at a few hundred KB,
+     and it drops the EXIF block, which on a phone photograph carries the
+     coordinates of where it was taken. A workshop is a place.
+
+     The caption is required by the server and asked for here, because a photo
+     without a caption is an object the panel cannot attribute - it does not say
+     what it shows or whose equipment is in it. */
+  var MAX_PHOTOS = 5;
+
+  function photosHtml() {
+    return '<div class="photos-block" id="photos-block">' +
+      '<p class="photos-h">Evidence photographs</p>' +
+      '<p class="photos-sub">What the problem looks like today, or what the change looks like now. ' +
+        'Location data is removed when the picture is added.</p>' +
+      '<ul class="photos-list" id="photos-list"></ul>' +
+      '<label class="photos-pick" id="photos-pick">' +
+        '<input type="file" id="photos-input" accept="image/jpeg,image/png" multiple hidden />' +
+        '<span>Choose photographs</span>' +
+      '</label>' +
+      '<div class="photos-stage" id="photos-stage"></div>' +
+      '<p class="photos-count" id="photos-count"></p>' +
+    '</div>';
+  }
+
+  function currentPhotos() {
+    var b = state.brief;
+    return (b && b.record && Array.isArray(b.record.photos)) ? b.record.photos : [];
+  }
+
+  function renderPhotos() {
+    var list = document.getElementById('photos-list');
+    if (!list) return;
+    var ph = currentPhotos();
+    list.innerHTML = ph.map(function (x) {
+      return '<li class="photos-item">' +
+        '<img src="./api/v1/photos/' + encodeURIComponent(state.brief.record.code) + '/' + x.id + '" alt="" />' +
+        '<span class="photos-cap">' + ui.esc(x.caption) + '</span>' +
+        '<button class="photos-remove" type="button" data-action="remove-photo" data-id="' + ui.esc(x.id) +
+          '" aria-label="Remove this photograph">&times;</button>' +
+      '</li>';
+    }).join('');
+    var count = document.getElementById('photos-count');
+    var pick = document.getElementById('photos-pick');
+    var full = ph.length >= MAX_PHOTOS;
+    if (count) {
+      count.textContent = ph.length === 0
+        ? 'None yet. Two or three that show the problem are more useful to a panel than a gallery.'
+        : ph.length + ' of ' + MAX_PHOTOS + '.';
+    }
+    if (pick) pick.style.display = full ? 'none' : '';
+  }
+
+  /* Downscale and re-encode. Anything below 1600px on the long edge is already
+     small enough; anything above is drawn down, which also rewrites the file and
+     therefore discards its metadata. */
+  function normaliseImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1600;
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var scale = Math.min(1, max / Math.max(w, h));
+        var cw = Math.round(w * scale), ch = Math.round(h * scale);
+        var canvas = document.createElement('canvas');
+        canvas.width = cw; canvas.height = ch;
+        canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        try { resolve(canvas.toDataURL('image/jpeg', 0.85)); }
+        catch (e) { reject(new Error('could not read that image')); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file is not an image')); };
+      img.src = url;
+    });
+  }
+
+  function stagePhotos(files) {
+    var stage = document.getElementById('photos-stage');
+    if (!stage) return;
+    var room = MAX_PHOTOS - currentPhotos().length;
+    var take = Array.prototype.slice.call(files).slice(0, Math.max(0, room));
+    stage.innerHTML = take.map(function (f, i) {
+      return '<div class="photos-draft" data-draft="' + i + '">' +
+        '<img alt="" />' +
+        '<input type="text" maxlength="160" placeholder="What does this show?" ' +
+          'aria-label="Caption for this photograph" />' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="add-photo" data-draft="' + i + '">Add</button>' +
+      '</div>';
+    }).join('');
+    state.pendingPhotos = take;
+    take.forEach(function (f, i) {
+      normaliseImage(f).then(function (dataUrl) {
+        var el = stage.querySelector('[data-draft="' + i + '"] img');
+        if (el) el.src = dataUrl;
+        if (!state.pendingData) state.pendingData = {};
+        state.pendingData[i] = dataUrl;
+      }).catch(function () {
+        var el = stage.querySelector('[data-draft="' + i + '"]');
+        if (el) el.innerHTML = '<p class="photos-error">That file could not be read as an image.</p>';
+      });
+    });
+  }
+
+  function addPhoto(btn) {
+    var i = parseInt(btn.getAttribute('data-draft'), 10);
+    var draft = document.querySelector('[data-draft="' + i + '"]');
+    if (!draft) return;
+    var caption = String((draft.querySelector('input') || {}).value || '').trim();
+    if (!caption) {
+      ui.toast('Add a line first', 'Say what the photograph shows — a panel cannot judge a picture that does not say what it is.');
+      draft.querySelector('input').focus();
+      return;
+    }
+    var data = state.pendingData && state.pendingData[i];
+    if (!data) { ui.toast('Still reading that image', 'Give it a second and try again.'); return; }
+    var b = state.brief;
+    if (!b || !b.record || !b.record.code) return;
+
+    btn.disabled = true;
+    btn.textContent = 'Adding…';
+    fetch('./api/v1/records/' + encodeURIComponent(b.record.code) + '/photos', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ caption: caption, data: data })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) throw new Error(out.j.error || 'the server refused it');
+        /* keep the record in step with the server, so the document includes it */
+        b.record.photos = out.j.record.photos;
+        draft.remove();
+        renderPhotos();
+        renderSixPagerCode();     /* header count only; the document is built on demand */
+      })
+      .catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = 'Add';
+        ui.toast('That photograph was not added', e.message);
+      });
+  }
+
+  function removePhoto(id) {
+    var b = state.brief;
+    if (!b || !b.record || !b.record.code) return;
+    fetch('./api/v1/records/' + encodeURIComponent(b.record.code) + '/photos/' + encodeURIComponent(id),
+      { method: 'DELETE' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) throw new Error(out.j.error || 'the server refused it');
+        b.record.photos = (out.j.record.photos || []);
+        renderPhotos();
+      })
+      .catch(function (e) { ui.toast('That photograph was not removed', e.message); });
+  }
+
+  /* no-op placeholder: the document header is recomputed when it is opened */
+  function renderSixPagerCode() {}
+
   function currentTenets() {
     var b = state.brief;
     return (b && b.record && Array.isArray(b.record.tenets)) ? b.record.tenets : [];
@@ -517,6 +676,8 @@
     }).join('');
     host.innerHTML += tenetsHtml();
     renderTenets();
+    host.innerHTML += photosHtml();
+    renderPhotos();
 
     $$('.foundry-actions', $('#foundry-result')).forEach(function (a) { a.hidden = progressive; });
     $$('.foundry-field', host).forEach(function (el) {
@@ -649,6 +810,15 @@
       if (!closer) return;
       if (!document.getElementById('idea-modal')) return;
       if (state.brief) commitOpenEdits(state.brief);
+    }, true);
+
+    /* Choosing files stages them: each needs a caption before it can be added, and
+       the server will refuse one without. Staging also means a mis-picked file is
+       dropped by simply not pressing Add. */
+    document.addEventListener('change', function (e) {
+      if (!e.target || e.target.id !== 'photos-input') return;
+      if (e.target.files && e.target.files.length) stagePhotos(e.target.files);
+      e.target.value = '';
     }, true);
 
     /* Escape closes it too, and so does clicking the backdrop. */
@@ -986,6 +1156,8 @@
         return;
       }
       if (action === 'back-to-brief') { step('#foundry-result'); return; }
+      if (action === 'add-photo') { addPhoto(e.target.closest('[data-action="add-photo"]')); return; }
+      if (action === 'remove-photo') { removePhoto(e.target.getAttribute('data-id')); return; }
       if (action === 'add-tenet') { addTenet(); return; }
       if (action === 'remove-tenet') { removeTenet(parseInt(e.target.getAttribute('data-index'), 10)); return; }
       if (action === 'print-brief') { window.print(); return; }
