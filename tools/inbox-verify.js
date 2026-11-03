@@ -14,6 +14,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-inbox-'));
+
+  /* Scoring is a panel action, so the suite has to act as a panel member. Without
+     this fixture the server correctly refuses the score and the flow under test
+     never happens - which is how the role gate announced itself the first time. */
+  fs.writeFileSync(path.join(dataDir, 'roles.json'), JSON.stringify({
+    'Foundry Lead': { name: 'Foundry Lead', roles: ['TDM'] },
+    'Panel Test': { name: 'Panel Test', roles: ['TDM'] }
+  }));
+
   const port = 9860 + Math.floor(Math.random() * 80);
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
     env: Object.assign({}, process.env, { PORT: String(port), HOST: '127.0.0.1', SPARKLAB_DATA_DIR: dataDir }),
