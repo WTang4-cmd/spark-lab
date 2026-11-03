@@ -470,6 +470,27 @@
     $('#sixpager-title').textContent = sp.title;
     var pcode = document.getElementById('sixpager-print-code');
     if (pcode) pcode.textContent = sp.code;
+    var photo = (sp.photos || []);
+    var evidenceHtml = function () {
+      /* Fixed slot, always present, whether or not there is anything in it. A
+         document that silently omits its evidence looks like a document that has
+         none; the empty state says when the photographs are expected instead. */
+      var body = photo.length
+        ? '<div class="sixpager-photos">' + photo.map(function (ph) {
+            return '<figure class="sixpager-photo">' +
+              '<img src="' + ph.url + '" alt="' + ui.esc(ph.caption) + '" />' +
+              '<figcaption>' + ui.esc(ph.caption) + '</figcaption>' +
+            '</figure>';
+          }).join('') + '</div>'
+        : '<p class="sixpager-photos-empty">No evidence photographs attached. ' +
+          'Photographs of the change belong here, taken during the sandbox experiment.</p>';
+      return '<section class="sixpager-section sixpager-evidence" data-evidence="1">' +
+        '<h3 class="sixpager-h"><span class="sixpager-num">&#9670;</span>Evidence photographs</h3>' +
+        '<p class="sixpager-q">What does the change look like where it happens?</p>' +
+        body +
+      '</section>';
+    };
+
     $('#sixpager-body').innerHTML = list.map(function (sec, i) {
       var st = FACTOR_STATE[sec.state] || null;
       return '<section class="sixpager-section' + (st ? ' ' + st.cls : '') + '">' +
@@ -482,7 +503,8 @@
           return '<li>' + ui.esc(li) + '</li>';
         }).join('') + '</ul>' : '') +
         (sec.needs ? '<p class="sixpager-needs"><b>Still to write.</b> ' + ui.esc(sec.needs) + '</p>' : '') +
-      '</section>';
+      '</section>' +
+      (i === 0 ? evidenceHtml() : '');
     }).join('');
     step('#foundry-sixpager');
   }

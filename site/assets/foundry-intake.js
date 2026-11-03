@@ -1095,6 +1095,13 @@
       title: r.title,
       code: r.code,
       factors: factors,
+      /* Evidence photographs travel with the document because the first factor
+         asks how we know, and these are the answer. At intake there are none -
+         they arrive during Sandbox - so the document is regenerable and the
+         slot is fixed either way. */
+      photos: (Array.isArray(r.photos) ? r.photos : []).map(function (ph) {
+        return { id: ph.id, caption: ph.caption, url: './api/v1/photos/' + r.code + '/' + ph.id };
+      }),
       outstanding: factors.filter(function (f) { return f.state === 'needs_author'; }).length,
       /* Kept so anything still reading .sections - saved briefs, older renderers -
          does not have to change shape to keep working. */
