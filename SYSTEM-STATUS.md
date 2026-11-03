@@ -360,3 +360,23 @@ applies to itself.*
 | **2027-10-03** | renew the Entra client secret (expires 2027-11-03) | **every user is locked out, with no error that names the cause** |
 
 The reminder is a month early on purpose: on the day itself there is no time to find someone, raise a change and redeploy.
+
+
+---
+
+## Open, waiting on one small action
+
+**The real-tenant sign-in has not been exercised yet.** Everything is in place - client ID, secret,
+redirect URIs including localhost, and a tested OIDC client - but the token exchange has only been
+run against a local provider, never against Entra.
+
+**Why it matters now rather than at hosting time:** if the ID token turns out not to carry
+`preferred_username`, the actor becomes a GUID, and fixing it means adding an optional claim and
+redeploying - a round trip we would rather take before the host exists than after.
+
+**To test:** save the client secret to `data/.oidc-secret`, then `tools/run-oidc-local.sh`, then open
+`http://localhost:3002/auth/login` and read `http://localhost:3002/whoami`.
+
+Three outcomes and what each means: an alias means the chain works; a GUID means `Token
+configuration` needs an optional claim; `actor: null` means the cookie never arrived and the callback
+logging will say why.
