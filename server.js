@@ -61,6 +61,15 @@ const OIDC = {
    flow is tested by running it rather than by reading it. */
 const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
 
+/* Writes require an identified actor. Off by default, because the temporary
+   review deployment has no identity source it can use yet: requiring sign-in
+   there would take the portal away from the colleagues reviewing it.
+
+   Reads stay open either way. What is worth protecting is not who can look at
+   an idea, it is who can move it, score it, decide it - and the record has to
+   say who did. A record that cannot name its author cannot be governed. */
+const REQUIRE_AUTH = process.env.SPARKLAB_REQUIRE_AUTH === '1';
+
 function isTrustedPeer(req) {
   const ip = (req.socket && req.socket.remoteAddress) || '';
   const normalised = ip.replace(/^::ffff:/, '');
@@ -196,6 +205,7 @@ const server = http.createServer((req, res) => {
     const session = oidc ? oidc.sessionFromRequest(req) : null;
     return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
       trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled,
+      require_auth: REQUIRE_AUTH,
       email: session ? session.email : null }),
       { 'content-type': 'application/json' });
   }
@@ -301,6 +311,20 @@ const server = http.createServer((req, res) => {
     const resolved = resolveActor(req);
     const actor = resolved.actor;
     const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+
+    /* Every write goes through an identified actor or does not happen. The actor
+       is also what the record attributes the write to, so a null actor is not a
+       missing label - it is an accountable person who cannot be named. */
+    const WRITE_METHOD = req.method === 'POST' || req.method === 'PATCH' ||
+                         req.method === 'PUT' || req.method === 'DELETE';
+    if (REQUIRE_AUTH && WRITE_METHOD && !actor) {
+      console.log(`${log} → 401 (write without an identified actor)`);
+      return send(res, 401, JSON.stringify({
+        error: 'sign in required',
+        detail: 'This deployment records who submits, scores and decides. Sign in to continue.',
+        sign_in: '/auth/login'
+      }), { 'content-type': 'application/json', 'www-authenticate': 'OIDC' });
+    }
 
     /* Over-size bodies are answered with 413 rather than dropped mid-stream: a
        client that gets a connection reset cannot tell a size limit from an
@@ -574,5 +598,12 @@ server.listen(PORT, HOST, () => {
   console.log(`  Serving       : ${ROOT}`);
   console.log(`  Record store  : ${store.DATA_DIR}`);
   console.log(`  Projection API: /api/v1/projections/homepage ${LIVE_PROJECTION ? '(live stub)' : '(stub off → client uses embedded contract)'}`);
+  if (REQUIRE_AUTH) {
+    console.log('  Writes      : require sign-in');
+    if (!OIDC.enabled && !TRUSTED_PROXY.length) {
+      console.log('  WARNING     : nothing can be written - no identity source configured');
+      console.log('                set SPARKLAB_OIDC=1, or SPARKLAB_TRUSTED_PROXY');
+    }
+  }
   console.log(`  Stop with Ctrl+C\n`);
 });
