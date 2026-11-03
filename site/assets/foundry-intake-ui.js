@@ -24,8 +24,101 @@
      POST the structured record. The server is authoritative: it assigns the code,
      the id and the timestamps, and validates on its side too. A failure here must
      NOT lose the user's work or block the UI — it says so and keeps the draft. */
+  /* ---------------------------------------------------- commit edits on submit
+     Each field is unlocked by clicking Adjust and committed by clicking Done. A
+     person who edits three fields and then presses Submit without pressing Done
+     on each loses every correction - the DOM has their words and the record has
+     the model's, and the submit sends the record.
+
+     That is not a mistake a person should have to avoid. Anything still open when
+     the document is saved or submitted is committed here first, so the act of
+     finishing is enough. */
+  /* Corrections used to stop at the browser. persist() writes sessionStorage, and
+     nothing ever sent the corrected fields to the server, so the review pack -
+     which reads the server - kept showing what the model wrote. A person spent
+     five minutes fixing the fields and the panel never saw any of it.
+
+     pushEdits() is the missing channel. It sends only what changed: derived (which
+     carries the corrected fields and the corrections map) and the title when the
+     author renamed the idea. */
+  function pushEdits(brief) {
+    if (!brief || !brief.record) return Promise.resolve();
+    var r = brief.record;
+    if (!r.code) return Promise.resolve();
+    var payload = { derived: r.derived || {} };
+    if (r.title) payload.title = r.title;
+    return fetch('./api/v1/records/' + encodeURIComponent(r.code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (!res.ok) throw new Error('server said ' + res.status);
+      var st = document.getElementById('foundry-save-state');
+      if (st) { st.textContent = 'Corrections saved'; st.setAttribute('data-state', 'saved'); }
+      return true;
+    }).catch(function (e) {
+      var st = document.getElementById('foundry-save-state');
+      if (st) {
+        st.textContent = 'Corrections kept in this browser only — ' + e.message;
+        st.setAttribute('data-state', 'failed');
+      }
+      return false;
+    });
+  }
+
+  function commitOpenEdits(brief) {
+    if (!brief || !brief.record) return 0;
+    var committed = 0;
+    var d = brief.record.derived || (brief.record.derived = {});
+
+    Array.prototype.forEach.call(document.querySelectorAll('.foundry-field textarea'), function (ta) {
+      var wrap = ta.closest('.foundry-field');
+      var btn = wrap ? wrap.querySelector('[data-action="adjust"]') : null;
+      if (!btn) return;
+      if (ta.hasAttribute('readonly')) return;
+      var key = btn.getAttribute('data-field');
+      if (!key) return;
+      if (d[key] !== ta.value) {
+        d[key] = ta.value;
+        d.field_corrections = d.field_corrections || {};
+        d.field_corrections[key] = true;
+        committed++;
+      }
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-stat-field]'), function (si) {
+      if (si.hasAttribute('readonly')) return;
+      var key = si.getAttribute('data-stat-field');
+      if (!key) return;
+      if (d[key] !== si.value) {
+        d[key] = si.value;
+        d.field_corrections = d.field_corrections || {};
+        d.field_corrections[key] = true;
+        committed++;
+      }
+    });
+
+    var titleInput = document.getElementById('foundry-title-input');
+    if (titleInput && !titleInput.hasAttribute('readonly')) {
+      var next = String(titleInput.value || '').trim();
+      if (next && next !== brief.record.title) {
+        brief.record.title = next;
+        brief.record.title_corrected = true;
+        committed++;
+      }
+    }
+
+    if (committed) {
+      persist(brief);
+      pushEdits(brief);
+    }
+    return committed;
+  }
+
   function saveToServer(brief) {
     if (!brief || !brief.record) return;
+    /* Whatever is still open belongs in what gets sent. */
+    commitOpenEdits(brief);
     var r = brief.record;
     var d = r.derived || {};
     var status = document.getElementById('foundry-save-state');
@@ -546,6 +639,24 @@
   function init() {
     var modal = $('#idea-modal');
     if (!modal) return;
+
+    /* Submit closes the dialog; app.js owns that action. Anything still open in an
+       edit field has to be committed before it closes, and in the capture phase so
+       this runs before the handler that closes it. Without this, a person can fix
+       every field, press Submit, and lose all of it - which is what happened. */
+    document.addEventListener('click', function (e) {
+      var closer = e.target.closest('[data-action="close-modal"], [data-action="close-idea"], .modal-close');
+      if (!closer) return;
+      if (!document.getElementById('idea-modal')) return;
+      if (state.brief) commitOpenEdits(state.brief);
+    }, true);
+
+    /* Escape closes it too, and so does clicking the backdrop. */
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!document.getElementById('idea-modal')) return;
+      if (state.brief) commitOpenEdits(state.brief);
+    }, true);
     var form = $('#idea-form', modal);
     var textarea = $('#idea-text', modal);
 
@@ -659,6 +770,7 @@
             if (next && brief) {
               brief.record.title = next;
               brief.record.title_corrected = true;
+              pushEdits(brief);
               $('#spark-card-h').textContent = next;
             }
           }
@@ -787,6 +899,7 @@
             state.brief.record.derived.field_corrections = state.brief.record.derived.field_corrections || {};
             state.brief.record.derived.field_corrections[btn.getAttribute('data-field')] = true;
             persist(state.brief);
+            pushEdits(state.brief);
           }
         }
         return;
@@ -809,6 +922,7 @@
             brief.record.derived.field_corrections[fkey] = true;
             wrap.classList.add('is-corrected');
             persist(brief);
+            pushEdits(brief);
           }
         } else {
           ta.removeAttribute('readonly');
@@ -843,6 +957,7 @@
         return;
       }
       if (action === 'detailed-brief') {
+        if (brief) commitOpenEdits(brief);
         if (!brief) return;
         btn.disabled = true;
         F.generateDetailedBrief(brief).then(function (sp) {
