@@ -1077,3 +1077,11 @@
 }
 .photos-error { font-size: 12px; color: var(--ink-500); }
 .photos-count { margin-top: 9px; font-size: 10.5px; color: var(--ink-400); }
+
+/* A way in to the photographs from the top of the result, since the block itself
+   is below the fold. */
+.photos-jump {
+  margin-left: auto;
+  align-self: flex-start;
+  white-space: nowrap;
+}

@@ -678,6 +678,20 @@
     renderTenets();
     host.innerHTML += photosHtml();
     renderPhotos();
+    /* The block sits below thirteen fields and the tenets, which is 612 pixels
+       below the visible area - so a person looking for it concludes it is not
+       there. The affordance goes where the eye already is, and the block stays
+       where it belongs. */
+    var head = document.querySelector('#foundry-result .foundry-result-head');
+    if (head && !document.getElementById('photos-jump')) {
+      var jump = document.createElement('button');
+      jump.type = 'button';
+      jump.id = 'photos-jump';
+      jump.className = 'btn btn-ghost btn-sm photos-jump';
+      jump.setAttribute('data-action', 'jump-photos');
+      jump.textContent = 'Attach photographs';
+      head.appendChild(jump);
+    }
 
     $$('.foundry-actions', $('#foundry-result')).forEach(function (a) { a.hidden = progressive; });
     $$('.foundry-field', host).forEach(function (el) {
@@ -1156,6 +1170,15 @@
         return;
       }
       if (action === 'back-to-brief') { step('#foundry-result'); return; }
+      if (action === 'jump-photos') {
+        var pb = document.getElementById('photos-block');
+        if (pb) {
+          pb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var inp = document.getElementById('photos-input');
+          if (inp) setTimeout(function () { inp.click(); }, 350);
+        }
+        return;
+      }
       if (action === 'add-photo') { addPhoto(e.target.closest('[data-action="add-photo"]')); return; }
       if (action === 'remove-photo') { removePhoto(e.target.getAttribute('data-id')); return; }
       if (action === 'add-tenet') { addTenet(); return; }
