@@ -6,6 +6,33 @@
 
 ---
 
+## 两个入口,用哪个
+
+ESM 里有两条通往工单的路:
+
+| 入口 | Submit 状态 | 能不能用 |
+|---|---|---|
+| **Create an IT Ticket**(通用) | **锁死** | ⚠️ 只能人工提交 |
+| **Create an IT Ticket for Business Application** | **可用** | ⚠️ 但要求选 Business Application |
+
+**业务应用那条要求从一个 CMDB 列表里选应用 —— 而我们的应用今天才注册,不在那个列表里。**
+
+**证据:列表里 101 项,从 "1 ACC Fixed Assets" 到 "Ace (SLB's Internal Generative AI Application)" 全有,但没有 Spark Lab Portal。**
+
+**要进那个列表,得先走另一个目录项:**
+
+```
+Register an Application
+Register a new application into Application Portfolio Management
+sys_id 125ce63ce4001410f877ce457cda6b55
+```
+
+**注意:DPM(`EAR-AA-30907`)和 ESM 的 APM 是两个不同的登记处。** DPM 有了,不代表 ESM 的资产库里有。
+
+**所以:这张单先用通用入口提交**(内容在下面),**APM 登记另开一件** —— 而且反正 IT 迟早会要。
+
+---
+
 ## 怎么提交(含一个坑)
 
 **用 `esm.slb.com`,不要用 `slb.service-now.com`。**
