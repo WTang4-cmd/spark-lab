@@ -19,6 +19,11 @@ const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
 const ROOT = path.join(__dirname, 'site');
 
+/* Evidence photos live beside the records, not inside them: the JSON stays small
+   and readable, and a 2MB image never has to be parsed to read a title. */
+const UPLOAD_DIR = path.join(store.DATA_DIR, 'uploads');
+try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
+
 /* ---------------------------------------------------------------- identity --
    Where the acting user's name comes from. One function decides it, so the source
    can change without touching any route.
@@ -206,6 +211,26 @@ const server = http.createServer((req, res) => {
     return send(res, 200, JSON.stringify(model), { 'content-type': 'application/json' });
   }
 
+  const PHOTO_GET = /^\/api\/v1\/photos\/([A-Za-z0-9._-]{1,64})\/([A-Za-z0-9-]{8,64})$/;
+  const photoGet = PHOTO_GET.exec(pathname);
+  if (photoGet) {
+    const meta = store.getPhoto(photoGet[1], photoGet[2]);
+    if (!meta) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
+    const file = path.join(UPLOAD_DIR, meta.file);
+    return fs.readFile(file, (err, data) => {
+      if (err) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
+      res.writeHead(200, {
+        'content-type': meta.type,
+        'content-length': data.length,
+        'cache-control': 'private, max-age=300',
+        /* never let a browser decide a JPEG is something else */
+        'x-content-type-options': 'nosniff',
+        'content-disposition': 'inline; filename="' + photoGet[2] + (meta.type === 'image/png' ? '.png' : '.jpg') + '"'
+      });
+      res.end(data);
+    });
+  }
+
   if (pathname === '/api/v1/records' || pathname.startsWith('/api/v1/records/')) {
     /* Attribution. There is no login yet, so the actor is resolved in order of
        trustworthiness:
@@ -221,13 +246,14 @@ const server = http.createServer((req, res) => {
     /* Over-size bodies are answered with 413 rather than dropped mid-stream: a
        client that gets a connection reset cannot tell a size limit from an
        outage. The listener stays attached so the socket is drained cleanly. */
-    const readBody = () => new Promise((resolve) => {
+    const readBody = (limitIn) => new Promise((resolve) => {
+      const limit = limitIn || 512 * 1024;
       let raw = '';
       let settled = false;
       const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
       req.on('data', (chunk) => {
         raw += chunk;
-        if (raw.length > 512 * 1024 && !settled) finish({ error: 'payload too large', too_large: true });
+        if (raw.length > limit && !settled) finish({ error: 'payload too large', too_large: true });
       });
       req.on('end', () => {
         if (settled) return;
@@ -236,6 +262,94 @@ const server = http.createServer((req, res) => {
       });
       req.on('error', () => finish({ error: 'request stream failed' }));
     });
+
+    /* ------------------------------------------------------------------ photos
+       Sandbox evidence. The browser re-encodes each picture through a canvas before
+       sending it, which does two things: it caps the size, and it drops the EXIF
+       block - and a phone photo's EXIF carries the coordinates of where it was
+       taken. Nothing here accepts a file the client names; the id is generated and
+       the extension comes from the magic bytes, not from the filename. */
+    const PHOTO_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/photos(?:\/([A-Za-z0-9-]{8,64}))?$/;
+    const photoMatch = PHOTO_ROUTE.exec(pathname);
+
+    if (photoMatch) {
+      const code = photoMatch[1];
+      const photoId = photoMatch[2];
+
+      if (req.method === 'POST' && !photoId) {
+        return readBody(3 * 1024 * 1024).then((body) => {
+          if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+
+          const caption = String(body.caption == null ? '' : body.caption).trim();
+          if (!caption) return json(422, { error: 'a caption is required — say what the photo shows' });
+          if (caption.length > store.MAX_CAPTION_LENGTH) {
+            return json(422, { error: 'caption must be ' + store.MAX_CAPTION_LENGTH + ' characters or fewer' });
+          }
+
+          const raw = String(body.data == null ? '' : body.data);
+          const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(raw);
+          if (!m) return json(422, { error: 'data must be a base64 data URL for a JPEG or PNG' });
+          const declared = m[1];
+
+          let buf;
+          try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return json(422, { error: 'could not decode the image' }); }
+          if (!buf || !buf.length) return json(422, { error: 'the image is empty' });
+          if (buf.length > store.MAX_PHOTO_BYTES) {
+            return json(413, { error: 'image is ' + Math.round(buf.length / 1024) + 'KB; the limit is ' +
+              Math.round(store.MAX_PHOTO_BYTES / 1024) + 'KB' });
+          }
+
+          /* Sniff it. A declared type is a claim; the first bytes are the file. */
+          const isJpeg = buf.length > 3 && buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+          const isPng = buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+          if (!isJpeg && !isPng) return json(422, { error: 'that is not a JPEG or PNG, whatever it is called' });
+          if (declared === 'jpeg' && !isJpeg) return json(422, { error: 'declared JPEG but the bytes are not' });
+          if (declared === 'png' && !isPng) return json(422, { error: 'declared PNG but the bytes are not' });
+
+          const ext = isJpeg ? 'jpg' : 'png';
+          const id = crypto.randomUUID();
+          const dir = path.join(UPLOAD_DIR, code);
+          const file = path.join(dir, id + '.' + ext);
+          try {
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(file, buf);
+          } catch (e) {
+            return json(500, { error: 'could not store the image: ' + e.message });
+          }
+
+          const photo = {
+            id,
+            file: code + '/' + id + '.' + ext,
+            type: isJpeg ? 'image/jpeg' : 'image/png',
+            bytes: buf.length,
+            caption,
+            uploaded_at: new Date().toISOString(),
+            uploaded_by: actor || null
+          };
+
+          return store.addPhoto(code, photo, actor).then((result) => {
+            if (result && result.error) {
+              try { fs.unlinkSync(file); } catch (e) { /* the record is the truth; a stray file is harmless */ }
+              return json(result.problems ? 422 : 404, { error: result.error, problems: result.problems });
+            }
+            console.log(`${log} → 201 photo ${id} on ${code}`);
+            return json(201, { photo, record: result.record });
+          });
+        }).catch((e) => json(500, { error: 'upload failed: ' + e.message }));
+      }
+
+      if (req.method === 'DELETE' && photoId) {
+        const found = store.getPhoto(code, photoId);
+        if (!found) return json(404, { error: 'No photo ' + photoId + ' on ' + code });
+        return store.removePhoto(code, photoId, actor).then((result) => {
+          if (result && result.error) return json(404, { error: result.error });
+          try { fs.unlinkSync(path.join(UPLOAD_DIR, found.file)); } catch (e) { /* already gone */ }
+          return json(200, { record: result.record });
+        });
+      }
+
+      return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
+    }
 
     const codeOf = () => decodeURIComponent(pathname.replace('/api/v1/records', '').replace(/^\//, ''));
     /* refuse anything that is not a plain record code — the code reaches the store */

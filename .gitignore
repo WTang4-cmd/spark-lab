@@ -41,3 +41,7 @@ npm-debug.log*
 # Build output — regenerate with tools/package.sh
 ###
 dist/
+
+# evidence photos: files, not source
+spark-lab/data/uploads/
+data/uploads/

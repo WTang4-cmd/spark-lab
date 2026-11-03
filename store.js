@@ -41,6 +41,14 @@ const STAGES = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', '
    Capped, because a list that grows without limit stops constraining anything. */
 const MAX_TENETS = 6;
 const MAX_TENET_LENGTH = 160;
+
+/* Sandbox evidence photos. Capped, because the point is a handful of pictures
+   that show what changed, not a camera roll. The caption is required: an
+   uncaptioned photo in a review is an object nobody can attribute, and it is the
+   only thing that says what the picture shows and whose equipment is in it. */
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_CAPTION_LENGTH = 160;
 const STATUSES = ['draft', 'active', 'blocked', 'on_hold', 'closed'];
 const TYPES = ['digital_product', 'ai_model', 'automation', 'analytics', 'process'];
 const SENSITIVITY = ['open', 'domain', 'confidential'];
@@ -164,6 +172,10 @@ function createRecord(input, actor) {
       sensitivity: clean.sensitivity || 'open',
       maturity: clean.maturity || 'unscored',
       tenets: Array.isArray(clean.tenets) ? clean.tenets.map((x) => String(x).trim()).filter(Boolean) : [],
+      /* Server-owned. A photo entry is only ever written by the upload route, in
+         the same operation that writes the file, so a client cannot point a record
+         at an image that does not exist. */
+      photos: [],
       stage_entered_at: now,
       created_at: now,
       updated_at: now,
@@ -299,9 +311,60 @@ function stats() {
   return { total: file.records.length, by_stage: byStage, data_dir: DATA_DIR };
 }
 
+/* Photos are appended here rather than through updateRecord, so that the file and
+   the record entry are written by one call. If the file write fails the record is
+   not touched; if the record write fails the file is removed by the caller. */
+function addPhoto(code, photo, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code };
+    rec.photos = Array.isArray(rec.photos) ? rec.photos : [];
+    if (rec.photos.length >= MAX_PHOTOS) {
+      return { error: 'at most ' + MAX_PHOTOS + ' photos per record', problems: ['too many photos'] };
+    }
+    rec.photos.push(photo);
+    rec.updated_at = new Date().toISOString();
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: rec.updated_at, action: 'record.photo.added', code, by: actor || null,
+      fields: ['photos'], detail: photo.id });
+    return { record: rec, photo };
+  });
+}
+
+function removePhoto(code, photoId, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code };
+    const list = Array.isArray(rec.photos) ? rec.photos : [];
+    const at = list.findIndex((x) => x.id === photoId);
+    if (at < 0) return { error: 'No photo ' + photoId + ' on ' + code };
+    const [gone] = list.splice(at, 1);
+    rec.photos = list;
+    rec.updated_at = new Date().toISOString();
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: rec.updated_at, action: 'record.photo.removed', code, by: actor || null,
+      fields: ['photos'], detail: photoId });
+    return { record: rec, removed: gone };
+  });
+}
+
+function getPhoto(code, photoId) {
+  const rec = getRecord(code);
+  if (!rec) return null;
+  return (rec.photos || []).find((x) => x.id === photoId) || null;
+}
+
 module.exports = {
   DATA_DIR, RECORDS_FILE, AUDIT_FILE,
   STAGES, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
-  createRecord, listRecords, getRecord, updateRecord,
+  createRecord,
+  addPhoto,
+  removePhoto,
+  getPhoto,
+  MAX_PHOTOS,
+  MAX_PHOTO_BYTES,
+  MAX_CAPTION_LENGTH, listRecords, getRecord, updateRecord,
   listAudit, appendAudit, stats, validateRecord
 };
