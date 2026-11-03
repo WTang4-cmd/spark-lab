@@ -349,3 +349,14 @@ Gates 1 and 2 are real and enforceable; Gates 3–6 are enforced but run on exam
 *This document describes the system as built. Where something is not done, it says so; where a
 figure is seeded rather than observed, it is labelled. That is the same principle the system
 applies to itself.*
+
+
+---
+
+## Dated obligations
+
+| Date | What | Consequence if missed |
+|---|---|---|
+| **2027-10-03** | renew the Entra client secret (expires 2027-11-03) | **every user is locked out, with no error that names the cause** |
+
+The reminder is a month early on purpose: on the day itself there is no time to find someone, raise a change and redeploy.
