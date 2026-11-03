@@ -70,6 +70,44 @@ const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
    say who did. A record that cannot name its author cannot be governed. */
 const REQUIRE_AUTH = process.env.SPARKLAB_REQUIRE_AUTH === '1';
 
+/* Who holds which panel role. A plain file rather than an Entra group, on
+   purpose: a named list can be read, reviewed and diffed, and it cannot change
+   underneath this application without somebody editing it. A group can.
+
+   Keyed by alias, because that is what sign-in returns and what the record
+   stores. Absent or unreadable, nobody holds a panel role - which fails closed,
+   as it should. */
+const ROLES_FILE = path.join(store.DATA_DIR, 'roles.json');
+let roleMap = {};
+function loadRoles() {
+  try {
+    const raw = JSON.parse(require('fs').readFileSync(ROLES_FILE, 'utf8'));
+    const out = {};
+    Object.keys(raw).forEach((k) => {
+      if (k.charAt(0) === '_') return;
+      const v = raw[k];
+      if (v && Array.isArray(v.roles)) out[k] = v;
+    });
+    roleMap = out;
+    return out;
+  } catch (e) {
+    roleMap = {};
+    return {};
+  }
+}
+loadRoles();
+
+const PANEL_ROLES = ['TDM', 'BLM', 'SME', 'FC'];
+
+function rolesOf(actor) {
+  if (!actor) return [];
+  const hit = roleMap[actor];
+  return hit ? hit.roles.slice() : [];
+}
+function isPanel(actor) {
+  return rolesOf(actor).some((r) => PANEL_ROLES.indexOf(r) >= 0);
+}
+
 function isTrustedPeer(req) {
   const ip = (req.socket && req.socket.remoteAddress) || '';
   const normalised = ip.replace(/^::ffff:/, '');
@@ -471,6 +509,25 @@ const server = http.createServer((req, res) => {
     if (req.method === 'PATCH' || req.method === 'PUT') {
       return readBody().then((body) => {
         if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+
+        /* Two fields are panel actions rather than authoring: scores, and the
+           stage the record sits in. Anyone signed in may correct their own
+           wording; moving or scoring an idea is what the panel is for.
+
+           The check only applies to an identified actor. With sign-in off there
+           is no "who" to check against, and a gate that refuses everybody is not
+           a gate, it is an outage - that is the REQUIRE_AUTH flag's job. */
+        const panelField = body && (('scores' in body) || ('stage' in body));
+        if (panelField && actor && !isPanel(actor)) {
+          console.log(`${log} → 403 ${actor} is not on the panel`);
+          return json(403, {
+            error: 'panel action',
+            detail: 'Scoring an idea and moving it between stages are panel actions. ' +
+                    'The roles held by ' + actor + ' are: ' + (rolesOf(actor).join(', ') || 'none') + '.',
+            panel_roles: PANEL_ROLES
+          });
+        }
+
         return store.updateRecord(code, body, actor).then((result) => {
           if (result && result.error) return json(404, { error: result.error });
           console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);
@@ -479,6 +536,23 @@ const server = http.createServer((req, res) => {
       }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
     }
     return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
+  }
+
+  if (pathname === '/api/v1/roles') {
+    const who = resolveActor(req);
+    return send(res, 200, JSON.stringify({
+      actor: who.actor,
+      roles: rolesOf(who.actor),
+      is_panel: isPanel(who.actor),
+      panel_roles: PANEL_ROLES,
+      /* who is on the panel, without email addresses */
+      panel: Object.keys(roleMap).map((k) => ({
+        actor: k,
+        name: roleMap[k].name || null,
+        roles: roleMap[k].roles,
+        placeholder: /^NEEDS_ALIAS/.test(k)
+      }))
+    }), { 'content-type': 'application/json' });
   }
 
   if (pathname === '/api/v1/stats') {

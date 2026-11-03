@@ -53,3 +53,7 @@ spark-lab/tools/.oidc-test-data/
 # the client secret; never committed
 spark-lab/data/.oidc-secret
 data/.oidc-secret
+
+# the role list names real people; it belongs with the deployment, not in git
+spark-lab/data/roles.json
+data/roles.json
