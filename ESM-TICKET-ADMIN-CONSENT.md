@@ -1,89 +1,84 @@
-# ESM 工单 —— 管理员同意(Admin Consent)
+# 管理员同意 —— 正确的申请入口
 
-**用哪条:** `Create an IT Ticket`(通用那条)。不要用 Business Application 那条 —— 它要求先选 CMDB 里的应用,而我们的应用不在里面。
-
-**入口:** `https://esm.slb.com/esc` → Services → 搜 "Create an IT Ticket"
+**不要发通用 IT 工单。** 有一个专门的表单,而且它自己就会开一张 AD-L3 的工单。
 
 ---
 
-## 照抄这四项
+## 入口
 
 ```
-Urgency:  2 - Medium
-
-Short Description:
-Spark Lab Portal - admin consent required for app registration (EAR-AA-30907)
-
-Continue with record creation:  Yes      ← 默认是 No,必须改
+http://azureapirequest.es.slb.com
 ```
 
-## Details 粘贴这段
+**必须是 `http://`。** 加 `s` 会报证书错误(`ERR_CERT_COMMON_NAME_INVALID`)。
 
-```
-Application: Spark Lab Portal
-Client ID: 4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2
-DPM record: EAR-AA-30907
-Tenant: 41ff26dc-250f-4b13-8981-739be8610c21
+**打开后会跳转到 Power Apps。第一次用会问是否允许 SharePoint 连接器(读写记录)—— 点 `Allow`。**
 
-Sign-in stops with "Need admin approval" before the user reaches the application.
-The app requests only openid and profile - no Graph permissions, no API permissions,
-no admin scopes.
+**页面底部原话:**
 
-Please grant tenant-wide admin consent, or confirm how an application requesting
-only openid profile is expected to obtain user consent.
-Please assign to the Active Directory-L3 group.
-
-Please also confirm "Allow public client flows" remains OFF - this is a confidential
-client with a secret.
-```
-
-**然后按 `Next`,不是 `Submit`。**
-
-## 关键:这个表单是三段的
-
-**我一直以为填完就能 Submit,所以那个灰按钮让我查了半天。实际上:**
-
-```
-① 填 Summary 和 Details        ← 做完
-② Next  →   知识库推荐面板        ← 你截图那一屏
-③ Proceed with incident creation →  这才是提交
-```
-
-**`Submit` 在第三段之前一直是灰的,不是因为你漏填了什么。**
-
-## 第 ② 段那一屏,有个更好的东西
-
-**你的截图里,系统推荐了:**
-
-> **User Guide - AzureAD Application API Permissions Consent Request**
-
-**这就是"Azure AD 应用权限同意申请"的专门说明 —— 正是我们要做的事。**
-
-**建议先点开它看一分钟。** 它可能告诉你**存在一个专门的申请表单**,那样就不用开通用工单了 —— 通用工单最大的问题是**路由靠人读,而专门表单会直接分到 AD-L3**。
-
-**看完如果觉得没必要,再回去点 `Proceed with incident creation`。**
+> Submitting this form will open ticket to **Active Directory-L3 group** to review the API Consent request.
+> If you have any question please send to **ad-domain-admins@slb.com**.
 
 ---
 
-# 以下是背景,不用照着做
+## 四个字段这样填
 
-## 为什么是通用那条
+| 字段 | 填什么 |
+|---|---|
+| **Application (Client) ID** | `4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2` |
+| **API Name** | `Microsoft Graph - openid, profile` |
+| **API Type** | `Delegated` |
+| **Is the application exposed to external users?** | `No` |
 
-| 入口 | Submit | 说明 |
-|---|---|---|
-| **Create an IT Ticket** | 我这边锁死 | **用它**,人工按 |
-| **Create an IT Ticket for Business Application** | 可用 | 但必须先选 CMDB 里的应用 |
+**注意第一栏要的是 Client ID,不是应用名字。** KB 原文:
 
-**业务应用列表 101 项(虚拟滚动)。** 我只看到开头十几个,所以"我们的应用不在里面"是推断 —— 但应用今天才注册,**进 CMDB 通常不是当天的事**。
+> Please note don't put Application Name here because Application Name can be changed or duplicated but Application ID is always unique.
 
-**要进那个列表,得先走:**
+---
 
-```
-Register an Application
-Register a new application into Application Portfolio Management
-sys_id 125ce63ce4001410f877ce457cda6b55
-```
+## API Name 那一栏,为什么这么填
 
-**DPM(`EAR-AA-30907`)和 ESM 的 APM 是两个不同的登记处。** DPM 有了不代表 ESM 资产库里有。
+**这个表单是为"你加了哪些 API 权限"设计的。而我们一个都没加。**
 
-**这件事迟早要办** —— 以后任何关于这个应用的工单,都要先能在 CMDB 里找到它。
+**我们只请求了 `openid` 和 `profile`** —— 这是 OIDC 的默认 scope,由 Microsoft Graph 承载,**不是我们手动添加的权限**。
+
+**所以填 `Microsoft Graph - openid, profile` 是准确的**,而且审阅的人一看就明白。
+
+---
+
+## 一个我还不确定的点
+
+**我们遇到的情况可能不是"某个权限需要管理员同意",而是"这个租户禁止用户自行同意,所以所有应用都要管理员批"。**
+
+**这两种情况的处理方式不同:**
+
+| 情况 | 该做什么 |
+|---|---|
+| 某个权限需要管理员同意 | 这个表单 |
+| 租户禁止用户同意 | 需要 AD 团队改策略,或每次都走这个表单批一次 |
+
+**审阅的人会立刻分辨出来。** 如果他们回复"这是策略问题",**那就说明以后每个要登录的应用都得走一遍这个流程** —— 这一点值得记下来,因为它会重复发生。
+
+---
+
+## 如果表单提交不了
+
+**直接发邮件给 `ad-domain-admins@slb.com`。** 这是 KB 里给的地址,而且这个表单本身也是发给他们。
+
+**邮件里说清三件事:**
+
+1. Client ID `4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2`,应用名 Spark Lab Portal
+2. 登录时提示 "Need admin approval"
+3. **我们只请求 `openid profile`,没有添加任何 API 权限**
+
+**第 3 点最关键** —— 它把问题从"给我批个权限"变成"为什么连 openid 都要批准",**后一个问题他们会认真回答。**
+
+---
+
+## 背景:为什么不发通用工单
+
+`Create an IT Ticket` 那张表单是三段式:**填 → Next → 知识库推荐 → Proceed with incident creation**。
+
+**`Submit` 在第三段之前一直是灰的**,我在那上面耗了很久,因为看不出原因。
+
+**而它推荐的正是这个专门的 app** —— 系统比我先找到了正确答案。
