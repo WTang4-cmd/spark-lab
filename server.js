@@ -21,6 +21,8 @@ const ROOT = path.join(__dirname, 'site');
 
 /* Evidence photos live beside the records, not inside them: the JSON stays small
    and readable, and a 2MB image never has to be parsed to read a title. */
+const { createOidc } = require('./oidc');
+
 const UPLOAD_DIR = path.join(store.DATA_DIR, 'uploads');
 try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
 
@@ -52,6 +54,13 @@ const OIDC = {
   scopes: process.env.SPARKLAB_OIDC_SCOPES || 'openid profile email'
 };
 
+/* Instantiated only when the flow is enabled, so an unconfigured deployment has
+   no half-live auth surface: the routes answer 404 and resolveActor behaves
+   exactly as before. It must come after OIDC itself - placing it above the block
+   is a temporal-dead-zone error that only shows at start-up, which is why the
+   flow is tested by running it rather than by reading it. */
+const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
+
 function isTrustedPeer(req) {
   const ip = (req.socket && req.socket.remoteAddress) || '';
   const normalised = ip.replace(/^::ffff:/, '');
@@ -73,6 +82,13 @@ function basicUserOf(req) {
 /* The single place that answers "who is acting". Returns the name and where it
    came from, because a name without its source is not evidence. */
 function resolveActor(req) {
+  /* A signed session outranks everything else: it is the only source that is
+     cryptographic rather than a header someone typed. The proxy and basic paths
+     stay below it so the seam does not have to change again when hosting lands. */
+  if (oidc) {
+    const session = oidc.sessionFromRequest(req);
+    if (session) return { actor: session.actor, source: session.source };
+  }
   const forwarded = req.headers['x-sparklab-actor'] || req.headers['x-remote-user'] || null;
   if (forwarded) {
     if (!isTrustedPeer(req)) {
@@ -130,14 +146,57 @@ const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(url.pathname);
   const log = `${new Date().toISOString()} ${req.method} ${pathname}`;
 
+  // --- sign-in -------------------------------------------------------------
+  if (pathname === '/auth/login') {
+    if (!oidc) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
+    return oidc.loginUrl(req).then((out) => {
+      res.writeHead(302, { location: out.url, 'set-cookie': out.cookie, 'cache-control': 'no-store' });
+      res.end();
+    }).catch((e) => {
+      console.error(`${log} → sign-in failed: ${e.message}`);
+      return send(res, 502, 'Could not start sign-in: ' + e.message, { 'content-type': 'text/plain' });
+    });
+  }
+
+  if (pathname === '/auth/callback') {
+    if (!oidc) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
+    return oidc.handleCallback(req, url.searchParams).then((out) => {
+      console.log(`${log} → signed in as ${out.actor}`);
+      res.writeHead(302, {
+        location: '/',
+        'set-cookie': [out.cookie, out.clearTransient],
+        'cache-control': 'no-store'
+      });
+      res.end();
+    }).catch((e) => {
+      console.error(`${log} → sign-in rejected: ${e.message}`);
+      return send(res, 401, 'Sign-in failed: ' + e.message, { 'content-type': 'text/plain' });
+    });
+  }
+
+  if (pathname === '/auth/logout') {
+    if (!oidc) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
+    return oidc.logoutUrl(req).then((out) => {
+      const headers = { 'set-cookie': out.clear, 'cache-control': 'no-store' };
+      if (out.url) { res.writeHead(302, Object.assign({ location: out.url }, headers)); return res.end(); }
+      res.writeHead(302, Object.assign({ location: '/' }, headers));
+      res.end();
+    }).catch(() => {
+      res.writeHead(302, { location: '/', 'set-cookie': 'sparklab_session=; Path=/; Max-Age=0' });
+      res.end();
+    });
+  }
+
   // --- ops endpoints -------------------------------------------------------
   if (pathname === '/whoami') {
     /* Lets the proxy be verified from outside: once SSO is in place this should
        return the signed-in user and the source it came from. It deliberately does
        not echo anything else. */
     const r = resolveActor(req);
+    const session = oidc ? oidc.sessionFromRequest(req) : null;
     return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
-      trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled }),
+      trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled,
+      email: session ? session.email : null }),
       { 'content-type': 'application/json' });
   }
 

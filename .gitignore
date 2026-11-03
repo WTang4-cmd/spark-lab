@@ -45,3 +45,7 @@ dist/
 # evidence photos: files, not source
 spark-lab/data/uploads/
 data/uploads/
+
+# OIDC test scratch
+tools/.oidc-test-data/
+spark-lab/tools/.oidc-test-data/
