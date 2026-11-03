@@ -49,3 +49,7 @@ data/uploads/
 # OIDC test scratch
 tools/.oidc-test-data/
 spark-lab/tools/.oidc-test-data/
+
+# the client secret; never committed
+spark-lab/data/.oidc-secret
+data/.oidc-secret

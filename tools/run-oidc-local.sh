@@ -13,7 +13,13 @@ TENANT=41ff26dc-250f-4b13-8981-739be8610c21
 CLIENT_ID=4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2
 REDIRECT=http://localhost:3002/auth/callback
 
-if [ -z "${SPARKLAB_OIDC_CLIENT_SECRET:-}" ]; then
+SECRET_FILE="data/.oidc-secret"
+
+if [ -z "${SPARKLAB_OIDC_CLIENT_SECRET:-}" ] && [ -s "$SECRET_FILE" ]; then
+  # Preferred hand-off: the person saves the secret to a file once and nothing
+  # has to be typed, pasted or recorded anywhere else.
+  SECRET="$(tr -d '[:space:]' < "$SECRET_FILE")"
+elif [ -z "${SPARKLAB_OIDC_CLIENT_SECRET:-}" ]; then
   printf 'Paste the client secret (input is hidden): '
   read -rs SECRET
   printf '\n'
