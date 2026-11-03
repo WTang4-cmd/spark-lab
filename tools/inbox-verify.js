@@ -197,7 +197,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('an override cannot bypass a two-score shortfall', /I2 is not satisfied/.test(eng.blockedTwo || ''));
   check('a decision without a name is refused', !!eng.noName);
   check('a decision without a reason is refused', !!eng.noReason);
-  check('the scorer roles are the CHG panel', eng.roles.join(',') === 'TDM,BLM,HRM,SME,other', eng.roles.join(','));
+  check('the scorer roles are the standing panel',
+    eng.roles.join(',') === 'TDM,BLM,SME,FC,other', eng.roles.join(','));
+
+  /* HRM was a standing seat and one stored score still carries it. Retiring the
+     seat must not rewrite that score or make it unreadable, so the key stays
+     valid and keeps a label. */
+  check('a role that was retired still validates, so old scores survive',
+    await val(`(function(){
+      var R = window.SPARKLAB_GATE1_REVIEW;
+      return R.isKnownRole('HRM') === true && R.isKnownRole('not-a-role') === false;})()`));
+  check('and still renders as a title rather than a bare key',
+    await val(`window.SPARKLAB_GATE1_REVIEW.roleLabel('HRM')`) === 'HRM (retired seat)',
+    await val(`window.SPARKLAB_GATE1_REVIEW.roleLabel('HRM')`));
+  check('the panel no longer offers an HR seat',
+    await val(`window.SPARKLAB_GATE1_REVIEW.ROLES.some(function(r){return r.key==='HRM';})`) === false);
   check('Gate 1 review lists the four required items',
     eng.evidence === 'scores,value_thesis,alignment,duplication', eng.evidence);
   check('the panel threshold is stated openly rather than hidden', eng.threshold === 3, String(eng.threshold));

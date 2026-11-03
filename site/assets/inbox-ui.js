@@ -72,7 +72,7 @@
   function renderLegend() {
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
-      { t: 'The panel scores', d: 'TDM, BLM and HRM score value, feasibility, effort, risk and confidence' },
+      { t: 'The panel scores', d: 'TDM, BLM, Domain SME/TLM Mgr and Finance Controller score value, feasibility, effort, risk and confidence' },
       { t: 'The Foundry Lead decides', d: 'Advance or park, with a reason — and can override the panel' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
@@ -164,7 +164,7 @@
 
   /* ------------------------------------------------------------ workbench --- */
   function scoreRow(s) {
-    var role = (R.ROLES.filter(function (r) { return r.key === s.role; })[0] || {}).label || s.role;
+    var role = R.roleLabel(s.role);
     return '<div class="ib-scorer">' +
       '<div class="ib-scorer-head"><span class="ib-scorer-name">' + ui.esc(s.scorer) + '</span>' +
         '<span class="ib-scorer-role" data-sme="' + (s.role === 'SME') + '">' + ui.esc(role) + '</span></div>' +

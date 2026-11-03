@@ -37,15 +37,40 @@
     { key: 'confidence',  label: 'Confidence',  kind: 'scale', min: 1, max: 5 }
   ];
 
-  /* The scorer roles. TDM/BLM/HRM are the CHG Well Construction panel; SME marks
-     the domain expert that §7.2 requires. A scorer may carry both. */
+  /* The standing panel. TDM and BLM are the commercial seats, SME is the domain
+     expert that §7.2 requires, and the Finance Controller joins only where money
+     is being committed.
+
+     HRM is deliberately not a standing seat: an HR Manager comes in for a
+     specific project through Other, when a project actually needs one. That was
+     a decision, not an omission.
+
+     A scorer may carry more than one. */
   var ROLES = [
     { key: 'TDM', label: 'TDM' },
     { key: 'BLM', label: 'BLM' },
-    { key: 'HRM', label: 'HRM' },
-    { key: 'SME', label: 'Domain SME/TLM Mgr' },
+    { key: 'SME', label: 'Domain SME / TLM Mgr' },
+    { key: 'FC', label: 'Finance Controller' },
     { key: 'other', label: 'Other' }
   ];
+
+  /* HRM was a standing seat before that decision, and one score was recorded
+     under it. It is no longer offered, but the key stays readable so the record
+     still shows a person with a title rather than the string "HRM". Existing
+     scores are never rewritten to fit a new role list - the history is what it
+     was. */
+  var RETIRED_ROLES = { HRM: 'HRM (retired seat)' };
+
+  function roleLabel(key) {
+    var live = ROLES.filter(function (r) { return r.key === key; })[0];
+    if (live) return live.label;
+    return RETIRED_ROLES[key] || key;
+  }
+
+  function isKnownRole(key) {
+    if (ROLES.some(function (r) { return r.key === key; })) return true;
+    return Object.prototype.hasOwnProperty.call(RETIRED_ROLES, key);
+  }
 
   /* Effort is a size, not a score: smaller is better. Normalised onto 1–5 so it
      can take part in a weighted total without inverting the others. */
@@ -86,7 +111,7 @@
       problems.push('the scorer must be a name, not a number');
     }
     if (!esc(score.role).trim()) problems.push('the scorer role is required');
-    else if (!ROLES.some(function (r) { return r.key === score.role; })) problems.push('unknown scorer role');
+    else if (!isKnownRole(score.role)) problems.push('unknown scorer role');
 
     DIMENSIONS.forEach(function (d) {
       var v = score[d.key];
@@ -316,7 +341,8 @@
   }
 
   window.SPARKLAB_GATE1_REVIEW = {
-    DIMENSIONS: DIMENSIONS, ROLES: ROLES, DECISION: DECISION,
+    DIMENSIONS: DIMENSIONS, ROLES: ROLES, RETIRED_ROLES: RETIRED_ROLES, DECISION: DECISION,
+    roleLabel: roleLabel, isKnownRole: isKnownRole,
     EFFORT_POINTS: EFFORT_POINTS, DEFAULTS: DEFAULTS, EVIDENCE: EVIDENCE, LEVELS: LEVELS,
     config: config, validateScore: validateScore, weightedTotal: weightedTotal,
     average: average, i2Status: i2Status, scoresSummary: scoresSummary,
