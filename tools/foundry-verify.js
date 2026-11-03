@@ -381,7 +381,7 @@ SRV.stderr.on('data', () => {});
 
   // ---- Step 5 six-pager ----
   await val(`document.querySelector('[data-action="detailed-brief"]').click()`); await sleep(1000);
-  const six=await val(`document.querySelectorAll('#sixpager-body .sixpager-section').length`);
+  const six=await val(`document.querySelectorAll('#sixpager-body .sixpager-section:not(.sixpager-evidence)').length`);
   check('six-pager opens with 6 factors', six===6, 'factors='+six);
   check('T2: six-pager quotes no currency figure',
     !/\$\s?\d/.test(await val(`document.getElementById('sixpager-body').textContent`)) === true,
@@ -389,19 +389,26 @@ SRV.stderr.on('data', () => {});
   check('six-pager has all six factors, each stated as a question',
     await val(`(function(){var t=document.getElementById('sixpager-body').textContent;
       var titles=['Problem and evidence','What changes','What it is worth','What it takes','Challenges and answers','How we will know'];
-      var qs=document.querySelectorAll('#sixpager-body .sixpager-q').length;
+      var qs=document.querySelectorAll('#sixpager-body .sixpager-section:not(.sixpager-evidence) .sixpager-q').length;
       return titles.every(function(h){return t.indexOf(h)>=0;}) && qs===6;})()`));
   check('each factor carries a state, and the gaps are named',
     await val(`(function(){
-      var secs=document.querySelectorAll('#sixpager-body .sixpager-section');
+      var secs=document.querySelectorAll('#sixpager-body .sixpager-section:not(.sixpager-evidence)');
       var badges=document.querySelectorAll('#sixpager-body .sixpager-state').length;
       var needs=document.querySelectorAll('#sixpager-body .sixpager-needs').length;
       return secs.length===6 && badges===6 && needs>=1;})()`));
   check('how we will know is left to the author, not filled by template',
     await val(`(function(){
-      var secs=Array.prototype.slice.call(document.querySelectorAll('#sixpager-body .sixpager-section'));
+      var secs=Array.prototype.slice.call(document.querySelectorAll('#sixpager-body .sixpager-section:not(.sixpager-evidence)'));
       var target=secs.filter(function(s){return s.textContent.indexOf('How we will know')>=0;})[0];
       return !!target && target.className.indexOf('is-needs')>=0 && !!target.querySelector('.sixpager-needs');})()`));
+
+  check('the evidence slot is present, and says so when empty',
+    await val(`(function(){
+      var ev=document.querySelector('#sixpager-body .sixpager-evidence');
+      if(!ev) return false;
+      return ev.querySelectorAll('.sixpager-photo').length>0 ||
+             !!ev.querySelector('.sixpager-photos-empty');})()`));
 
   // ---- Step 4 actions (labels only; the gate actions were checked on the Review Pack)
   await val(`document.querySelector('[data-action="back-to-brief"]').click()`); await sleep(350);
