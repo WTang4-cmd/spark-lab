@@ -380,3 +380,26 @@ redeploying - a round trip we would rather take before the host exists than afte
 Three outcomes and what each means: an alias means the chain works; a GUID means `Token
 configuration` needs an optional claim; `actor: null` means the cookie never arrived and the callback
 logging will say why.
+
+
+---
+
+## The consent ticket exists: INC014521938
+
+Raised 2026-11-03 through the dedicated Power App at `http://azureapirequest.es.slb.com` (http, not
+https - https fails certificate validation). The form opens the ticket to Active Directory-L3 by
+itself, so no generic IT incident was needed.
+
+**What was submitted:** client ID `4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2`, API name
+`Microsoft Graph - openid, profile`, API type Delegated, admin consent required Yes, exposed to
+external users No, SAQP/CSQP No.
+
+**Submit gives no feedback at all.** No confirmation, no redirect, nothing. The ticket appeared in
+My Requests four minutes later, which is the only way to tell it worked. Worth knowing before
+somebody submits twice.
+
+**Waiting on:** AD-L3 review. They comment on the ticket or email ad-domain-admins@slb.com.
+
+**The question they will answer, and it matters for everything that follows:** is admin consent
+needed because of a permission, or because this tenant forbids user consent entirely? If it is the
+latter, every application we ever add sign-in to needs its own consent request.
