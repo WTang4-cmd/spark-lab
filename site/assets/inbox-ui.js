@@ -274,6 +274,7 @@
             '<p class="ib-tenets-empty">The author stated none. That is allowed, and it is worth asking why.</p>' +
           '</div>';
     })();
+    state.rec = rec;
     $('#ib-body').innerHTML =
       '<div class="wb-grid"><div>' +
         /* The structured record is what the panel decides on, so the structured
@@ -312,9 +313,113 @@
           '<p class="ib-provenance">Priority, type and domain are fixed when the idea is captured. The ' +
             'panel scores against them, so they cannot be edited after the fact.</p>' +
           '</section>' +
+          photosPanel(rec) +
         '</div><div>' +
         scoringPanel + decisionPanel +
         '</div></div>';
+  }
+
+  /* Evidence photographs, visible where the scoring happens. The author attaches
+     them when they submit; the panel sees them here and can add what the author
+     did not, because a reviewer often has a picture of the same problem. Same
+     store, same caption requirement, one more door. */
+  function photosPanel(rec) {
+    var ph = Array.isArray(rec.photos) ? rec.photos : [];
+    var full = ph.length >= 5;
+    var items = ph.length
+      ? '<ul class="ib-photos">' + ph.map(function (x) {
+          return '<li>' +
+            '<img src="./api/v1/photos/' + encodeURIComponent(rec.code) + '/' + x.id + '" alt="" />' +
+            '<span class="ib-photo-cap">' + ui.esc(x.caption) + '</span>' +
+            '<button class="ib-photo-x" type="button" data-action="ib-photo-remove" data-id="' + ui.esc(x.id) +
+              '" aria-label="Remove this photograph">&times;</button>' +
+          '</li>';
+        }).join('') + '</ul>'
+      : '<p class="ib-empty-note">None attached. A photograph of the problem often decides a scoring ' +
+        'argument, and one the panel can see beats one described in a field.</p>';
+
+    return '<section class="wb-panel ib-photos-panel">' +
+      '<p class="wb-h">Evidence photographs' +
+        (ph.length ? ' <span class="gate2-req">' + ph.length + ' of 5</span>' : '') + '</p>' +
+      items +
+      (full ? '' :
+        '<div class="ib-photo-add">' +
+          '<input type="file" id="ib-photo-input" accept="image/jpeg,image/png" hidden />' +
+          '<label class="ib-photo-pick" for="ib-photo-input">Choose a photograph</label>' +
+          '<div id="ib-photo-stage"></div>' +
+        '</div>') +
+    '</section>';
+  }
+
+  /* same downscale-and-re-encode as the intake: caps the size, and drops the EXIF
+     block, which on a phone photograph carries the coordinates of the place */
+  function inboxNormalise(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1600;
+        var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var cw = Math.round(img.naturalWidth * scale), ch = Math.round(img.naturalHeight * scale);
+        var c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        try { resolve(c.toDataURL('image/jpeg', 0.85)); }
+        catch (e) { reject(new Error('could not read that image')); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file is not an image')); };
+      img.src = url;
+    });
+  }
+
+  function inboxStagePhoto(file) {
+    var stage = document.getElementById('ib-photo-stage');
+    if (!stage) return;
+    stage.innerHTML = '<div class="ib-photo-draft"><img alt="" />' +
+      '<input type="text" maxlength="160" placeholder="What does this show?" aria-label="Caption" />' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-photo-add">Add</button></div>';
+    inboxNormalise(file).then(function (dataUrl) {
+      stage.dataset.data = dataUrl;
+      var im = stage.querySelector('img');
+      if (im) im.src = dataUrl;
+    }).catch(function () {
+      stage.innerHTML = '<p class="ib-photo-err">That file could not be read as an image.</p>';
+    });
+  }
+
+  function inboxAddPhoto(rec) {
+    var stage = document.getElementById('ib-photo-stage');
+    if (!stage) return;
+    var caption = String((stage.querySelector('input') || {}).value || '').trim();
+    var data = stage.dataset.data;
+    if (!caption) { ui.toast('Add a line first', 'Say what the photograph shows.'); stage.querySelector('input').focus(); return; }
+    if (!data) { ui.toast('Still reading that image', 'Give it a second.'); return; }
+    fetch('./api/v1/records/' + encodeURIComponent(rec.code) + '/photos', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ caption: caption, data: data })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) throw new Error(out.j.error || 'the server refused it');
+        rec.photos = out.j.record.photos;
+        var host = document.querySelector('.ib-photos-panel');
+        if (host) host.outerHTML = photosPanel(rec);
+        ui.toast('Photograph added', 'It appears in the document as well as here.');
+      })
+      .catch(function (e) { ui.toast('That photograph was not added', e.message); });
+  }
+
+  function inboxRemovePhoto(rec, id) {
+    fetch('./api/v1/records/' + encodeURIComponent(rec.code) + '/photos/' + encodeURIComponent(id),
+      { method: 'DELETE' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (out) {
+        if (!out.ok) throw new Error(out.j.error || 'the server refused it');
+        rec.photos = out.j.record.photos || [];
+        var host = document.querySelector('.ib-photos-panel');
+        if (host) host.outerHTML = photosPanel(rec);
+      })
+      .catch(function (e) { ui.toast('That photograph was not removed', e.message); });
   }
 
   function readScore() {
@@ -331,12 +436,21 @@
   }
 
   function initWorkbench() {
+    /* the file picker inside the photos panel */
+    document.addEventListener('change', function (e) {
+      if (!e.target || e.target.id !== 'ib-photo-input') return;
+      if (e.target.files && e.target.files.length) inboxStagePhoto(e.target.files[0]);
+      e.target.value = '';
+    });
+
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-action]');
       if (!b) return;
       var a = b.getAttribute('data-action');
       if (a.indexOf('ib-') !== 0) return;
 
+      if (a === 'ib-photo-add') { inboxAddPhoto(state.rec || {}); return; }
+      if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
       if (a === 'ib-add-score') {
         var score = readScore();
         var v = R.validateScore(score);
