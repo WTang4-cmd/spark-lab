@@ -6,6 +6,32 @@
 
 ---
 
+## 怎么提交(含一个坑)
+
+**用 `esm.slb.com`,不要用 `slb.service-now.com`。**
+
+```
+https://esm.slb.com/esc
+→ Services → 搜 "Create an IT Ticket"
+→ sys_id 779528c31ba0b81078d5a713604bcbd4
+```
+
+**两个域名是同一个实例,`esm.slb.com` 会跳到 `slb.service-now.com`。但在后者上 `Submit` 是锁死的** —— 它能显示表单,但下单上下文不对。**必须从员工门户进。**
+
+**表单只有五个字段,只有两个必填:**
+
+```
+Impacted user     自动填你
+Urgency           2 - Medium
+Short Description 必填,见下面
+Details           必填,见下面
+Continue with record creation   ← 设成 Yes
+```
+
+**然后 Submit。**
+
+---
+
 ## 短描述
 
 ```
