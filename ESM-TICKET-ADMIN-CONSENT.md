@@ -37,9 +37,31 @@ Please also confirm "Allow public client flows" remains OFF - this is a confiden
 client with a secret.
 ```
 
-**然后 Submit。**
+**然后按 `Next`,不是 `Submit`。**
 
-**如果 Submit 是灰的:** 页面上会有一个红字或红框指着没填的字段 —— 把那个截图发我。
+## 关键:这个表单是三段的
+
+**我一直以为填完就能 Submit,所以那个灰按钮让我查了半天。实际上:**
+
+```
+① 填 Summary 和 Details        ← 做完
+② Next  →   知识库推荐面板        ← 你截图那一屏
+③ Proceed with incident creation →  这才是提交
+```
+
+**`Submit` 在第三段之前一直是灰的,不是因为你漏填了什么。**
+
+## 第 ② 段那一屏,有个更好的东西
+
+**你的截图里,系统推荐了:**
+
+> **User Guide - AzureAD Application API Permissions Consent Request**
+
+**这就是"Azure AD 应用权限同意申请"的专门说明 —— 正是我们要做的事。**
+
+**建议先点开它看一分钟。** 它可能告诉你**存在一个专门的申请表单**,那样就不用开通用工单了 —— 通用工单最大的问题是**路由靠人读,而专门表单会直接分到 AD-L3**。
+
+**看完如果觉得没必要,再回去点 `Proceed with incident creation`。**
 
 ---
 
