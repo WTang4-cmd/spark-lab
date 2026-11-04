@@ -57,3 +57,6 @@ data/.oidc-secret
 # the role list names real people; it belongs with the deployment, not in git
 spark-lab/data/roles.json
 data/roles.json
+
+# backups stay off the repository
+backups/

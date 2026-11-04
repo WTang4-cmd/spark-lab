@@ -1,0 +1,9 @@
+{
+  "_note": "Copy this to data/roles.json and replace the keys with real SLB aliases. The real file is ignored by git because it names people; this template is here so the shape survives if the file is lost.",
+  "_roles": ["TDM", "BLM", "SME", "FC", "other"],
+  "_note_roles": "A Domain SME and a TLM Manager hold the same role: the review asks for technical judgement from either, and the label says so. HRM was a standing seat and is not any more - an HR Manager is brought in per project through 'other'.",
+  "_note_key": "The key is the alias sign-in returns, not the person's name. A key that does not match an alias means that person holds no role, which fails closed.",
+  "ALIAS_HERE": { "name": "Full Name", "title": "Job title", "roles": ["TDM"] },
+  "ALIAS_HERE_2": { "name": "Full Name", "title": "Job title", "roles": ["BLM"] },
+  "ALIAS_HERE_3": { "name": "Full Name", "title": "Job title", "roles": ["SME"] }
+}
