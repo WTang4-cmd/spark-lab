@@ -69,9 +69,17 @@ No open-source components are included in this application. It runs on the Node.
 **第 7 题:`No`** **第 8 题(Data Privacy Review Statement):**
 
 ```
-A formal data privacy review with Legal has not been performed. The application processes a limited set of personal data - the names and aliases of employees who submit, score or decide innovation ideas, and photographs they choose to attach - with no sensitive categories, contact details or identification numbers.
+A formal data privacy review with Legal has not been performed. Personal data is limited to names and aliases of employees who submit, score or decide, plus photographs they choose to attach; no sensitive categories or contact details.
 
-A documented personal data flow analysis and a legitimate interest assessment have been prepared and are attached. The DPQP submission is pending and is expected to be the vehicle for that review.
+A personal data flow analysis and a legitimate interest assessment have been prepared and are attached. DPQP is the vehicle for that review.
+```
+
+**若仍超长度,用这段(312 字符):**
+
+```
+A formal data privacy review with Legal has not been performed. Personal data is limited to employee names and aliases, plus photographs they choose to attach; no sensitive categories or contact details.
+
+A data flow analysis and a legitimate interest assessment are attached. DPQP is the vehicle for the review.
 ```
 
 ---
