@@ -579,3 +579,28 @@ judgement, but the precedent is directly on point.
 **Do not lead with the comparison.** If a question is asked, the answer is that KSA was classified EAR99
 with the same platform class. Volunteering it beforehand reads as copying; offering it as an answer
 reads as precedent.
+
+
+---
+
+## What "No DPQP Needed - LSPI Auth" actually means, and why it does not transfer
+
+Read from `RITM1272969`, the KSA DPQP request. **`LSPI` is `Low Sensitive Personal Information`**, and
+the waiver came from two answers on the second page:
+
+    Does the process/system/application involve the use of any Personal Information (PII),
+    such as collecting, storing, and/or processing?          ->  No
+    Is PII data used for authentication only (SLB Authentication)?  ->  Yes
+
+With the PII type recorded as `Low Sensitive Personal Information (LSPI)`.
+
+**That combination is not true of Spark Lab.** The records store who submitted an idea and who scored
+it - `created_by` and `scorer`. That is personal information stored in a business record, not personal
+information used only to authenticate.
+
+**So the honest answers are Yes, No, LSPI**: it does involve PII, it is not authentication-only, and the
+PII is low-sensitivity. That probably means a DPQP at the LSPI level rather than a waiver.
+
+**This is the one field in the whole submission where copying the precedent would be a false statement
+rather than a shortcut**, and it is disproved by opening any record. A lighter DPQP costs less than an
+answer that collapses the first time somebody asks how the portal knows who approved something.
