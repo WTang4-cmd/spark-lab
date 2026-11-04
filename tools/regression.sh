@@ -42,9 +42,13 @@ TOTAL=0
 FAILED=""
 CRASHED=""
 
+# No cleanup between suites on purpose. Each suite creates its own profile
+# directory under tools/.browser, so deleting the whole tree served no purpose -
+# and the previous suite kills Chrome with SIGKILL, which leaves it exiting for a
+# moment afterwards. Deleting the files it still holds is a race, and it was mine.
+# That race is what got called 'flaky' for two days.
 for suite in tools/*-verify.js; do
   B="$(basename "$suite" .js)"
-  rm -rf tools/.browser
   OUT="$(mktemp)"
   node "$suite" "$BASE" >"$OUT" 2>&1
   RC=$?
