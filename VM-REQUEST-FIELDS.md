@@ -55,21 +55,35 @@ which cannot be stated until a host is allocated.
 | **Cost Center** | **你的** |
 | **Business Unit** | `pm-do (Digital Operations)` |
 | **Environment** | 先 `NonProd (Dev)`,验证通过后再申请 `Prod` —— **或者一次申请 Prod**(见下方建议) |
-| **Region** | **`North Europe`** / `West Europe` / `South Central US` —— **三选一,而这个选择就是 DPQP Q7 的答案** |
+| **Region** | **`North Europe`** ← **已定(2026-11-04)** |
 | **Networking** | VNet + subnet —— **需要网络团队给** |
 | **Domain Name** | `DIR.SLB.COM`(默认) |
 
 **关于 Environment:** 一次申请 Prod 更省事,但没有验证环境就上 Prod 有风险。**如果只能选一个,选 `Prod`,并在本地先跑通(已经跑通了)。** 如果两个都申请,成本翻倍而收益不大。
 
-**关于 Region:** **这一栏值得想一分钟。** 它同时决定:
+### 关于 Region —— 已定 North Europe,但有一个后果要确认
+
+**选定:`North Europe`(Azure 爱尔兰)。**
+
+**这个选择同时决定了三件事:**
 
 ```
-DPQP Q7   服务器物理位置
-TCC       数据驻留
-延迟      中国用户访问欧洲会慢,但内部工具能接受
+DPQP Q7   服务器物理位置 = Ireland (Azure North Europe)
+TCC       数据驻留 = EU
+延迟      中国用户到爱尔兰约 200–250ms,内部工具可接受
 ```
 
-**`North Europe`(爱尔兰)或 `West Europe`(荷兰)是常规选择。** **`South Central US` 对亚洲用户更远。**
+**⚠️ 但它带来一个需要确认的合规问题:**
+
+**CHG WC 的使用者大部分在中国。他们的姓名、评分、照片会从中国传输到爱尔兰存储。**
+
+**这可能触发中国《个人信息保护法》的跨境传输要求**(通常需要标准合同备案、认证或安全评估之一)。
+
+**这正是 TCC 和 DPQP 会关心的事。** **所以在填 VM 申请之前,值得向 TCC/Legal 确认一句。**
+
+**如果结论是"不可以跨境",还有一条路:VM 表单里的 `Virtual Machine Environment` 选 `OnPrem`,然后 `Site ID` 填一个中国的站点。** **那样数据不出境,但申请周期通常更长。**
+
+**这个判断不该由我做,也不该由代码决定。**
 
 ### 服务器
 
