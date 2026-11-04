@@ -475,3 +475,32 @@ machine is idle and not when it has just run fourteen other suites.
 
 This is worth fixing properly: replacing the waits with condition-waits. It is not a broken feature, and
 it is worse than a failing test, because a suite that fails at random stops being believed.
+
+
+---
+
+## Backups — what is where, and one thing already in the history
+
+**Code** is on GitHub (`WTang4-cmd/spark-lab`), private, 144 commits. Working tree clean.
+
+**Data is deliberately not in the repository.** `data/` holds colleague submissions, real names and
+photographs; a repository keeps every version of everything forever, and that is not the right place
+for it. `data/roles.json` names four people and is ignored for the same reason. `ROLES-EXAMPLE.json`
+is tracked so the shape of that file survives if it is lost.
+
+**A dated archive of `data/` is written to `backups/`, which is also ignored:**
+
+    backups/spark-lab-data-<stamp>.tar.gz
+
+**`session-secret` is excluded from it**, and so is `.oidc-secret`. The first signs session cookies -
+anyone holding it can mint a session for any user - and the second is the client secret. Neither belongs
+in a file that gets copied to OneDrive.
+
+**A file on the same laptop is not a backup.** It has to be copied somewhere else to count, and the
+steps for that are manual on purpose: there is one person maintaining this, and a script that quietly
+fails is worse than a habit that visibly does not happen.
+
+**One thing already in the history:** commit `m38` names the four panel aliases. The repository is
+private, so nothing leaked, and it is left alone - rewriting 144 commits to remove four aliases that are
+in the corporate directory anyway would change every hash in the repository. The rule from here is that
+commit messages do not name people; the real names live in the ignored file.
