@@ -553,3 +553,23 @@ was running on 3002, so a red suite meant "that server is old" as often as it me
 
 **"In the DOM" is not "visible".** A banner passed every check while rendering below the fold. The cover
 suite measures `getBoundingClientRect().top` against the viewport for exactly that reason.
+
+
+---
+
+## TCC submitted — RITM1457283
+
+**Reviewer: Adrian Rotaru.** The same person who classified the WEC KSA CI Project Portal
+(`EAR-AA-30318`) as `EAR99`, with `USContent 0`, `CountryOfOrigin Saudi Arabia` and
+`CountryOfResidence Netherlands`.
+
+**That is not a similar project; it is the same reviewer and a near-identical application** — a hosted
+web portal, internal, Tier 3, deployed globally. Ours is simpler in every dimension that matters here:
+no database, no third-party components, no bundled runtime.
+
+**So the expected classification is EAR99.** Not stated as a certainty, because it is somebody else's
+judgement, but the precedent is directly on point.
+
+**Do not lead with the comparison.** If a question is asked, the answer is that KSA was classified EAR99
+with the same platform class. Volunteering it beforehand reads as copying; offering it as an answer
+reads as precedent.
