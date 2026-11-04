@@ -108,33 +108,53 @@ TCC       数据驻留
 
 ---
 
-## 三、这份指南没回答的两件事
+## 三、关于反向代理 —— 读完了,不需要
 
-**① 域名 `chg.sparklab.wec.slb.com` 从哪来**
+**那一篇 `Azure AD App Proxy` 指南(KB0010147)是给移动设备用的**,不是在讲怎么发布一个应用:
 
-**指南里的 Domain Name 是 `DIR.SLB.COM` —— 那是服务器加域的域,不是网站的域名。**
+> 路径:`Digital Operation - Mobility - Mobile Network Access`
+> 描述:access approved internal websites **on your mobile device when away from the office**
+> 允许清单只有四个:InTouch、LoadChart、MyStatements、eJourney
 
-**而我们的回调地址已经登记成 `https://chg.sparklab.wec.slb.com/auth/callback`。**
+**关键:App Proxy 发布的是一个已经在内部跑着的地址。它不提供主机。**
 
-**所以还需要:一个 DNS 记录 + 一张证书。** **而这两件事在 ESM 里有各自的知识库:**
+**所以它永远不替代 VM,它只替代"网外访问"那一段。**
+
+**而我们的用户在公司网络里。** **办公室电脑只要能解析这个域名,就能打开这个应用 —— 不需要代理。**
+
+**所以路径是:**
 
 ```
-Requesting Microsoft Private Internal & DigiCert Public External Certificate
-    ← 证书走这个
+① VM(Hybrid Hosting)
+② 内部 DNS 记录:chg.sparklab.wec.slb.com
+③ 证书
+④ 完
 ```
 
-**② 反向代理那条路还在不在**
+**什么时候才需要 App Proxy:** **要让手机或在家的人访问的时候。** **那时的申请路径是 `https://apps.slb.com/` → 找到 app owner → 按 `Onboarding Legacy App for Remote Access - App Owner Guide` 走。**
 
-**`Access Internal SLB Websites on Managed Mobile Devices using Azure AD App Proxy Guide`** —— **Azure AD Application Proxy 确实存在,而且有 SLB 的指南。**
-
-**它可能让你根本不需要一个面向用户的域名和证书** —— 但**它主要是给移动设备用的**,是不是适合内部桌面访问,要读那份指南才知道。
-
-**值得在读之前先花两分钟看一眼。** **如果适用,这是最省事的一条。**
+**现在不需要。**
 
 ---
 
-## 四、一句话总结
+## 四、还差的两件
+
+**① 内部 DNS 记录**
+
+**VM 申请里的 `Domain Name` 是 `DIR.SLB.COM` —— 那是服务器加域的域,不是网站的域名。**
+
+**`chg.sparklab.wec.slb.com` 是 `slb.com` 下的一个子域。** **这个记录要单独要。**
+
+**② 证书**
+
+**ESM 里有专门的知识库:`Requesting Microsoft Private Internal & DigiCert Public External Certificate`。**
+
+**内部应用通常是 Microsoft Private Internal 那一种。**
+
+---
+
+## 五、一句话总结
 
 **这不是一个"给我一台服务器"的请求。**
 
-**这是一个"跑一个进程、挂一个 64G 的盘、放在北欧洲"的请求 —— 而最小档的机器它还用不满。**
+**这是"跑一个进程、挂一个 64G 的盘、放在北欧洲、给一个内部域名" —— 而最小档的机器它还用不满。**
