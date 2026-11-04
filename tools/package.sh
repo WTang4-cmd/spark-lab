@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
-# Build a deployable zip. No dependencies, no build step — this only copies and archives.
+# Build a deployment package, then start it and ask it whether it works.
 #
-#   tools/package.sh              # includes data/ as it stands
-#   tools/package.sh --clean-data # ships an empty data/ directory instead
-#
-# The output lands in dist/. Everything a browser needs is inside site/.
+# The second half matters more than the first. A package is a claim that this can
+# run somewhere else, and the only way to know is to run it somewhere else - a
+# temporary directory counts. A previous package omitted oidc.js, which meant it
+# started, found no such module, and died; nothing caught it because nothing ran
+# it.
 set -euo pipefail
+
 cd "$(dirname "$0")/.."
 
 CLEAN_DATA=0
-[ "${1:-}" = "--clean-data" ] && CLEAN_DATA=1
+VERIFY=1
+for arg in "$@"; do
+  case "$arg" in
+    --clean-data) CLEAN_DATA=1 ;;
+    --no-verify) VERIFY=0 ;;
+  esac
+done
 
 VERSION="$(date +%Y%m%d-%H%M)"
 [ "$CLEAN_DATA" -eq 1 ] && VERSION="$VERSION-clean"
@@ -17,19 +25,57 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 mkdir -p "$STAGE/spark-lab/data"
-cp server.js store.js "$STAGE/spark-lab/"
+
+# Everything the server needs to start. Missing one of these is a package that
+# looks complete and cannot run.
+cp server.js store.js oidc.js "$STAGE/spark-lab/"
 cp -R site "$STAGE/spark-lab/site"
+cp ROLES-EXAMPLE.json "$STAGE/spark-lab/"
+
+# The role list is configuration rather than data: without it nobody holds a
+# panel role and every score and stage move is refused. It names people, which is
+# why it is not in the repository - but it does belong in a deployment.
+[ -f data/roles.json ] && cp data/roles.json "$STAGE/spark-lab/data/"
 
 if [ "$CLEAN_DATA" -eq 0 ]; then
   for f in records.json audit.json; do
     [ -f "data/$f" ] && cp "data/$f" "$STAGE/spark-lab/data/"
   done
+  [ -d data/uploads ] && cp -R data/uploads "$STAGE/spark-lab/data/"
 fi
 
-cp tools/README-DEPLOY.md "$STAGE/spark-lab/README-DEPLOY.md"
+[ -f tools/README-DEPLOY.md ] && cp tools/README-DEPLOY.md "$STAGE/spark-lab/README-DEPLOY.md"
 
 mkdir -p dist
 ( cd "$STAGE" && zip -qr "$OLDPWD/dist/spark-lab-$VERSION.zip" spark-lab )
 
-echo "dist/spark-lab-$VERSION.zip  $(du -h "dist/spark-lab-$VERSION.zip" | cut -f1)  data: $([ "$CLEAN_DATA" -eq 1 ] && echo empty || echo included)"
+echo "dist/spark-lab-$VERSION.zip  $(du -h "dist/spark-lab-$VERSION.zip" | cut -f1)"
+echo "  data: $([ "$CLEAN_DATA" -eq 1 ] && echo empty || echo 'included (records, photos, roles)')"
 echo "  $(unzip -l "dist/spark-lab-$VERSION.zip" | tail -1 | awk '{print $2}') files"
+
+# ---------------------------------------------------------------- verify it runs
+if [ "$VERIFY" -eq 1 ]; then
+  CHECK="$(mktemp -d)"
+  trap 'rm -rf "$STAGE" "$CHECK"' EXIT
+  unzip -q "dist/spark-lab-$VERSION.zip" -d "$CHECK"
+  PORT_FREE=3959
+  ( cd "$CHECK/spark-lab" && PORT=$PORT_FREE HOST=127.0.0.1 LIVE_PROJECTION=0 node server.js >"$CHECK/run.log" 2>&1 & echo $! >"$CHECK/pid" )
+  sleep 3
+  if curl -sS --max-time 5 "http://127.0.0.1:$PORT_FREE/health" | grep -q '"status"'; then
+    echo "  starts: yes   (/health answered)"
+    # the endpoints that only exist in the current build; a package missing a
+    # file tends to fail exactly here
+    curl -sS --max-time 5 "http://127.0.0.1:$PORT_FREE/api/v1/records" >/dev/null \
+      && echo "  records API: yes"
+    curl -sS --max-time 5 "http://127.0.0.1:$PORT_FREE/api/v1/roles" >/dev/null \
+      && echo "  roles API:   yes"
+    curl -sS --max-time 5 "http://127.0.0.1:$PORT_FREE/whoami" >/dev/null \
+      && echo "  whoami:      yes"
+  else
+    echo "  STARTS: NO — the package does not run. Log:"
+    sed 's/^/    /' "$CHECK/run.log" | head -12
+    kill "$(cat "$CHECK/pid")" 2>/dev/null || true
+    exit 1
+  fi
+  kill "$(cat "$CHECK/pid")" 2>/dev/null || true
+fi
