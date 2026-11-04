@@ -54,6 +54,7 @@ esac
 
 echo
 echo "  Secret      : from $SOURCE"
+echo "  Writes      : require sign-in; reading stays open"
 echo "  Starting with real Entra sign-in."
 echo "  After it starts, open:  http://localhost:3002/auth/login"
 echo "  (localhost, not 127.0.0.1 - cookies do not cross host names and the"
@@ -65,6 +66,7 @@ echo
 
 OIDC_ON=1 \
 SPARKLAB_OIDC=1 \
+SPARKLAB_REQUIRE_AUTH=1 \
 SPARKLAB_OIDC_ISSUER="https://login.microsoftonline.com/$TENANT/v2.0" \
 SPARKLAB_OIDC_CLIENT_ID="$CLIENT_ID" \
 SPARKLAB_OIDC_CLIENT_SECRET="$SECRET" \

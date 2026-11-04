@@ -642,6 +642,62 @@
   };
   window.SPARKLAB.data = DATA;
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* ------------------------------------------------------------------ identity
+     With writes requiring sign-in, the interface has two jobs: say so before
+     somebody types a paragraph, and not lose it if they do.
+
+     The banner appears on load when the deployment requires sign-in and nobody
+     is signed in. The fetch wrapper is the backstop for the case where a session
+     expires mid-sitting - it does not redirect, because a redirect while someone
+     is typing is a way to lose the thing they were writing. */
+  function signInBanner(show) {
+    var id = 'signin-banner';
+    var el = document.getElementById(id);
+    if (!show) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = id;
+    el.className = 'signin-banner';
+    el.innerHTML = '<span class="signin-banner-text">You are not signed in. ' +
+      'You can read everything, but anything you add will not be saved.</span>' +
+      '<a class="signin-banner-link" href="./auth/login">Sign in with SLB SSO</a>';
+    /* First child, in normal flow. Appending with position:sticky put it at the
+       bottom of the document, where it was invisible - which is worse than no
+       banner, because the check that reported it was in the DOM said it worked. */
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+
+  function checkIdentity() {
+    fetch('./whoami', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (w) {
+        window.SPARKLAB.identity = w;
+        signInBanner(!!w.require_auth && !w.actor);
+      })
+      .catch(function () { /* the portal works without this */ });
+  }
+
+  /* One place catches every write. The server's refusal already names the door. */
+  (function wrapFetch() {
+    if (!window.fetch || window.fetch.__sparklab) return;
+    var native = window.fetch;
+    var wrapped = function () {
+      return native.apply(window, arguments).then(function (res) {
+        if (res.status === 401) {
+          res.clone().json().then(function (body) {
+            if (body && body.sign_in) signInBanner(true);
+          }).catch(function () {});
+        }
+        return res;
+      });
+    };
+    wrapped.__sparklab = true;
+    window.fetch = wrapped;
+  })();
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { checkIdentity(); boot(); });
+  } else {
+    checkIdentity(); boot();
+  }
 })();
