@@ -206,7 +206,17 @@ function createOidc(config, dataDir) {
   async function handleCallback(req, query) {
     const cookies = parseCookies(req.headers.cookie);
     const transient = verify(cookies[TRANSIENT_COOKIE]);
-    if (!transient) throw new Error('the sign-in attempt has expired. Start again.');
+    if (!transient) {
+      /* Two causes produce the same symptom, and only one of them is time. The
+         other is starting the sign-in on a different host name than the one the
+         callback is registered under - cookies do not cross host names, so
+         127.0.0.1 and localhost are different places. Saying only 'expired' sends
+         people looking at the clock. */
+      let host = 'the registered address';
+      try { host = new URL(config.redirect_uri).host; } catch (e) {}
+      throw new Error('the sign-in attempt has expired, or it was started from a ' +
+        'different address than the callback is registered under. Start again from ' + host + '.');
+    }
 
     const state = query.get('state');
     if (!state || state !== transient.state) throw new Error('the sign-in response did not match the request');
@@ -239,6 +249,15 @@ function createOidc(config, dataDir) {
     if (res.status !== 200) {
       let detail = res.body.slice(0, 200);
       try { detail = JSON.parse(res.body).error_description || detail; } catch (e) { /* keep the snippet */ }
+      /* AADSTS7000215 is the single most common failure here, and Microsoft's own
+         message is the clearest thing to show - it names the difference between
+         the secret's Value and its Secret ID. Add where the value came from so
+         the next step is obvious. */
+      if (/AADSTS7000215/.test(res.body)) {
+        throw new Error('the client secret does not match. What was configured must be the ' +
+          'secret\'s Value column, not its Secret ID - and if the Value was not copied when the ' +
+          'secret was created, it cannot be read again, so a new secret has to be created. (' + detail + ')');
+      }
       throw new Error('the token exchange failed: ' + detail);
     }
 
