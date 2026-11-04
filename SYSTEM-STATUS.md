@@ -539,7 +539,7 @@ dependency, not the first.** The day it exists, sign-in works with no configurat
 
 | Item | Waiting on |
 |---|---|
-| Hosting and DNS | IT — `HOSTING-REQUEST.md`, and the reverse-proxy question on `INC014384827` |
+| Hosting and DNS | IT — a new ticket (`ESM-TICKET-HOSTING.md`). The question was put on `INC014384827` first, but that ticket is scoped to SSO integration and belongs to the identity team, so it waits for a hand-off rather than an answer. |
 | DPQP submission | blocks TCC, which blocks go-live. Three answers supplied, see the DPQP section |
 | TCC: four dropdown options | screenshots from Tang Wei |
 | An artwork file with no text in it | Copilot; the current one is a crop and will soften on a tall window |
