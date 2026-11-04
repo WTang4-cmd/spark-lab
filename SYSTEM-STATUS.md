@@ -526,6 +526,12 @@ commit messages do not name people; the real names live in the ignored file.
 
 ## The only thing that blocks going live
 
+**A host and a hostname — and it is behind TCC, not beside it.**
+
+The VM request asks whether the TCC assessment was completed before requesting the VM, so the order is
+TCC, then VM, then DNS and certificate. There is nothing to run in parallel: a certificate for a
+hostname that does not exist yet is meaningless.
+
 **A host and a hostname.** `chg.sparklab.wec.slb.com` does not exist. Everything else is done:
 
 - **DPM**: registration exists (`EAR-AA-30907`); the questionnaire is being completed by Tang Wei
@@ -539,7 +545,7 @@ dependency, not the first.** The day it exists, sign-in works with no configurat
 
 | Item | Waiting on |
 |---|---|
-| Hosting and DNS | IT — a new ticket (`ESM-TICKET-HOSTING.md`). The question was put on `INC014384827` first, but that ticket is scoped to SSO integration and belongs to the identity team, so it waits for a hand-off rather than an answer. |
+| Hosting and DNS | **nothing yet, and that is correct.** The VM request form asks whether the TCC assessment was completed before requesting the VM, so TCC is the gate. The request goes in once `RITM1457283` comes back. Content is ready in `ESM-TICKET-HOSTING.md` and `VM-REQUEST-FIELDS.md`. |
 | DPQP submission | blocks TCC, which blocks go-live. Three answers supplied, see the DPQP section |
 | TCC: four dropdown options | screenshots from Tang Wei |
 | An artwork file with no text in it | Copilot; the current one is a crop and will soften on a tall window |
