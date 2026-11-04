@@ -46,7 +46,17 @@ Initial release
 
 ---
 
-## 5. Open source components reviewed by IP Legal? → `No`
+## 5 / 6. Open source — 答案与陈述
+
+**第 5 题:`No`** **第 6 题(OpenSource Review Statement):**
+
+```
+No open-source components are included in this application. It runs on the Node.js runtime and uses only that runtime's standard library, with no package manifest, no dependency tree and no third-party or open-source libraries bundled. There is therefore no open-source inclusion for IP Legal to review.
+```
+
+---
+
+## 5b. 原答案说明
 
 **因为**没有开源组件可以审**。**
 
@@ -54,7 +64,19 @@ Initial release
 
 ---
 
-## 6. Data privacy review performed with legal? → `No`
+## 7 / 8. 数据隐私 — 答案与陈述
+
+**第 7 题:`No`** **第 8 题(Data Privacy Review Statement):**
+
+```
+A formal data privacy review with Legal has not been performed. The application processes a limited set of personal data - the names and aliases of employees who submit, score or decide innovation ideas, and photographs they choose to attach - with no sensitive categories, contact details or identification numbers.
+
+A documented personal data flow analysis and a legitimate interest assessment have been prepared and are attached. The DPQP submission is pending and is expected to be the vehicle for that review.
+```
+
+---
+
+## 7b. 原答案说明
 
 **DPQP 还没提交,也没有正式的 Legal review。**
 
