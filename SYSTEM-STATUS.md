@@ -504,3 +504,52 @@ fails is worse than a habit that visibly does not happen.
 private, so nothing leaked, and it is left alone - rewriting 144 commits to remove four aliases that are
 in the corporate directory anyway would change every hash in the repository. The rule from here is that
 commit messages do not name people; the real names live in the ignored file.
+
+
+---
+
+# Where things stand — 2026-11-04, end of day
+
+**Read this section first. Everything above is history; this is the state.**
+
+## Working, and verified
+
+| | Evidence |
+|---|---|
+| Sign-in against the real tenant | `/whoami` returns `WTang4` with `source: oidc-session` |
+| Identity reaches the record | a submission is stored with `created_by: WTang4` |
+| Writes require sign-in | anonymous POST answered `401` with the sign-in route named |
+| Panel actions are owned | scoring and stage moves refused to anyone without a role |
+| Four people hold roles | `Jliu19` TDM, `LLi14` BLM, `BXu3` SME, `QZhang5` SME |
+| 585 checks across 16 suites | `./tools/regression.sh` — runs against the working tree, not a stale server |
+| A deployment package that runs | `tools/package.sh` starts the packaged copy and queries four endpoints |
+
+## The only thing that blocks going live
+
+**A host and a hostname.** `chg.sparklab.wec.slb.com` does not exist. Everything else is done:
+
+- **DPM**: registration exists (`EAR-AA-30907`); the questionnaire is being completed by Tang Wei
+- **Entra**: registered, admin consent granted (`INC014521938`), redirect URI already points at that hostname
+- **Code**: finished, tested, packaged
+
+**Because the redirect URI is already registered against the real hostname, a host is the last
+dependency, not the first.** The day it exists, sign-in works with no configuration change.
+
+## Open, and who is holding it
+
+| Item | Waiting on |
+|---|---|
+| Hosting and DNS | IT — `HOSTING-REQUEST.md`, and the reverse-proxy question on `INC014384827` |
+| DPQP submission | blocks TCC, which blocks go-live. Three answers supplied, see the DPQP section |
+| TCC: four dropdown options | screenshots from Tang Wei |
+| An artwork file with no text in it | Copilot; the current one is a crop and will soften on a tall window |
+| A privacy notice in the application | nobody — I offered, it was not taken up. Worth one line on the welcome page |
+
+## Two things I got wrong today, kept because they will recur
+
+**A stale process is indistinguishable from a broken build.** The browser suites defaulted to whatever
+was running on 3002, so a red suite meant "that server is old" as often as it meant "the code is wrong".
+`tools/regression.sh` now starts its own server from the tree.
+
+**"In the DOM" is not "visible".** A banner passed every check while rendering below the fold. The cover
+suite measures `getBoundingClientRect().top` against the viewport for exactly that reason.
