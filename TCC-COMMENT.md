@@ -1,8 +1,28 @@
 # TCC 第 8 题 Comments
 
-**直接复制下面那段。** **它按 TCC 会问的四件事组织:来源、美国成分、给谁用、干什么用。**
+**字段有长度限制,用下面这段(401 字符)。**
 
 ---
+
+```
+Internal SLB web app, developed in-house. One Node.js process, standard library only; no third-party or open-source components bundled; no database.
+
+US content is the runtime only (Node.js/OpenJS, V8), publicly available open source. No proprietary US technology, no bundled libraries, no custom cryptography.
+
+Internal users only; no export or third-party access. SLB-managed VM, Azure North Europe.
+```
+
+---
+
+## 如果还超长度
+
+**删掉第三段,只留前两段(267 字符)。** **但第三段回答的是"给谁用",而 TCC 会问。**
+
+---
+
+# 完整版(放到附件里,或者填在别处)
+
+**这段 1,100 字符左右,不适合放进短字段。** **它包含全文和解释,适合作为附件或者邮件正文。**
 
 ```
 Spark Lab is an internal web application for capturing, reviewing and governing
@@ -40,34 +60,24 @@ chg.sparklab.wec.slb.com and is reachable only within the SLB network.
 STATUS
 The application is built, tested and packaged. Hosting allocation is in progress, so
 the expected deployment date of 2026-11-13 is a target rather than a committed date.
-
-ATTACHMENTS
-DPM registration EAR-AA-30907; Entra application registration; personal data flow
-document.
 ```
 
 ---
 
-## 为什么这么写
+## 为什么短版这么写
 
-**① 美国成分写在最前,而且写"有"**
+**① 第一段就答"美国成分",而且答"有"**
 
-**那是 TCC 唯一真正会卡的地方。** **写"没有"会被 Node.js 三个字推翻,反而拖时间。**
+**那是 TCC 唯一真正会卡的地方。** **写"没有"会被 Node.js 三个字推翻。** **"公开可得"这个词在出口管制里是有分量的。**
 
-**准确的答案是"有,但只有公开可得的开源运行时"** —— **而"公开可得"这个词在出口管制里是有分量的。**
+**② 主动写"不是加密产品"**
 
-**② 主动把 11 月 13 日降级成"目标"**
+**用了 TLS 和签名会让人以为"这个应用提供加密"。** **说清区别,省一轮解释。**
 
-**九天后的日期配一个还没分配的主机,审查的人一定会问。** **先说了,他就不用问。**
+**③ 第三段同时回答"给谁用"和"有没有第三方"**
 
-**③ 主动写"不是加密产品"**
+**"Internal users only" 一句顶两句。**
 
-**用了 TLS 和签名,会让人以为"这个应用提供加密"。** **说清楚区别,省一轮解释。**
+**④ 短版没有日期**
 
-**④ 主动写"没有受制裁方访问"**
-
-**TCC 关心谁在用。** **"SLB 员工和承包商"这个答案,同时回答了"有没有第三方"和"有没有受制裁方"。**
-
-**⑤ 最后列附件**
-
-**有附件的问题通常一次过;没有附件的会被要求补 —— 而补一次就是一天。**
+**因为日期会引起"主机在哪"的追问。** **日期填在第 7 题就够了,不用在说明里再提一次。**
