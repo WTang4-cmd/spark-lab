@@ -403,3 +403,41 @@ somebody submits twice.
 **The question they will answer, and it matters for everything that follows:** is admin consent
 needed because of a permission, or because this tenant forbids user consent entirely? If it is the
 latter, every application we ever add sign-in to needs its own consent request.
+
+
+---
+
+## 2026-11-04 — the sign-in works end to end, against the real tenant
+
+**INC014521938 resolved:** *Microsoft Graph openid and profile consent granted at Delegated level.*
+The tenant requires admin consent even for `openid profile`, which is a policy rather than a
+permission - so if the tenant forbids user consent generally, every application that adds sign-in will
+need its own request through `azureapirequest.es.slb.com`. That is a question for AD-L3, not something
+to assume either way.
+
+**Verified through the browser, not by reading code:**
+
+    /auth/login             → Microsoft → back to /auth/callback → /
+    /whoami                 → actor WTang4, source oidc-session, email WTang4@slb.com
+    /api/v1/roles           → roles [TDM], is_panel true
+    POST /api/v1/records    → record created, created_by WTang4
+    PATCH scores            → 200, score stored against a panel member
+
+**`preferred_username` is in the ID token**, so the alias arrives without any optional claim. That was
+the one thing I could not predict and did not need to: the fallback chain would have produced a GUID
+and we would have known from the first sign-in.
+
+**Two mistakes cost most of the time, and both were mine to name:**
+
+1. The sign-in was started at `127.0.0.1` while the callback is registered under `localhost`. Cookies
+   do not cross host names, so the callback found no transient cookie and said "the sign-in attempt
+   has expired" - which points at the clock, not at the address.
+2. The secret was typed at the prompt rather than saved to `data/.oidc-secret`, so it lived only in
+   the running process. Editing the file afterwards changed nothing, and because the process had not
+   been restarted either, the same error kept appearing while the corrected file sat unused.
+
+Both now produce a message that names the cause. The run script also prints which source the secret
+came from and warns when the value looks like a GUID - a Secret ID rather than a Value.
+
+**Still to do:** turn on `SPARKLAB_REQUIRE_AUTH=1` once the colleagues reviewing can sign in; remove
+`WTang4` from the panel list when it is no longer needed for testing; record the new secret's expiry.
