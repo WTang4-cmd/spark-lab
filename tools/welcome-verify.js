@@ -113,6 +113,18 @@ const check = (n, p, d) => results.push({ n, p, d });
       === 'Foundry|Sandbox|Cognitive Studio',
     String(await val(`[...document.querySelectorAll('.wl-engines b')].map(function(b){return b.textContent;}).join('|')`)));
 
+  /* The legitimate-interest assessment states that a privacy notice is displayed
+     here. If this assertion fails, that document has become false - which is
+     worse than a missing notice, because somebody may rely on it. */
+  const notice = await val(`(function(){var n=document.querySelector('.wl-privacy');
+    return n ? n.textContent.replace(/\\s+/g,' ').trim() : '';})()`);
+  check('the privacy notice is on the page',
+    /operated by SLB/.test(String(notice)), String(notice).slice(0, 80));
+  check('and it says where the data goes',
+    /not shared outside/i.test(String(notice)));
+  check('and it tells the submitter what to attach',
+    /only what is needed/i.test(String(notice)));
+
   // ------------------------------------------------------------- the artwork --
   const art = await val(`(function(){
     var r = document.querySelector('.wl-right');

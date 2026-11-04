@@ -138,8 +138,16 @@
 }
 .wl-engines span { font-size: 11px; line-height: 1.45; color: var(--ink-400); }
 
+.wl-privacy {
+  margin: 18px 0 0;
+  max-width: 62ch;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink-400);
+}
+
 .wl-legal {
-  margin: 20px 0 0;
+  margin: 10px 0 0;
   font-size: 10.5px;
   color: var(--ink-300);
 }
