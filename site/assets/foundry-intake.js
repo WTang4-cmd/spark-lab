@@ -972,13 +972,64 @@
       stage_entered_at: new Date().toISOString()
     };
 
+    /* If the person pasted the structured object itself - which is exactly what
+       ACE returns - use its values. The router above has just derived thirteen
+       fields from the punctuation of that JSON rather than from its contents, and
+       the result looks authored: it has a title, a problem statement and figures,
+       none of which came from what was pasted. Wrong content that reads as if
+       somebody wrote it is the worst outcome available here. */
+    applyStructured(innovationRecord, text);
+
     return {
       ideaText: text,
-      provider: CONFIG.provider,
+      provider: innovationRecord.derived.provider || CONFIG.provider,
       record: innovationRecord,
       signal: signal,
       blank: false
     };
+  }
+
+  /* Recognise the structured object and let its values win. Only the supplied
+     fields are taken; grades the person did not supply keep what the rules
+     produced, and the record is marked so a reader can tell which is which. */
+  function applyStructured(record, text) {
+    var t = String(text || '').trim();
+    if (t.charAt(0) !== '{') return false;
+    var payload;
+    try { payload = JSON.parse(t); } catch (e) { return false; }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+
+    var adopted = [];
+    STRUCTURE_FIELDS.forEach(function (k) {
+      var v = payload[k];
+      if (v === undefined || v === null) return;
+      var str = String(v).trim();
+      if (!str) return;
+      record.derived[k] = str;
+      adopted.push(k);
+    });
+    if (payload.title && String(payload.title).trim()) {
+      record.title = String(payload.title).trim();
+      adopted.push('title');
+    }
+    if (!adopted.length) return false;
+
+    /* Whatever the rules invented has no standing once the person supplies the
+       fields: those figures were derived from the absence of a statement, not
+       from one. Same rule as "Unknown" beating a guess everywhere else. */
+    record.value_thesis = {
+      cost_reduction: null,
+      revenue_enablement: null,
+      hours_saved: null,
+      confidence: 'none',
+      source: 'not stated in the supplied record'
+    };
+    record.derived.cost_reduction_potential = payload.cost_reduction_potential || 'Not stated';
+    record.derived.revenue_potential = payload.revenue_potential || 'Not stated';
+    record.derived.expected_time_savings = payload.expected_time_savings || 'Not stated';
+    record.derived.provider = 'supplied';
+    record.derived._supplied = adopted;
+    return true;
   }
 
   /* ------------------------------------------------------- SixPager (Step 5) */
