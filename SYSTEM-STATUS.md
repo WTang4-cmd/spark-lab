@@ -441,3 +441,37 @@ came from and warns when the value looks like a GUID - a Secret ID rather than a
 
 **Still to do:** turn on `SPARKLAB_REQUIRE_AUTH=1` once the colleagues reviewing can sign in; remove
 `WTang4` from the panel list when it is no longer needed for testing; record the new secret's expiry.
+
+
+---
+
+## 2026-11-04 — writes now require sign-in
+
+`SPARKLAB_REQUIRE_AUTH=1` is set in `tools/run-oidc-local.sh`, so the local deployment records who
+submits, scores and decides. Reading stays open: a colleague can still look at everything without
+signing in.
+
+**Verified on the running instance:**
+
+    GET  /whoami            → actor null, require_auth true
+    GET  /api/v1/records    → 200 (open)
+    POST /api/v1/records    → 401, "sign in required", sign_in: /auth/login
+    GET  /api/v1/roles      → 200 (new code is live)
+
+**The interface says so before you type.** A banner sits above the header: *You are not signed in. You
+can read everything, but anything you add will not be saved.* with the sign-in link beside it. A failed
+write raises the same banner rather than a generic error, and does not redirect - a redirect mid-sentence
+loses the sentence.
+
+**What this changes for the temporary review deployment:** colleagues reviewing through the tunnel can
+no longer submit, score or attach. If that is not wanted, set `SPARKLAB_REQUIRE_AUTH=0` in the
+environment of that instance - the code path is unchanged either way.
+
+## Known: the test suites are flaky under load
+
+`workbench-verify` scored 29/39 inside the full loop and 39/39 twice on its own. The cause is 116 fixed
+`sleep()` calls across the suites - `Page.navigate`, wait three seconds, assert. That is enough when the
+machine is idle and not when it has just run fourteen other suites.
+
+This is worth fixing properly: replacing the waits with condition-waits. It is not a broken feature, and
+it is worse than a failing test, because a suite that fails at random stops being believed.
