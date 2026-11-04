@@ -357,7 +357,7 @@ applies to itself.*
 
 | Date | What | Consequence if missed |
 |---|---|---|
-| **2027-10-03** | renew the Entra client secret (expires 2027-11-03) | **every user is locked out, with no error that names the cause** |
+| **2027-10-04** | renew the Entra client secret (expires 2027-11-04) | **every user is locked out, with no error that names the cause** |
 
 The reminder is a month early on purpose: on the day itself there is no time to find someone, raise a change and redeploy.
 
