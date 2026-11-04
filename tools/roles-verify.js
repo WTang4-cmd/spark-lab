@@ -135,6 +135,30 @@ async function boot(port, env) {
   check('an unidentified caller holds no role', nobody.json && nobody.json.is_panel === false);
   check('and is not told they are on the panel', nobody.json && (nobody.json.roles || []).length === 0);
 
+  /* Editing the role file must take effect without a restart. A list that only
+     applies after a restart is a list people edit and then believe they have
+     applied - and the person who was refused keeps being refused for reasons
+     nobody can see. */
+  fs.writeFileSync(path.join(srv.dir, 'roles.json'), JSON.stringify({
+    TDM1: { name: 'TDM Person', roles: ['TDM'] },
+    SME1: { name: 'SME Person', roles: ['SME'] },
+    STAFF1: { name: 'Ordinary Person', roles: ['TDM'] }
+  }));
+  await sleep(50);
+  const promoted = await req(3931, 'GET', '/api/v1/roles', null, as('STAFF1'));
+  check('a role added to the file applies on the next request, without a restart',
+    promoted.json && promoted.json.is_panel === true, JSON.stringify(promoted.json && promoted.json.roles));
+
+  fs.writeFileSync(path.join(srv.dir, 'roles.json'), JSON.stringify({
+    TDM1: { name: 'TDM Person', roles: ['TDM'] },
+    SME1: { name: 'SME Person', roles: ['SME'] },
+    STAFF1: { name: 'Ordinary Person', roles: [] }
+  }));
+  await sleep(50);
+  const demoted = await req(3931, 'GET', '/api/v1/roles', null, as('STAFF1'));
+  check('and a role removed applies just as immediately',
+    demoted.json && demoted.json.is_panel === false);
+
   srv.child.kill('SIGTERM');
   await sleep(200);
 

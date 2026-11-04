@@ -99,8 +99,19 @@ loadRoles();
 
 const PANEL_ROLES = ['TDM', 'BLM', 'SME', 'FC'];
 
+/* Re-read when the file changes. A role list that only takes effect after a
+   restart is a role list people edit and then believe they have applied. */
+let rolesSeen = 0;
+function rolesFresh() {
+  try {
+    const st = require('fs').statSync(ROLES_FILE);
+    if (st.mtimeMs !== rolesSeen) { rolesSeen = st.mtimeMs; loadRoles(); }
+  } catch (e) { /* no file: nobody holds a role, which fails closed */ }
+}
+
 function rolesOf(actor) {
   if (!actor) return [];
+  rolesFresh();
   const hit = roleMap[actor];
   return hit ? hit.roles.slice() : [];
 }
