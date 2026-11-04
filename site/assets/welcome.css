@@ -1,0 +1,158 @@
+/* ===========================================================================
+   The cover. Two columns: a panel of real text on the left, artwork on the right.
+   The button is an element rather than part of the picture so that it can carry
+   two labels, be reached with Tab, and be read by a screen reader.
+   =========================================================================== */
+.welcome {
+  margin: 0;
+  background: #fff;
+  color: var(--ink-700);
+}
+
+.wl {
+  display: grid;
+  grid-template-columns: minmax(440px, 46%) 1fr;
+  min-height: 100vh;
+}
+
+/* ------------------------------------------------------------------- left -- */
+.wl-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 4vw, 56px) clamp(28px, 4.5vw, 72px);
+  background:
+    radial-gradient(120% 90% at 20% 40%, rgba(0, 20, 220, 0.05), rgba(0, 20, 220, 0) 62%),
+    #fff;
+}
+
+.wl-slb { width: 86px; height: auto; display: block; }
+
+.wl-eyebrow {
+  margin: 26px 0 0;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+
+.wl-rule {
+  display: block;
+  width: 62px;
+  height: 1px;
+  margin-top: 18px;
+  background: rgba(0, 20, 220, 0.35);
+}
+
+.wl-mid { margin: clamp(24px, 4.5vh, 48px) 0; }
+
+.wl-title {
+  margin: 0;
+  font-size: clamp(46px, 6.4vw, 76px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: var(--brand-600);
+}
+
+.wl-lede {
+  margin: 18px 0 0;
+  font-size: clamp(19px, 2.1vw, 25px);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--brand-800);
+}
+
+.wl-sub {
+  margin: 9px 0 0;
+  font-size: clamp(15px, 1.5vw, 18px);
+  color: var(--ink-500);
+}
+
+.wl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: clamp(24px, 3.6vh, 38px);
+  padding: 15px 34px;
+  border-radius: 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--brand-600);
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(0, 20, 220, 0.22);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.wl-btn:hover { background: var(--brand-700); transform: translateY(-1px); }
+.wl-btn:focus-visible { outline: 3px solid rgba(0, 20, 220, 0.4); outline-offset: 3px; }
+
+.wl-state {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-400);
+  max-width: 42ch;
+}
+
+/* ------------------------------------------------------------------ right -- */
+.wl-right {
+  /* The company tagline was in the artwork's top-right corner, and a background
+     that fills the panel crops one side or the other - so it always arrived half
+     cut, which reads as a rendering fault rather than as a design. It is cropped
+     out of the asset instead: every word on this page is in the left panel, where
+     it can be selected, translated and read aloud. */
+  background: url("./cover-art.jpg") center / cover no-repeat;
+  min-height: 320px;
+}
+
+/* ------------------------------------------------------------------- foot -- */
+.wl-foot { margin-top: 8px; }
+
+.wl-engines {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(10px, 2vw, 26px);
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 560px;
+}
+.wl-engines li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  padding: 0 6px;
+}
+.wl-engines img { width: 40px; height: 40px; object-fit: contain; }
+.wl-engines b {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-700);
+}
+.wl-engines span { font-size: 11px; line-height: 1.45; color: var(--ink-400); }
+
+.wl-legal {
+  margin: 20px 0 0;
+  font-size: 10.5px;
+  color: var(--ink-300);
+}
+
+/* --------------------------------------------------------------- narrower -- */
+@media (max-width: 900px) {
+  .wl { grid-template-columns: 1fr; }
+  .wl-right { order: -1; min-height: 220px; }
+  .wl-left { gap: 8px; }
+  .wl-engines { max-width: none; }
+}
+
+@media print {
+  .wl-right { display: none; }
+  .welcome { background: #fff; }
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spark Lab — Sign in</title>
+<link rel="stylesheet" href="./assets/base.css" />
+<link rel="stylesheet" href="./assets/welcome.css" />
+</head>
+<body class="welcome" data-no-banner="1">
+
+<main class="wl">
+
+  <section class="wl-left">
+    <header class="wl-head">
+      <img class="wl-slb" src="./assets/slb-logo-positive.png" alt="SLB" />
+      <p class="wl-eyebrow">CHG Well Construction<br />Innovation Operating System</p>
+      <span class="wl-rule" aria-hidden="true"></span>
+    </header>
+
+    <div class="wl-mid">
+      <h1 class="wl-title">Spark Lab</h1>
+      <p class="wl-lede">Ideas. Structured. Tested. Scaled.</p>
+      <p class="wl-sub">Every idea leaves a trace.</p>
+
+      <!-- One control. Its label and its destination both depend on whether this
+           browser already holds a session, which is why it cannot be a picture. -->
+      <a class="wl-btn" id="wl-action" href="./auth/login">
+        <span id="wl-action-label">Sign in with SLB SSO</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <p class="wl-state" id="wl-state">Access is granted by your SLB account. Nothing else is required.</p>
+    </div>
+
+    <footer class="wl-foot">
+      <p class="wl-eyebrow">Captured, tested, proven</p>
+      <ul class="wl-engines">
+        <li>
+          <img src="./assets/engine-foundry.png" alt="" />
+          <b>Foundry</b>
+          <span>Capture. Prioritize. Challenge.</span>
+        </li>
+        <li>
+          <img src="./assets/engine-sandbox.png" alt="" />
+          <b>Sandbox</b>
+          <span>Prototype. Experiment. Validate.</span>
+        </li>
+        <li>
+          <img src="./assets/engine-cognitive.png" alt="" />
+          <b>Cognitive Studio</b>
+          <span>Automate. Build. Scale.</span>
+        </li>
+      </ul>
+      <p class="wl-legal">&copy; 2026 SLB. All rights reserved.</p>
+    </footer>
+  </section>
+
+  <section class="wl-right" role="img" aria-label="A web of fine lines resolving into a single ordered structure"></section>
+
+</main>
+
+<script>
+/* Two states, one control. A returning visitor with a session should not be sent
+   through Microsoft again just to get back to where they were. */
+(function () {
+  fetch('./whoami', { headers: { accept: 'application/json' } })
+    .then(function (r) { return r.json(); })
+    .then(function (w) {
+      if (!w || !w.actor) return;
+      var btn = document.getElementById('wl-action');
+      var label = document.getElementById('wl-action-label');
+      var state = document.getElementById('wl-state');
+      if (btn) btn.setAttribute('href', './');
+      if (label) label.textContent = 'Continue';
+      if (state) {
+        var who = w.email ? String(w.email).split('@')[0] : w.actor;
+        state.textContent = 'Welcome back, ' + who + '. You are already signed in.';
+      }
+    })
+    .catch(function () { /* the sign-in button works either way */ });
+})();
+</script>
+
+</body>
+</html>

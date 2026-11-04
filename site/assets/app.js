@@ -660,7 +660,7 @@
     el.className = 'signin-banner';
     el.innerHTML = '<span class="signin-banner-text">You are not signed in. ' +
       'You can read everything, but anything you add will not be saved.</span>' +
-      '<a class="signin-banner-link" href="./auth/login">Sign in with SLB SSO</a>';
+      '<a class="signin-banner-link" href="./welcome">Sign in with SLB SSO</a>';
     /* First child, in normal flow. Appending with position:sticky put it at the
        bottom of the document, where it was invisible - which is worse than no
        banner, because the check that reported it was in the DOM said it worked. */
@@ -668,6 +668,9 @@
   }
 
   function checkIdentity() {
+    /* The cover is the sign-in page; a banner telling you to sign in on top of it
+       would be the page arguing with itself. */
+    if (document.body && document.body.dataset.noBanner === '1') return;
     fetch('./whoami', { headers: { accept: 'application/json' } })
       .then(function (r) { return r.json(); })
       .then(function (w) {

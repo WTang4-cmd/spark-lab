@@ -604,6 +604,12 @@ const server = http.createServer((req, res) => {
   if (pathname === '/inbox' || pathname === '/inbox/') {
     return serveFile(res, path.join(ROOT, 'inbox.html'));
   }
+  if (pathname === '/welcome') {
+    /* The cover. Deliberately separate from /auth/login, which starts the actual
+       OIDC round trip - two names a word apart would be a mistake waiting to
+       happen, so the cover is /welcome and the protocol lives under /auth/. */
+    return serveFile(res, path.join(ROOT, 'welcome.html'));
+  }
 
   if (pathname === '/delivery' || pathname === '/delivery/') {
     return serveFile(res, path.join(ROOT, 'delivery.html'));
