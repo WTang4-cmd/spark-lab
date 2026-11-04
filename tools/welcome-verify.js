@@ -57,6 +57,23 @@ const check = (n, p, d) => results.push({ n, p, d });
   const res = await send('Page.navigate', { url: BASE + '/welcome' });
   await sleep(3000);
   check('the cover page is served', res && res.result && !res.result.error, String(res && res.error));
+
+  /* If the page did not arrive, everything below would throw on a null element and
+     the suite would end in a syntax error about JSON - which says nothing about the
+     cause and looks like a bug in the test. Say what is actually wrong and stop. */
+  const loaded = await val(`!!document.querySelector('.wl-btn')`);
+  if (loaded !== true) {
+    const why = await val(`document.body ? document.body.innerText.slice(0,120) : 'no body'`);
+    check('the page rendered its content', false, 'no .wl-btn on the page: ' + String(why));
+    chrome.kill('SIGKILL');
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
+    console.log('\nSpark Lab — cover page verification');
+    console.log('─'.repeat(64));
+    results.forEach((r) => console.log(` ${r.p ? 'P' : 'F'}  ${r.n}${!r.p && r.d ? '  → ' + r.d : ''}`));
+    console.log('─'.repeat(64));
+    console.log(`${results.filter((r) => r.p).length}/${results.length} checks passed — stopped early`);
+    process.exit(1);
+  }
   check('it is titled as the sign-in page',
     /Sign in/i.test(String(await val(`document.title`))), String(await val(`document.title`)));
 
@@ -76,7 +93,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     return JSON.stringify({top:Math.round(b.top),left:Math.round(b.left),
       w:Math.round(b.width),h:Math.round(b.height),vh:window.innerHeight,
       visible: getComputedStyle(document.querySelector('.wl-btn')).visibility});})()`);
-  const btn = JSON.parse(box || '{}');
+  const btn = (typeof box === 'string' && box.charAt(0) === '{') ? JSON.parse(box) : {};
   check('the action is above the fold', btn.top > 0 && btn.top < btn.vh, JSON.stringify(btn));
   check('the action has a real hit area', btn.w > 120 && btn.h > 36, box);
   check('the action is visible, not just present', btn.visible === 'visible');
@@ -102,7 +119,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     var bg = getComputedStyle(r).backgroundImage || '';
     var m = bg.match(/url\\("?([^")]+)"?\\)/);
     return JSON.stringify({ url: m ? m[1] : null, w: Math.round(r.getBoundingClientRect().width) });})()`);
-  const artInfo = JSON.parse(art || '{}');
+  const artInfo = (typeof art === 'string' && art.charAt(0) === '{') ? JSON.parse(art) : {};
   check('the artwork is applied as a background', !!artInfo.url, art);
   if (artInfo.url) {
     const head = await fetch(new URL(artInfo.url, BASE + '/').toString());
