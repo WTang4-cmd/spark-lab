@@ -65,7 +65,8 @@ const check = (n, p, d) => results.push({ n, p, d });
   if (loaded !== true) {
     const why = await val(`document.body ? document.body.innerText.slice(0,120) : 'no body'`);
     check('the page rendered its content', false, 'no .wl-btn on the page: ' + String(why));
-    chrome.kill('SIGKILL');
+
+  chrome.kill('SIGKILL');
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
     console.log('\nSpark Lab — cover page verification');
     console.log('─'.repeat(64));
@@ -155,6 +156,22 @@ const check = (n, p, d) => results.push({ n, p, d });
     await val(`document.documentElement.scrollWidth <= window.innerWidth + 2`) === true,
     String(await val(`document.documentElement.scrollWidth + ' vs ' + window.innerWidth`)));
   await send('Emulation.clearDeviceMetricsOverride');
+
+  /* The DPQP answer says the notice is visible where the data is collected. That is
+     the intake form, not the sign-in page, so this checks the form as well. */
+  await send('Page.navigate', { url: BASE + '/' });
+  await sleep(2500);
+  const intake = await val(`(function(){
+    var open=[].slice.call(document.querySelectorAll('button,a')).filter(function(b){
+      return /Submit (an )?Idea/i.test(b.textContent||'');})[0];
+    if (open) open.click();
+    return !!open;})()`);
+  await sleep(1200);
+  const intakeNotice = await val(`(function(){
+    var n=document.querySelector('#idea-modal .idea-notice');
+    return n ? n.textContent.replace(/\s+/g,' ').trim() : '';})()`);
+  check('the notice is also at the point where an idea is written',
+    intake === true && /operated by SLB/.test(String(intakeNotice)), String(intakeNotice).slice(0, 60));
 
   chrome.kill('SIGKILL');
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}

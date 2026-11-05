@@ -1085,3 +1085,12 @@
   align-self: flex-start;
   white-space: nowrap;
 }
+
+/* The privacy notice, at the point where the person writes. */
+.idea-notice {
+  margin: 10px 0 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink-400);
+  max-width: 66ch;
+}
