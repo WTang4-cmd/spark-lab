@@ -692,7 +692,8 @@ exists so a person can administer the host.
 `37264630` (ADM / Secondary Account) was approved, which unblocked the Cloud Work Area form - it
 required an ADM alias and would not submit without one.
 
-**`RITM1459446` submitted**, assigned to the IT Customer Service Team.
+**`RITM1459446` — "Request Cloud Work Area" for Tang Wei — submitted**, assigned to the IT
+Customer Service Team. Confirmed by the ESM notification, not inferred from the assignment group.
 
 **The remaining path to a live application:**
 
