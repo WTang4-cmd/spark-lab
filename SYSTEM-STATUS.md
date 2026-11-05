@@ -716,3 +716,17 @@ control and its paperwork are all done; what remains is infrastructure that only
 | `RITM1457283` | TCC classification | Pass, `EAR99` |
 | `37264630` | ADM / secondary account | Approved |
 | `RITM1459446` | Cloud Work Area | Submitted |
+
+
+---
+
+## No package for the tunnel, and the production package is rebuilt
+
+The 8888 tunnel is finished and should not be packaged for. With reads requiring sign-in, that
+deployment cannot work at all: its hostname is not a registered redirect URI in Entra, so nobody can
+sign in, so nobody can see anything past the cover. Re-enabling anonymous reading for it would undo the
+access control answer that was just submitted.
+
+`dist/spark-lab-20261106-0221.zip` is the package that matters - 1.4 MB, 105 files, and it verifies
+itself by starting and answering /health, /api/v1/records, /api/v1/roles and /whoami. It contains the
+read gate, the gate persistence and the privacy notice, none of which the previous package had.
