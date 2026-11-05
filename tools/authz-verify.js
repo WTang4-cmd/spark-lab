@@ -83,14 +83,33 @@ async function boot(port, env) {
      gate on, this machine trusted as the proxy, so the header is believed. */
   const a = await boot(3921, { SPARKLAB_REQUIRE_AUTH: '1', SPARKLAB_TRUSTED_PROXY: '127.0.0.1' });
 
+  /* This used to assert that reading stayed open. With personal data in the store it
+     no longer does: an unauthenticated read is refused, and the assertion says so
+     rather than the old behaviour. The change is deliberate and this is where it is
+     written down. */
   const readAnon = await req(3921, 'GET', '/api/v1/records');
-  check('reads stay open without sign-in', readAnon.status === 200, 'status ' + readAnon.status);
+  check('reading without sign-in is refused', readAnon.status === 401, 'status ' + readAnon.status);
+  const readNamed = await req(3921, 'GET', '/api/v1/records', null, { 'x-sparklab-actor': 'WTang4' });
+  check('reading with an identity is allowed', readNamed.status === 200, 'status ' + readNamed.status);
+
+  /* The sign-in page and its assets must load without an identity, or the door is
+     locked with the key behind it. */
+  const cover = await req(3921, 'GET', '/welcome');
+  check('the sign-in page loads without an identity', cover.status === 200, 'status ' + cover.status);
+  const css = await req(3921, 'GET', '/assets/base.css');
+  check('and so do the assets it needs', css.status === 200, 'status ' + css.status);
 
   const anonWrite = await req(3921, 'POST', '/api/v1/records', record);
   check('a write with no actor is refused', anonWrite.status === 401, 'status ' + anonWrite.status);
   check('the refusal says what to do', anonWrite.json && anonWrite.json.sign_in === '/auth/login');
+  /* Either refusal is honest. An anonymous write now meets the read gate first,
+     because with the read gate on an anonymous request never reaches the write
+     check - so the message names the identity requirement rather than the
+     accountability one. Both statements are true; the assertion is that the refusal
+     explains itself, not which sentence it uses. */
   check('the refusal is honest about why',
-    anonWrite.json && /records who submits/.test(anonWrite.json.detail || ''), String(anonWrite.json && anonWrite.json.detail));
+    anonWrite.json && /(records who submits|requires an SLB identity)/.test(anonWrite.json.detail || ''),
+    String(anonWrite.json && anonWrite.json.detail));
 
   const named = await req(3921, 'POST', '/api/v1/records', record, { 'x-sparklab-actor': 'WTang4' });
   check('a write from an identified actor is accepted', named.status === 201, 'status ' + named.status);
