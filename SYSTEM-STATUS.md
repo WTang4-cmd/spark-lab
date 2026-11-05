@@ -604,3 +604,25 @@ PII is low-sensitivity. That probably means a DPQP at the LSPI level rather than
 **This is the one field in the whole submission where copying the precedent would be a false statement
 rather than a shortcut**, and it is disproved by opening any record. A lighter DPQP costs less than an
 answer that collapses the first time somebody asks how the portal knows who approved something.
+
+
+---
+
+## TCC passed — RITM1457283
+
+**04 Nov 2026, reviewed by Adrian Rotaru, `Closed Complete`, result `Pass`.** Submitted the evening before
+and closed overnight on US time.
+
+That unblocks the VM request, which carries a `TCC Completed` field. It now answers `Yes`, so the hosting
+request goes in with a clean answer rather than the weaker one.
+
+**The order is now parallel rather than serial:** the VM form asks about TCC only, not about DPQP, so the
+VM request and the DPQP request can be raised at the same time.
+
+**Next actions:**
+
+1. Confirm `ExportClassification` in DPM is `EAR99`. If it is, the classification matches KSA's and needs
+   no explanation. If it carries conditions, those conditions constrain the VM request and need reading
+   first.
+2. Raise the VM request from `VM-REQUEST-FIELDS.md`, with `TCC Completed = Yes`.
+3. Raise the DPQP at the LSPI level, from the answers in this document rather than the KSA waiver.
