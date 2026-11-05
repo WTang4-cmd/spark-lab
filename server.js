@@ -119,6 +119,18 @@ function isPanel(actor) {
   return rolesOf(actor).some((r) => PANEL_ROLES.indexOf(r) >= 0);
 }
 
+/* What can be served to nobody: the cover page, the assets it needs, the sign-in
+   routes themselves, and the two endpoints that say who you are and whether the
+   service is alive. Everything else needs an identity once REQUIRE_AUTH is on. */
+function isPublicPath(pathname) {
+  if (pathname === '/welcome' || pathname === '/welcome.html') return true;
+  if (pathname === '/health' || pathname === '/whoami') return true;
+  if (pathname === '/favicon.ico') return true;
+  if (pathname.startsWith('/auth/')) return true;
+  if (pathname.startsWith('/assets/')) return true;
+  return false;
+}
+
 function isTrustedPeer(req) {
   const ip = (req.socket && req.socket.remoteAddress) || '';
   const normalised = ip.replace(/^::ffff:/, '');
@@ -263,6 +275,28 @@ const server = http.createServer((req, res) => {
     console.log(`${log} → 200`);
     return send(res, 200, JSON.stringify({ status: 'ok', service: 'spark-lab-preview', port: PORT }),
       { 'content-type': 'application/json' });
+  }
+
+  // --- the door ------------------------------------------------------------
+  /* With personal data in the store, reading needs an identity too. This is the
+     difference between a portal that documents its access control and one that
+     describes it hopefully.
+
+     The cover and its assets stay open, because a sign-in page that needs a sign-in
+     to load is a locked door with the key behind it. Everything else - pages, API,
+     projections - requires a signed-in actor. Pages redirect to the cover so a
+     person sees the door; API calls answer 401 so a script knows what happened. */
+  if (REQUIRE_AUTH && !isPublicPath(pathname) && !resolveActor(req).actor) {
+    if (pathname.startsWith('/api/')) {
+      console.log(`${log} → 401 (read without an identified actor)`);
+      return send(res, 401, JSON.stringify({
+        error: 'sign in required',
+        detail: 'This deployment requires an SLB identity to read as well as to write.',
+        sign_in: '/auth/login'
+      }), { 'content-type': 'application/json', 'www-authenticate': 'OIDC' });
+    }
+    res.writeHead(302, { location: '/welcome', 'cache-control': 'no-store' });
+    return res.end();
   }
 
   // --- read-model projection contract (architecture §5.4 / §8.4) -----------
