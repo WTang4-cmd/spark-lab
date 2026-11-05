@@ -235,7 +235,36 @@
     });
     map[code] = entry;
     writeBenefits(map);
+    persistToRecord(code, entry);
     return entry;
+  }
+
+  /* The entry above already describes a transition, and the record has a place for
+     one with `from`, `to`, `gate`, `decided_by`, `reason` and `at`. Nothing was ever
+     sending it: the decision stopped at sessionStorage, so it ceased to exist when
+     the tab closed. The local copy is kept as a draft, the server copy is the record. */
+  function persistToRecord(code, entry) {
+    if (!code || !entry || !entry.transition) return Promise.resolve(null);
+    /* Only send when the code is a record code. A gate screen driven with a made-up
+       code has no record to write to, and a request that must 404 only puts noise in
+       the console - the browser logs the 404 itself, so it cannot be caught here. */
+    if (!/^SLB-[A-Za-z0-9]+-[A-Za-z0-9]+-\d{4}$/.test(String(code))) return Promise.resolve(null);
+    var body = {
+      gate: entry.transition.gate,
+      reason: entry.transition.reason,
+      decision: entry
+    };
+    /* Only a real stage change is sent as a stage change; a refusal leaves the
+       record where it was and is still recorded as a decision. */
+    if (entry.approved && entry.transition.to && entry.transition.to !== entry.transition.from) {
+      body.stage = entry.transition.to;
+    }
+    return fetch('./api/v1/records/' + encodeURIComponent(code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); })
+      .catch(function () { return null; });
   }
 
   function reopen(code) {
