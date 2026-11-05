@@ -656,3 +656,30 @@ region-dependent answers stay as Ireland.
 the answer better than my reading of the documents - the first was Thao saying the app registration
 team does not write application code. Documents tell you the rules; the people working inside the
 organisation tell you which way it is moving. Ask about the second one.
+
+
+---
+
+## The request register — every number in one place
+
+| Reference | What | State |
+|---|---|---|
+| `EAR-AA-30907` | DPM registration | Registered; questionnaire complete |
+| `INC014521938` | Entra admin consent | **Resolved** - consent granted at Delegated level |
+| `RITM1457283` | TCC classification | **Pass, `EAR99`**, 04 Nov, Adrian Rotaru |
+| `37264630` | ADM / secondary account | **Submitted** (iam.slb.com) |
+| — | Cloud Work Area | Started; blocked on the ADM alias |
+| — | DPQP | Not started; LSPI level, answers prepared |
+| — | Provision VM | After the Cloud Work Area |
+
+**The critical path is now:** ADM account, then Cloud Work Area, then the VM, then DNS and the
+certificate. DPQP runs beside it and does not gate the host.
+
+**Three things that turned out to be identical and are worth keeping identical** - the region
+(`North Europe` = Ireland), the data classification (`Private`), and the TCC status (`Yes`). They appear
+in five different forms and any one of them changing means the other four need checking.
+
+**What "ADM" means, because it is not what it sounds like:** a personal SLB account with elevated
+rights, explicitly not a service account and not for day-to-day use. The application itself needs no
+account at all - it authenticates to Entra as an app registration, not as a user or a service. The ADM
+exists so a person can administer the host.
