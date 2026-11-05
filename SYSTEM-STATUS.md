@@ -626,3 +626,33 @@ VM request and the DPQP request can be raised at the same time.
    first.
 2. Raise the VM request from `VM-REQUEST-FIELDS.md`, with `TCC Completed = Yes`.
 3. Raise the DPQP at the LSPI level, from the answers in this document rather than the KSA waiver.
+
+
+---
+
+## The host decision, and the principle I should have applied
+
+**An existing VM was available**: `cn0138app01`, Chengdu, Windows Server, 8 vCPU / 32GB, requested by
+Chuang Wang under `RITM1084195`. It is some years old and runs somebody else's workload.
+
+**I recommended requesting a new on-premise VM in China**, on the grounds that data staying in China
+removes the PIPL cross-border question. **Local IT said the opposite and was right:** every website is
+moving to the cloud, that server has a lifecycle, replacing it later carries cost, and building on it
+means building against the direction the organisation is travelling.
+
+**The principle, because I will need it again:** do not build on something that is being retired, even
+when it is more convenient today. A compliance question can be answered; legacy infrastructure is a dead
+end. The two costs are not comparable.
+
+**And the specific failure**: I treated "avoid a question" as equivalent to "answer a question". It is
+not. The PIPL question is answerable - SLB almost certainly already transfers employee data to EU
+systems under an existing mechanism, so the question is whether that mechanism covers this application,
+not whether to invent one. That is a question for Legal, and it is small.
+
+**Decision: Azure North Europe, as originally planned.** The on-premise detour is closed. The five
+region-dependent answers stay as Ireland.
+
+**Worth naming honestly:** this is the second time in two days that somebody on the ground understood
+the answer better than my reading of the documents - the first was Thao saying the app registration
+team does not write application code. Documents tell you the rules; the people working inside the
+organisation tell you which way it is moving. Ask about the second one.
