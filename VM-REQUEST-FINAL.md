@@ -99,3 +99,73 @@ TCC Completed = Yes       →  和 RITM1457283 一致
 ```
 
 **三处对得上,就不会被问。**
+
+
+---
+
+# 补充:云工作区已就绪(2026-11-06)
+
+**这几栏现在有确定的值了,照填。**
+
+## Cloud Work Area Information
+
+| 栏位 | 填什么 |
+|---|---|
+| **Do you have an existing cloud work area?** | `Yes` |
+| **Subscription / Project Name (ID)** | `cn101830-p-wcd-bsys-30907` |
+| **Environment** | `Prod (Prod)` |
+
+**订阅 ID:`9594704f-0552-42ac-9500-69a7918e96d0`**
+
+**Owner 角色已分配给 `adm-wtang4@slb.com`。**
+
+**订阅名的每一段:**
+```
+cn101830     订阅代码
+p            生产
+wcd-bsys     Well Construction Business Systems
+30907        DPM 号 —— 唯一对应 EAR-AA-30907
+```
+
+## Management Information
+
+| 栏位 | 填什么 |
+|---|---|
+| **AD Admin Group** | **`adm-WTang4`** |
+
+**依据:HHO 的说明是"所有权只授予 ADM 账号,申请里必须写明相关 ADM 账号"。**
+
+**所以这一栏填的是那个 ADM 身份,不是某个 AD 组。**
+
+**前置条件:该账号必须已经通过 IAM 同步到云。** **没同步的话,填了也认不出来。**
+
+## Server Information(点 Add 后填)
+
+```
+Server Role           Web
+Database Technology   -- None --
+Operating System      Linux Redhat 8.x
+Region                North Europe
+Size of the VM        Standard_D2ads_v5 (2 vCores, 8GB)
+Disks                 SSD
+Disk Size             128
+```
+
+## Additional Information
+
+```
+Backup Requirement          Yes(默认已开)
+Special Backup Retention    留空,用标准
+Monitoring Required         Yes(默认已开)
+HA/DR                       No
+Miscellaneous Resources     空着
+```
+
+## 前置条件(不是这张单上的栏位,但决定它能不能用)
+
+```
+① adm-WTang4 已通过 IAM 同步到云
+② CyberArk 里对该账号点了 resume(否则密码停止轮换,到期自动禁用)
+```
+
+**两件都做完,机器到手才真的进得去。**
