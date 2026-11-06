@@ -54,7 +54,8 @@ esac
 
 echo
 echo "  Secret      : from $SOURCE"
-echo "  Writes      : require sign-in; reading stays open"
+echo "  Access      : reading and writing both require sign-in;
+                   scoring and stage moves also require a panel role"
 echo "  Starting with real Entra sign-in."
 echo "  After it starts, open:  http://localhost:3002/auth/login"
 echo "  (localhost, not 127.0.0.1 - cookies do not cross host names and the"
