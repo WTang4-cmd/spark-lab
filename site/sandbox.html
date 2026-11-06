@@ -89,7 +89,22 @@
     <div class="kpi-strip" id="sandbox-kpis" aria-label="Sandbox key metrics"><!-- rendered --></div>
   </section>
 
-  <section class="section wrap" id="experiments" aria-labelledby="exp-h">
+  <!-- Ideas that have reached the sandbox, read from the record store rather than from
+         the seeded catalogue below. Until this existed a record could be moved to sandbox
+         and nothing on this page changed, which is why the pipeline looked like it stopped
+         at prioritised. -->
+    <section class="section wrap" id="admitted" aria-labelledby="admitted-h" hidden>
+      <div class="sec-head reveal">
+        <div>
+          <p class="eyebrow">From the Foundry</p>
+          <h2 class="mp-title" id="admitted-h" style="font-size:30px">Admitted ideas</h2>
+        </div>
+      </div>
+      <p class="sbx-note" id="admitted-note"><!-- rendered --></p>
+      <div class="experiment-grid" id="admitted-grid"><!-- rendered --></div>
+    </section>
+
+    <section class="section wrap" id="experiments" aria-labelledby="exp-h">
     <div class="sec-head reveal">
       <div>
         <p class="eyebrow">Experiments</p>

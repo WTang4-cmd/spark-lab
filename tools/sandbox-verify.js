@@ -215,6 +215,24 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('Foundry/Gate 1 untouched: Gate 1 weights still never rendered',
     !/30%|25%|20%|15%|10%/.test(await val(`document.getElementById('gate1-panel').textContent`)));
 
+  /* The page used to read only the seeded catalogue, so a record that had been moved to
+     sandbox changed nothing here. This checks that the section reads the record store:
+     it should be visible and name at least one idea that is waiting to be admitted,
+     since the suite starts from a data set that has prioritised records. */
+  await send('Page.navigate', { url: BASE + '/sandbox' }); await sleep(2800);
+  const admitted = await val(`(function(){
+    var sec=document.getElementById('admitted');
+    var grid=document.getElementById('admitted-grid');
+    var note=document.getElementById('admitted-note');
+    if(!sec||!grid) return JSON.stringify({ok:false,why:'no section'});
+    return JSON.stringify({ok: !sec.hidden && grid.children.length > 0,
+                           cards: grid.children.length,
+                           note: (note?note.textContent:'').slice(0,80)});})()`);
+  let adm = {};
+  try { adm = JSON.parse(String(admitted)); } catch (e) { adm = { ok: false, why: String(admitted) }; }
+  check('the sandbox reads ideas from the record store, not only the catalogue',
+    adm.ok === true, JSON.stringify(adm));
+
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 
   const failed = results.filter((r) => !r.p);

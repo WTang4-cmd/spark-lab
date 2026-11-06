@@ -236,3 +236,25 @@
 /* the workbench sits under the hero, so it does not need the full section gap */
 .is-workbench #experiments { padding-top: 8px; }
 .is-workbench #experiments > .wb-head { margin-bottom: 4px; }
+
+/* Ideas that came from the Foundry, as opposed to the seeded experiments. */
+.admitted-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, rgba(10, 16, 32, 0.08));
+  text-decoration: none;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.admitted-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(10, 40, 120, 0.10); }
+.admitted-kind {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+}
+.admitted-title { font-size: 15px; color: var(--ink-900, #0a1020); }
+.admitted-meta { font-size: 12px; color: var(--ink-400, #5a6272); }

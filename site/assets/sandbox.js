@@ -36,6 +36,59 @@
   }
 
   /* ------------------------------------------------------------------- list */
+
+  /* ---------------------------------------------------- admitted from the record ---
+     The page used to read only the seeded catalogue, so a record that had been moved
+     to sandbox changed nothing here. This reads the record store and shows the two
+     states that matter: what is in the sandbox, and what is waiting to be admitted.
+     One read, no writes; if it fails the section stays hidden and the page still works. */
+  function renderAdmitted() {
+    var section = $('#admitted');
+    var grid = $('#admitted-grid');
+    var note = $('#admitted-note');
+    if (!section || !grid) return;
+    fetch('./api/v1/records').then(function (r) {
+      if (r.status === 401) return null;
+      return r.json();
+    }).then(function (data) {
+      if (!data || !data.records) return;
+      var admitted = data.records.filter(function (x) { return x.stage === 'sandbox'; });
+      var waiting = data.records.filter(function (x) { return x.stage === 'prioritised'; });
+      if (!admitted.length && !waiting.length) return;
+
+      var card = function (rec, kind) {
+        var t = rec.transitions || [];
+        var last = t.length ? t[t.length - 1] : null;
+        var when = last && last.at ? new Date(last.at).toLocaleDateString('en-GB',
+          { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        var who = last && last.decided_by ? last.decided_by : '';
+        var block = kind === 'waiting'
+          ? 'Waiting to be admitted'
+          : 'In the sandbox' + (when ? ' \u00b7 ' + esc(when) : '');
+        return '<a class="admitted-card" href="./inbox.html?code=' + encodeURIComponent(rec.code) + '">' +
+          '<span class="admitted-kind">' + block + '</span>' +
+          '<strong class="admitted-title">' + esc(rec.title || rec.code) + '</strong>' +
+          '<span class="admitted-meta">' + esc(rec.code) +
+            (rec.domain ? ' \u00b7 ' + esc(rec.domain) : '') +
+            (who ? ' \u00b7 ' + esc(who) : '') + '</span>' +
+          '</a>';
+      };
+
+      var html = admitted.map(function (x) { return card(x, 'in'); }).join('') +
+                 waiting.map(function (x) { return card(x, 'waiting'); }).join('');
+      grid.innerHTML = html;
+      note.innerHTML = admitted.length + ' in the sandbox' +
+        (waiting.length ? ', ' + waiting.length + ' waiting to be admitted' : '') +
+        '. These come from the Foundry record store, not from the sample experiments below.';
+      section.hidden = false;
+    }).catch(function () { /* the catalogue below still renders */ });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
+  }
+
   function renderKpis() {
     var s = P.stats();
     $('#sandbox-kpis').innerHTML =
@@ -292,6 +345,7 @@
   /* ---------------------------------------------------------------- events */
   function initList() {
     renderKpis();
+    renderAdmitted();
     renderFilters();
     renderList();
     $('#outcome-filters').addEventListener('click', function (e) {
