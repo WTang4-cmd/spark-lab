@@ -730,3 +730,32 @@ access control answer that was just submitted.
 `dist/spark-lab-20261106-0221.zip` is the package that matters - 1.4 MB, 105 files, and it verifies
 itself by starting and answering /health, /api/v1/records, /api/v1/roles and /whoami. It contains the
 read gate, the gate persistence and the privacy notice, none of which the previous package had.
+
+
+---
+
+## 2026-11-06 — the Cloud Work Area is provisioned
+
+`RITM1459446` fulfilled. The email carries an obligation worth reading twice:
+
+> **"SLB has adopted a self-service model for Cloud Work Area governance. As the owner, you are
+> responsible for maintaining compliance with SLB Cloud Governance Standards and for ensuring secure,
+> compliant use of your Cloud Work Area."**
+
+Nothing checks this for us any more. That changes what the DPM registration is for: the tags on the
+work area are how anybody finds out which application lives there, and if they are wrong or missing, the
+work area becomes an unattributed cloud resource - which is the thing Cloud Governance looks for.
+
+**First action on this once the VM exists: tag it with `EAR-AA-30907`** so the Cloud Discovery App maps
+the resource to the application that owns it. The email names that app as the way to check.
+
+**Next: the VM request.** Materials are complete in `VM-REQUEST-FINAL.md` - `TCC Completed = Yes`,
+`North Europe`, `Standard_D2ads_v5`, no database. The one value that could not be filled before the
+work area existed is its identifier, which the fulfilment email carries.
+
+**What is left after the VM:**
+
+    internal DNS record    chg.sparklab.wec.slb.com
+    TLS certificate        Microsoft Private Internal
+    deploy                 dist/spark-lab-20261106-0221.zip
+    tag the resources      EAR-AA-30907
