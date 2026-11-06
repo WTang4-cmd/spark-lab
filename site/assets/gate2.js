@@ -62,6 +62,8 @@
     { key: 'effort',      label: 'Effort Estimate', question: 'Could this be tested within six weeks?' }
   ];
 
+  var RECORD_CODE = /^SLB-[A-Za-z0-9]+-[A-Za-z0-9]+-[0-9]{4}$/;
+
   var RECOMMENDATION = {
     admit:  { key: 'admit',  label: 'Ready To Admit' },
     defer:  { key: 'defer',  label: 'Evidence Incomplete' },
@@ -238,9 +240,33 @@
 
   /* Record the Domain Owner's decision. `decided_by` is required — a decision
      with no accountable name is not a decision. */
-  function record(admissionCode, decision) {
+  /* The identifier is the record code. It was called an admission code, which made it
+     look like a second numbering scheme alongside the record; there is only one, and
+     the record is the spine.
+
+     The decision writes to the record as well as to the browser. It used to stop at
+     sessionStorage, so it ceased to exist when the tab closed - the same defect Gates
+     4, 5 and 6 carried. A record has a place for a transition and this is one:
+     admitted moves it to sandbox, anything else parks it. */
+  function persistToRecord(recordCode, entry) {
+    if (!recordCode || !entry || !entry.transition) return null;
+    if (!RECORD_CODE.test(String(recordCode))) return null;
+    return fetch('./api/v1/records/' + encodeURIComponent(recordCode), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        gate: entry.transition.gate,
+        reason: entry.transition.reason,
+        decision: entry,
+        stage: entry.transition.to
+      })
+    }).then(function (r) { return r.json(); })
+      .catch(function () { return null; });
+  }
+
+  function record(recordCode, decision) {
     var d = decision || {};
-    if (!admissionCode) return null;
+    if (!recordCode) return null;
     if (!d.decided_by || !String(d.decided_by).trim()) {
       return { error: 'A decision must name who made it.' };
     }
@@ -252,9 +278,9 @@
     }
     var def = DECISIONS.filter(function (x) { return x.key === d.key; })[0];
     var map = readDecisions();
-    var prior = map[admissionCode];
+    var prior = map[recordCode];
     var entry = {
-      admission_code: admissionCode,
+      record_code: recordCode,
       decision: def.key,
       decision_label: def.label,
       outcome: def.outcome,
@@ -273,8 +299,9 @@
       decided_at: new Date().toISOString(),
       prior: prior || null
     };
-    map[admissionCode] = entry;
+    map[recordCode] = entry;
     writeDecisions(map);
+    persistToRecord(recordCode, entry);
     return entry;
   }
 
