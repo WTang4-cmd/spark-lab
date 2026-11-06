@@ -285,6 +285,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     /cannot bypass that/.test(await val(`document.getElementById('ib-body').textContent`)));
   check('the decision requires a name and a reason',
     await val(`!!document.getElementById('ib-by') && !!document.getElementById('ib-reason')`) === true);
+  /* The photograph button shipped dead, and no test noticed, because the suite called
+     the upload API directly and never touched the control. The cause was a file input
+     carrying `display:none`, which stops a label from opening the picker. This asserts
+     the property that broke it, so it cannot come back silently. */
+  const picker = await val(`(function(){
+    var inp=document.getElementById('ib-photo-input');
+    var lab=document.querySelector('label.ib-photo-pick');
+    if(!inp||!lab) return JSON.stringify({ok:false,why:'no input or no label'});
+    var disp=getComputedStyle(inp).display;
+    return JSON.stringify({ok: disp !== 'none' && lab.getAttribute('for') === inp.id,
+                           display: disp, labelFor: lab.getAttribute('for'), id: inp.id});})()`);
+  let pick = {};
+  try { pick = JSON.parse(String(picker)); } catch (e) { pick = { ok: false, why: String(picker) }; }
+  check('the photograph control can actually open a picker',
+    pick.ok === true, JSON.stringify(pick));
+
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 
   chrome.kill('SIGKILL');

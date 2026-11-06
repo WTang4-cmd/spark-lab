@@ -344,7 +344,7 @@
       items +
       (full ? '' :
         '<div class="ib-photo-add">' +
-          '<input type="file" id="ib-photo-input" accept="image/jpeg,image/png" hidden />' +
+          '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/jpeg,image/png" />' +
           '<label class="ib-photo-pick" for="ib-photo-input">Choose a photograph</label>' +
           '<div id="ib-photo-stage"></div>' +
         '</div>') +
@@ -449,7 +449,15 @@
       var a = b.getAttribute('data-action');
       if (a.indexOf('ib-') !== 0) return;
 
-      if (a === 'ib-photo-add') { inboxAddPhoto(state.rec || {}); return; }
+      if (a === 'ib-photo-add') {
+        /* A label pointing at a display:none file input does not open the picker in
+           Chrome, which is why this button appeared to do nothing. The input is now
+           visually hidden instead, and this calls it directly so the two paths do not
+           depend on each other. */
+        var pick = document.getElementById('ib-photo-input');
+        if (pick) pick.click();
+        return;
+      }
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
       if (a === 'ib-add-score') {
         var score = readScore();
