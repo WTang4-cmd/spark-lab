@@ -67,10 +67,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     rec.scores[0].scorer === 'TDM One' && rec.scores[0].role === 'TDM',
     JSON.stringify({ s: rec.scores[0].scorer, r: rec.scores[0].role }));
 
-  // three, including an SME
-  await patch({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('SME Three', 'SME', 5)] });
+  // three, including the D&A Lead
+  await patch({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)] });
   rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
-  check('three scores including an SME satisfy I2', rec.scores.length === 3);
+  check('three scores including the D&A Lead satisfy I2', rec.scores.length === 3);
 
   // decide
   const adv = await patch({ stage: 'prioritised', scores: rec.scores, decision: 'advance', reason: 'Panel favourable', gate: 'G1' });
@@ -152,8 +152,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     var s = function(n, role, v){ return { scorer:n, role:role, value:v, feasibility:4, effort:'M', risk:2, confidence:4, note:'n' }; };
     var sLow = function(n, role){ return { scorer:n, role:role, value:1, feasibility:2, effort:'XL', risk:5, confidence:1, note:'weak on every dimension' }; };
     var rec = function(scores){ return { code:'X', stage:'idea', hypothesis:'h', priority_id:'half-the-cost', scores:scores }; };
-    var low = [sLow('A','TDM'), sLow('B','BLM'), sLow('C','SME')];
-    var high = [s('A','TDM',5), s('B','BLM',4), s('C','SME',5)];
+    var low = [sLow('A','TDM'), sLow('B','BLM'), sLow('C','DA')];
+    var high = [s('A','TDM',5), s('B','BLM',4), s('C','DA',5)];
     var d = function(r, key, extra){ var o = R.decide(r, Object.assign({ key:key, decided_by:'DGM', reason:'because' }, extra||{})); return o; };
     var good = d(rec(high), 'advance');
     var ovr  = d(rec(low), 'advance');
@@ -163,8 +163,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       i2Two: R.i2Status(rec([s('A','TDM',4), s('B','BLM',4)])).satisfied,
       i2NoSme: R.i2Status(rec([s('A','TDM',4), s('B','BLM',4), s('C','HRM',3)])).satisfied,
       i2Good: R.i2Status(rec(high)).satisfied,
-      i2Dup: R.i2Status(rec([s('A','TDM',4), s('A','SME',4), s('C','HRM',3)])).satisfied,
-      dupMessage: R.i2Status(rec([s('A','TDM',4), s('A','SME',4), s('C','HRM',3)])).missing.join(' '),
+      i2Dup: R.i2Status(rec([s('A','TDM',4), s('A','DA',4), s('C','HRM',3)])).satisfied,
+      dupMessage: R.i2Status(rec([s('A','TDM',4), s('A','DA',4), s('C','HRM',3)])).missing.join(' '),
       normalOverride: good.decision.override,
       normalPanelVerdict: good.decision.panel_verdict,
       lowPanelVerdict: R.scoresSummary(rec(low)).verdict.label,
@@ -187,8 +187,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   })()`));
   check('I2: no scores does not satisfy the invariant', eng.i2None === false);
   check('I2: two scores do not satisfy the invariant', eng.i2Two === false);
-  check('I2: three scores without an SME do not satisfy the invariant', eng.i2NoSme === false);
-  check('I2: three scores including an SME satisfy the invariant', eng.i2Good === true);
+  check('I2: three scores without the D&A Lead do not satisfy the invariant', eng.i2NoSme === false);
+  check('I2: three scores including the D&A Lead satisfy the invariant', eng.i2Good === true);
   check('I2: one person cannot supply two of the three scores', eng.i2Dup === false, eng.dupMessage);
   check('I2: the duplicate case explains itself', /different person/.test(eng.dupMessage), eng.dupMessage);
   check('a decision matching the panel is not an override',
@@ -207,7 +207,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('a decision without a name is refused', !!eng.noName);
   check('a decision without a reason is refused', !!eng.noReason);
   check('the scorer roles are the standing panel',
-    eng.roles.join(',') === 'TDM,BLM,SME,FC,other', eng.roles.join(','));
+    eng.roles.join(',') === 'TDM,BLM,DA,FC,OUPSD,other', eng.roles.join(','));
 
   /* HRM was a standing seat and one stored score still carries it. Retiring the
      seat must not rewrite that score or make it unreadable, so the key stays
@@ -247,7 +247,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   })).json()).record;
   await fetch(base + '/api/v1/records/' + fresh.code, {
     method: 'PATCH', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('SME Three', 'SME', 5)] })
+    body: JSON.stringify({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)] })
   });
 
   await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(created.code) }); await sleep(2600);

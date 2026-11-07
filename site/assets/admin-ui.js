@@ -54,7 +54,7 @@
       '<label class="ad-field-label" for="ad-required-scores">Required panel scores (I2)</label>' +
       '<input id="ad-required-scores" class="wb-metric-input" type="number" min="1" max="9" data-gate1-review="required_scores" value="' + Number(rv.required_scores) + '" />' +
       '<p class="ad-field-note">I2 requires at least 3. Lowering it changes the invariant, not just a setting.</p></div>' +
-      '<label class="g4-toggle" style="max-width:320px"><input type="checkbox" data-gate1-review="require_sme"' + (rv.require_sme ? ' checked' : '') + ' /> A Domain SME or TLM Mgr must score it</label>';
+      '<label class="g4-toggle" style="max-width:320px"><input type="checkbox" data-gate1-review="require_sme"' + (rv.require_sme ? ' checked' : '') + ' /> The D&amp;A Lead must score it</label>';
   }
 
   /* ---------------------------------------------------------- gate 2 ------ */

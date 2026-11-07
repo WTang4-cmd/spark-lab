@@ -97,7 +97,11 @@ function loadRoles() {
 }
 loadRoles();
 
-const PANEL_ROLES = ['TDM', 'BLM', 'SME', 'FC'];
+/* D&A Lead replaced the Domain SME seat: the authority for software and digital
+   work sits with Digital & Analytics, not with a domain expert. OUPSD is the sponsor
+   seat - the business owner who backs an idea and is bound to the platform's operation
+   rather than consulted about it. */
+const PANEL_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD'];
 
 /* Re-read when the file changes. A role list that only takes effect after a
    restart is a role list people edit and then believe they have applied. */

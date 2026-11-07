@@ -66,7 +66,7 @@ async function boot(port, env) {
   fs.writeFileSync(path.join(dir, 'roles.json'), JSON.stringify({
     _note: 'test fixture',
     TDM1: { name: 'TDM Person', roles: ['TDM'] },
-    SME1: { name: 'SME Person', roles: ['SME'] },
+    DA1: { name: 'D&A Lead Person', roles: ['DA'] },
     STAFF1: { name: 'Ordinary Person', roles: [] }
   }));
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
@@ -112,15 +112,15 @@ async function boot(port, env) {
     { scores: [{ role: 'TDM', scorer: 'TDM Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4 }] }, as('TDM1'));
   check('a TDM can score', tdmScore.status === 200, 'status ' + tdmScore.status);
 
-  const smeScore = await req(3931, 'PATCH', '/api/v1/records/' + code,
+  const daScore = await req(3931, 'PATCH', '/api/v1/records/' + code,
     { scores: [
       { role: 'TDM', scorer: 'TDM Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4 },
-      { role: 'SME', scorer: 'SME Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, sme: true }
-    ] }, as('SME1'));
-  check('a domain SME can score', smeScore.status === 200, 'status ' + smeScore.status);
+      { role: 'DA', scorer: 'D&A Lead Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, sme: true }
+    ] }, as('DA1'));
+  check('the D&A Lead can score', daScore.status === 200, 'status ' + daScore.status);
 
-  const smeStage = await req(3931, 'PATCH', '/api/v1/records/' + code, { stage: 'prioritised' }, as('SME1'));
-  check('a domain SME can move the stage', smeStage.status === 200, 'status ' + smeStage.status);
+  const daStage = await req(3931, 'PATCH', '/api/v1/records/' + code, { stage: 'prioritised' }, as('DA1'));
+  check('the D&A Lead can move the stage', daStage.status === 200, 'status ' + daStage.status);
 
   /* --- 3. the role endpoint ------------------------------------------------ */
   const mine = await req(3931, 'GET', '/api/v1/roles', null, as('TDM1'));
@@ -141,7 +141,7 @@ async function boot(port, env) {
      nobody can see. */
   fs.writeFileSync(path.join(srv.dir, 'roles.json'), JSON.stringify({
     TDM1: { name: 'TDM Person', roles: ['TDM'] },
-    SME1: { name: 'SME Person', roles: ['SME'] },
+    DA1: { name: 'D&A Lead Person', roles: ['DA'] },
     STAFF1: { name: 'Ordinary Person', roles: ['TDM'] }
   }));
   await sleep(50);
@@ -151,7 +151,7 @@ async function boot(port, env) {
 
   fs.writeFileSync(path.join(srv.dir, 'roles.json'), JSON.stringify({
     TDM1: { name: 'TDM Person', roles: ['TDM'] },
-    SME1: { name: 'SME Person', roles: ['SME'] },
+    DA1: { name: 'D&A Lead Person', roles: ['DA'] },
     STAFF1: { name: 'Ordinary Person', roles: [] }
   }));
   await sleep(50);

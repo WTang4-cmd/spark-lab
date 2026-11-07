@@ -49,8 +49,13 @@
   var ROLES = [
     { key: 'TDM', label: 'TDM' },
     { key: 'BLM', label: 'BLM' },
-    { key: 'SME', label: 'Domain SME / TLM Mgr' },
+    { key: 'DA', label: 'D&A Lead' },
     { key: 'FC', label: 'Finance Controller' },
+    /* The sponsor is a panel role because Gate 2 is a decision: the business owner
+       backs the idea and signs for the experiment. Binding them to a decision rather
+       than to a consultation is the point - a sponsor who is only informed does not
+       participate in the platform's operation. */
+    { key: 'OUPSD', label: 'OUPSD (Sponsor)' },
     { key: 'other', label: 'Other' }
   ];
 
@@ -167,7 +172,7 @@
     var c = cfg || config();
     var scores = (record && record.scores) || [];
     var scorers = scores.filter(function (s) { return esc(s.scorer).trim(); });
-    var sme = scorers.filter(function (s) { return s.role === 'SME' || s.sme === true; });
+    var sme = scorers.filter(function (s) { return s.role === 'DA' || s.sme === true; });
 
     var missing = [];
     if (scorers.length < c.required_scores) {

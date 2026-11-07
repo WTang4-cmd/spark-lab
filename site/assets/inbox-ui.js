@@ -137,7 +137,7 @@
   function renderLegend() {
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
-      { t: 'The panel scores', d: 'TDM, BLM, Domain SME/TLM Mgr and Finance Controller score value, feasibility, effort, risk and confidence' },
+      { t: 'The panel scores', d: 'TDM, BLM, D&A Lead and Finance Controller score value, feasibility, effort, risk and confidence' },
       { t: 'The Foundry Lead decides', d: 'Advance or park, with a reason — and can override the panel' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
@@ -190,7 +190,7 @@
     }
 
     $('#ib-note').innerHTML = state.records.length
-      ? 'Each row is a real submission from the record store. A record cannot advance until <strong>I2</strong> is satisfied — three scores including a domain SME.'
+      ? 'Each row is a real submission from the record store. A record cannot advance until <strong>I2</strong> is satisfied — three scores including the D&amp;A Lead.'
       : '';
 
     if (!state.records.length) {
@@ -232,7 +232,7 @@
     var role = R.roleLabel(s.role);
     return '<div class="ib-scorer">' +
       '<div class="ib-scorer-head"><span class="ib-scorer-name">' + ui.esc(s.scorer) + '</span>' +
-        '<span class="ib-scorer-role" data-sme="' + (s.role === 'SME') + '">' + ui.esc(role) + '</span></div>' +
+        '<span class="ib-scorer-role" data-sme="' + (s.role === 'DA') + '">' + ui.esc(role) + '</span></div>' +
       '<div class="ib-scorer-dims">' + R.DIMENSIONS.map(function (d) {
         return '<div class="ib-dim"><span class="ib-dim-key">' + ui.esc(d.label) + '</span>' +
           '<span class="ib-dim-val">' + ui.esc(String(s[d.key] == null ? '—' : s[d.key])) + '</span></div>';
@@ -247,13 +247,13 @@
     var decided = rec.decision && rec.decision !== 'none';
 
     var scoringPanel =
-      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">three required, one a domain SME</span></p>' +
+      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">three required, one from the D&amp;A Lead</span></p>' +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
         : '<p class="g4-required-note">No score has been recorded yet.</p>') +
       '<div class="ib-i2" data-ok="' + a.i2.satisfied + '">' +
         (a.i2.satisfied
-          ? 'Invariant I2 satisfied — ' + a.i2.count + ' scores including a domain SME.'
+          ? 'Invariant I2 satisfied — ' + a.i2.count + ' scores including the D&amp;A Lead.'
           : 'Invariant I2 not satisfied: ' + ui.esc(a.i2.missing.join('; '))) + '</div>' +
       (decided ? '' :
         '<p class="wb-h" style="margin-top:18px">Add a score</p>' +

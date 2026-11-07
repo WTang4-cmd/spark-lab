@@ -47,8 +47,8 @@
       gate1_weights: GATE1_DIMENSIONS.map(function (d) {
         return { key: d.key, label: d.label, weight: d.weight, question: d.question };
       }),
-      /* Gate 1 review (I2). The panel is TDM + BLM + domain SME, one of whom is the
-         domain SME. Configurable so the quorum can change without a code change. */
+      /* Gate 1 review (I2). The panel is TDM + BLM + D&A Lead, one of whom must be
+         the D&A Lead. Configurable so the quorum can change without a code change. */
       gate1_review: { required_scores: 3, require_sme: true },
       gate2: {
         /* §7.2: the prioritised stage carries a 10-day decision SLA */

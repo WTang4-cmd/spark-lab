@@ -5,8 +5,8 @@
      G3 Validate — "Did it actually work, reproducibly?"
        evidence required: test runs, metrics before/after, reproducibility
                           artefact, peer review
-       decision rights:   Domain Owner + reviewer
-     §3.3 Accountable: Sandbox Lead / Domain Owner
+       decision rights:   Project Owner + reviewer
+     §3.3 Accountable: Sandbox Lead / Project Owner
            Responsible: Sandbox Engineer, Data Scientist
            Consulted:   HSE/Risk when ops-facing
 
@@ -257,16 +257,16 @@
 
   function forCode(code) { return readValidations()[code] || null; }
 
-  /* Record the Gate 3 decision. §7.3 gives decision rights to the Domain Owner
+  /* Record the Gate 3 decision. §7.3 gives decision rights to the Project Owner
      AND a reviewer — so both names are required, and the reviewer cannot be the
      same person as the owner, or it is not an independent review. */
   function decide(code, experiment, decision) {
     var d = decision || {};
     if (!code) return { error: 'An experiment code is required.' };
-    if (!esc(d.decided_by).trim()) return { error: 'A validation must name the Domain Owner.' };
+    if (!esc(d.decided_by).trim()) return { error: 'A validation must name the Project Owner.' };
     if (!esc(d.reviewed_by).trim()) return { error: 'A validation must name the independent reviewer.' };
     if (esc(d.decided_by).trim().toLowerCase() === esc(d.reviewed_by).trim().toLowerCase()) {
-      return { error: 'The reviewer must be someone other than the Domain Owner — otherwise the review is not independent.' };
+      return { error: 'The reviewer must be someone other than the Project Owner — otherwise the review is not independent.' };
     }
     if (!esc(d.reason).trim()) return { error: 'A validation must record a reason.' };
 
