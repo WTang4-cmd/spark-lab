@@ -759,3 +759,37 @@ work area existed is its identifier, which the fulfilment email carries.
     TLS certificate        Microsoft Private Internal
     deploy                 dist/spark-lab-20261106-0221.zip
     tag the resources      EAR-AA-30907
+
+
+---
+
+## 07 Nov — where the hosting chain actually stalls, and why it took days
+
+The VM request cannot be raised. Not because of anything on our side, but because three required
+lookups on the form return nothing:
+
+    Subscription / Project Name (ID)    No matches found for cn101830-p-wcd-bsys-30907
+    Cost Center                          no matching entry
+    AD Admin Group                       does not resolve
+
+**Everything that could be ruled out was ruled out**, in this order:
+
+1. `Virtual Machine Environment` is set to Azure, which the Subscription lookup depends on.
+2. `SSR / DPM ID` is `EAR-AA-30907`, and the subscription name `cn101830-p-wcd-bsys-30907` carries
+   the same number, so they refer to the same application.
+3. We held no role on the subscription because the cloud work area assigned ownership to
+   `adm-wtang4@slb.com` rather than to the person who submitted the request. `WTang4` was granted
+   `Reader`, active and permanent, on the subscription. **The lookups remained empty.**
+
+So the list is not fed by Azure permissions. It is an inventory maintained elsewhere, and a work area
+created on a Friday does not appear in it yet. An `HHO Generic Request` under *Cloud Governance &
+security* was raised on 07 Nov, which is a Saturday - so the earliest answer is the following Monday.
+
+**What to tell the next person: the lookups on that form are not documented anywhere.** Roughly two
+days went into establishing that they are not Azure permissions and not a mistake in the form. That is
+the cost of an undocumented dependency, and it will be paid again by whoever tries this next unless
+the answer is written down here.
+
+**Everything on our side is finished.** The application, its authentication, its access control, its
+packaging and its compliance paperwork are complete and verified. What remains is four infrastructure
+steps that depend on other teams.
