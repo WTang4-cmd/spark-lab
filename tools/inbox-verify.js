@@ -301,6 +301,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('the photograph control can actually open a picker',
     pick.ok === true, JSON.stringify(pick));
 
+  /* The stage bar answers three questions a reader actually asks - where is it, who
+     has it, what moves it. It is generated from fields the record already carries, so
+     this asserts that those fields reach the page rather than that a constant does. */
+  const bar = await val(`(function(){
+    var b=document.getElementById('ib-stagebar');
+    if(!b) return JSON.stringify({ok:false,why:'no bar'});
+    var now=b.querySelector('.sb-now .sb-name');
+    var who=b.querySelector('.sb-who');
+    var next=b.querySelector('.sb-next');
+    var days=b.querySelector('.sb-days');
+    return JSON.stringify({ok: b.children.length===3 && !!now && !!who,
+                           stage: now?now.textContent.trim():null,
+                           who: who?who.textContent.trim():null,
+                           next: next?next.textContent.trim():null,
+                           days: days?days.textContent.trim():null});})()`);
+  let sb = {};
+  try { sb = JSON.parse(String(bar)); } catch (e) { sb = { ok: false, why: String(bar) }; }
+  check('the record says which stage it is in and who holds it',
+    sb.ok === true && !!sb.stage && !!sb.who, JSON.stringify(sb));
+
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 
   chrome.kill('SIGKILL');

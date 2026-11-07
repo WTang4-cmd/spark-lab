@@ -69,6 +69,71 @@
   }
 
   /* --------------------------------------------------------------- legend --- */
+  /* ---------------------------------------------------------------- stage bar ---
+     The record already knows which stage it is in, when it entered it, and who moved
+     it there. What it could not answer was the three things a reader actually asks:
+     where am I, who has it now, and what makes it move. This is a generated view over
+     data that is already recorded, not a new field. */
+  var STAGE_LINE = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', 'deployed', 'realised'];
+  var STAGE_LABEL = {
+    idea: 'Idea', prioritised: 'Prioritised', sandbox: 'Sandbox', validated: 'Validated',
+    productising: 'Productising', deployed: 'Deployed', realised: 'Realised',
+    parked: 'Parked', rejected: 'Rejected'
+  };
+  /* Who holds it and what moves it on, per stage. From the roles matrix the team agreed,
+     not invented here. */
+  var STAGE_OWNER = {
+    idea:         { who: 'Submitter', next: 'Scoring by the panel' },
+    prioritised:  { who: 'Panel', next: 'Decide whether to request the six pages' },
+    sandbox:      { who: 'Idea owner and sponsor', next: 'Write the proposal: hypothesis, minimum experiment, baseline, target' },
+    validated:    { who: 'Idea owner', next: 'Record readings during the experiment' },
+    productising: { who: 'Digital team', next: 'Business case, architecture and security review' },
+    deployed:     { who: 'Digital team and business', next: 'Track the realised benefit' },
+    realised:     { who: 'Closed', next: 'No further action' }
+  };
+
+  function daysIn(iso) {
+    if (!iso) return null;
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return null;
+    return Math.floor((Date.now() - t) / 86400000);
+  }
+
+  function renderStageBar(rec) {
+    var el = document.getElementById('ib-stagebar');
+    if (!el) return;
+    var stage = rec.stage || 'idea';
+    var exited = stage === 'parked' || stage === 'rejected';
+    var idx = STAGE_LINE.indexOf(stage);
+    var days = daysIn(rec.stage_entered_at);
+    var owner = STAGE_OWNER[stage] || {};
+    var t = rec.transitions || [];
+    var last = t.length ? t[t.length - 1] : null;
+
+    var steps = STAGE_LINE.map(function (s, i) {
+      var cls = 'sb-step' + (exited ? '' : (i < idx ? ' sb-done' : (i === idx ? ' sb-now' : '')));
+      return '<li class="' + cls + '"><span class="sb-dot"></span><span class="sb-name">' +
+        ui.esc(STAGE_LABEL[s]) + '</span></li>';
+    }).join('');
+
+    var head = exited
+      ? '<span class="sb-exit">' + ui.esc(STAGE_LABEL[stage]) + '</span>'
+      : (last && last.decided_by
+          ? 'Moved here by <strong>' + ui.esc(last.decided_by) + '</strong>' +
+            (last.gate ? ' at ' + ui.esc(last.gate) : '') +
+            (last.at ? ' on ' + new Date(last.at).toLocaleDateString('en-GB',
+              { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+          : 'No decision recorded yet');
+
+    el.innerHTML =
+      '<ol class="sb-line">' + steps + '</ol>' +
+      '<div class="sb-meta">' +
+        '<span class="sb-who">' + (exited ? 'Closed' : 'With <strong>' + ui.esc(owner.who || '') + '</strong>') + '</span>' +
+        '<span class="sb-next">' + (exited ? 'No further action' : ui.esc(owner.next || '')) + '</span>' +
+        (days !== null && !exited ? '<span class="sb-days">' + days + ' day' + (days === 1 ? '' : 's') + ' in this stage</span>' : '') +
+      '</div>' +
+      '<p class="sb-history">' + head + '</p>';
+  }
   function renderLegend() {
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
@@ -537,7 +602,9 @@
         '<div class="wb-head"><div><p class="eyebrow" id="ib-code"></p>' +
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
         '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
-        '<div id="ib-tenets"></div><div id="ib-body"></div>';
+        '<div id="ib-stagebar" class="ib-stagebar"></div>' +
+          '<div id="ib-tenets"></div><div id="ib-body"></div>';
+      renderStageBar(state.current);
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
     }).catch(function (err) {
       $('#list').innerHTML = '<p class="sbx-note">Could not load ' + ui.esc(code) + ': ' + ui.esc(err.message) + '</p>';
