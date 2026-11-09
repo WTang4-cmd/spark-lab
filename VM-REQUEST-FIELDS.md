@@ -91,7 +91,7 @@ TCC       数据驻留 = EU
 |---|---|
 | **Server Role** | `Application` |
 | **Database Technology** | **⚠️ 见下方 —— 我们没有数据库** |
-| **Operating System** | **`Linux RedHat 8.x`** —— **不要选 Windows,Node.js 在 Linux 上是常态** |
+| **Operating System** | **`Linux RedHat 9.X`** —— **不要选 Windows,Node.js 在 Linux 上是常态** |
 | **Size of VM** | **`Standard_D2ads_v5`(2 vCores, 8GB)** —— 最小档 |
 | **Disks** | OS 64GB + 数据盘 64GB,挂载点 **`/data`** |
 | **AD Admin Group** | **你的** —— 谁管这台机器 |

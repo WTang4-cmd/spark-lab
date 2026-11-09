@@ -62,7 +62,7 @@ not be installed.
 |---|---|
 | **Server Role** | `Application` |
 | **Database Technology** | **见 Additional Comments** |
-| **Operating System** | **`Linux RedHat 8.x`** |
+| **Operating System** | **`Linux RedHat 9.X`** |
 | **Size of VM** | **`Standard_D2ads_v5`(2 vCores, 8GB)** —— 最小档 |
 | **Disks** | OS 64GB + 数据盘 64GB,挂载点 `/data` |
 | **AD Admin Group** | 你的运维组 |
@@ -144,7 +144,7 @@ wcd-bsys     Well Construction Business Systems
 ```
 Server Role           Web
 Database Technology   -- None --
-Operating System      Linux Redhat 8.x
+Operating System      Linux RedHat 9.X
 Region                North Europe
 Size of the VM        Standard_D2ads_v5 (2 vCores, 8GB)
 Disks                 SSD

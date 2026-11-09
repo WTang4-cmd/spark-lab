@@ -115,7 +115,7 @@ Gate 5 / 6    ✅ deployed / realised
 规格          Standard_D2ads_v5 —— 2 vCPU / 8 GB
 磁盘          SSD 128 GB,单盘(OS + 应用 + 数据 + 照片)
 数据库        无
-系统          Linux RedHat 8.x
+系统          Linux RedHat 9.X
 环境          Prod (Prod)
 成本          ~$90/月(官网标价,ES 协议价可能不同)
 ```
