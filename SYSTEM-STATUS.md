@@ -793,3 +793,24 @@ the answer is written down here.
 **Everything on our side is finished.** The application, its authentication, its access control, its
 packaging and its compliance paperwork are complete and verified. What remains is four infrastructure
 steps that depend on other teams.
+
+
+---
+
+## 10 Nov — the lookups populated, so it was propagation after all
+
+`Cost Center` appears on the Provision Virtual Machine request. Nothing changed on our side between
+Saturday and now: same subscription, same `Reader` grant, same DPM id. The list caught up over the
+weekend.
+
+**So the earlier reasoning holds, and the cost is worth naming precisely:** the subscription was created
+on a Friday, the three lookups read an inventory that refreshes on its own schedule, and the only
+signal available was "No matches found" - which is indistinguishable from a permissions problem, a
+wrong identifier, or a form fault. Two of those were ruled out by hand.
+
+**The lesson is not "wait longer".** It is that an empty lookup cannot say why it is empty, so the
+cost of finding out is paid by whoever hits it first. Recorded here so the next person starts from
+"this list refreshes, wait a business day" instead of from nothing.
+
+**Remaining before submission:** confirm the `Subscription` and `AD Admin Group` lookups have also
+populated, then submit. Everything else on the form has a fixed value in `VM-REQUEST-FINAL.md`.
