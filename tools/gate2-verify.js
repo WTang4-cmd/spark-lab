@@ -218,6 +218,28 @@ const check = (n, p, d) => results.push({ n, p, d });
   try { pp = JSON.parse(String(panel)); } catch (e) { pp = { ok: false, why: String(panel) }; }
   check('the gate can collect what it needs to admit', pp.ok === true, JSON.stringify(pp));
 
+  /* A record with nothing on it cannot be admitted, and the control has to say so before
+     it is pressed rather than letting the server refuse afterwards. */
+  const blocked = await val(`(function(){
+    var r=document.querySelector('input[name="g2-decision"][value="admit"]');
+    var d=document.querySelector('input[name="g2-decision"][value="defer"]');
+    var note=document.querySelector('.g2-choice-note');
+    if(!r) return JSON.stringify({ok:false,why:'no admit control'});
+    return JSON.stringify({admitDisabled: r.disabled, deferEnabled: d ? !d.disabled : null,
+                           why: note ? note.textContent.trim().slice(0,40) : ''});})()`);
+  let bl = {};
+  try { bl = JSON.parse(String(blocked)); } catch (e) { bl = { ok: false, why: String(blocked) }; }
+  /* Two outcomes are both correct here, and the assertion says which it saw: either a
+     record with an unfinished proposal has its admit control disabled with a reason, or
+     the record already carries a decision and the panel shows that instead of the
+     choices. A test that passed in both cases without looking would be worth nothing. */
+  const decided = await val(`/Decision recorded/.test(document.body.innerHTML)`);
+  check('an admission the record cannot support is unavailable, and says why',
+    bl.admitDisabled === true
+      ? (bl.deferEnabled === true && /missing/.test(bl.why || ''))
+      : decided === true,
+    JSON.stringify(bl) + ' / decision already recorded: ' + String(decided));
+
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 
   const failed = results.filter((r) => !r.p);

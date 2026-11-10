@@ -157,10 +157,71 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
   try { fs.rmSync(dataDir, { recursive: true, force: true }); } catch (_) {}
 
+  // --------------------------------------------------------- gate rules ------
+  /* Two rules that are easy to break by accident later, and that only a test keeps
+     honest: an indicator with a typo must be removable, and coming back from parked
+     must say what changed. Neither needs a browser or a server. */
+
+  const g = await S.createRecord({ title: 'Gate rules', problem_statement: 'p',
+    priority_id: 'half-the-cost' }, 'Owner Person');
+  await S.updateRecord(g.code, { hypothesis: 'h',
+    derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
+    kpis: [{ name: 'Report time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+    owner_id: 'Owner Person', sponsor_id: 'Sponsor Person' }, 'Owner Person');
+  await S.updateRecord(g.code, { stage: 'prioritised', gate: 'G1', reason: 'Scored' }, 'Panel Person');
+  const admitted = await S.updateRecord(g.code, { stage: 'sandbox', gate: 'G2', reason: 'Clear' }, 'BLM Person');
+  check('a record with a full proposal is admitted to the sandbox',
+    admitted.record && admitted.record.stage === 'sandbox',
+    JSON.stringify(admitted.error || (admitted.record && admitted.record.stage)));
+
+  await S.updateRecord(g.code, { kpis: [
+    { name: 'Report time', unit: 'h', baseline: 8, target: 2, direction: 'down' },
+    { name: 'typo', unit: 'x', baseline: 1 }
+  ] }, 'Owner Person');
+  const afterTypo = S.getRecord(g.code);
+  check('a second indicator with no target is on the record', (afterTypo.kpis || []).length === 2,
+    String((afterTypo.kpis || []).length));
+
+  const keptIds = (afterTypo.kpis || []).map((k) => k.id);
+  await S.updateRecord(g.code, { kpis: [{ id: keptIds[0], name: 'Report time', unit: 'h',
+    baseline: 8, target: 2, direction: 'down' }] }, 'Owner Person');
+  const cleaned = S.getRecord(g.code);
+  check('an indicator nobody measured can be removed',
+    (cleaned.kpis || []).length === 1 && !(cleaned.kpis || []).some((k) => k.name === 'typo'),
+    JSON.stringify((cleaned.kpis || []).map((k) => k.name)));
+
+  await S.addReading(g.code, { kpi_id: keptIds[0], value: 5, unit: 'h' }, 'Owner Person');
+  await S.updateRecord(g.code, { kpis: [] }, 'Owner Person');
+  const stillThere = S.getRecord(g.code);
+  check('an indicator a reading points at is kept',
+    (stillThere.kpis || []).length === 1, JSON.stringify((stillThere.kpis || []).map((k) => k.name)));
+
+  const parked = await S.updateRecord(g.code, { stage: 'parked', gate: 'G2', reason: 'Evidence thin' }, 'BLM Person');
+  check('the record can be parked at Gate 2', parked.record && parked.record.stage === 'parked',
+    JSON.stringify(parked.error || (parked.record && parked.record.stage)));
+
+  const noReason = await S.updateRecord(g.code, { stage: 'prioritised' }, 'Panel Person');
+  check('a resume without a reason is refused', !!noReason.error, JSON.stringify(noReason.error));
+  check('and it says what is missing', /what changed/.test(String(noReason.error || '')), String(noReason.error));
+
+  const resumed = await S.updateRecord(g.code, { stage: 'prioritised', reason: 'Added the baseline' }, 'Panel Person');
+  check('a resume with a reason is accepted', !resumed.error && resumed.record.stage === 'prioritised',
+    JSON.stringify(resumed.error || (resumed.record && resumed.record.stage)));
+  check('a resume is recorded as REOPEN',
+    (resumed.record.transitions || []).slice(-1)[0].gate === 'REOPEN',
+    JSON.stringify((resumed.record.transitions || []).slice(-1)[0]));
+  check('a resume keeps the readings it already had', (resumed.record.readings || []).length === 1,
+    String((resumed.record.readings || []).length));
+
+  const wrongWay = await S.updateRecord(g.code, { stage: 'idea', reason: 'start again' }, 'Panel Person');
+  check('an idea parked at Gate 2 must return to prioritised, not to idea', !!wrongWay.error,
+    JSON.stringify(wrongWay.error));
+
   const failed = results.filter((r) => !r.p);
   console.log('\nSpark Lab — record store / write path verification\n' + '─'.repeat(64));
   results.forEach((r) => console.log(`${r.p ? ' P' : ' F'}  ${r.n}${r.p || !r.d ? '' : '  → ' + String(r.d).slice(0, 170)}`));
   console.log('─'.repeat(64));
   console.log(`${results.length - failed.length}/${results.length} checks passed\n`);
   process.exit(failed.length ? 1 : 0);
+
 })().catch((e) => { console.error('FAIL', e.message); process.exit(2); });

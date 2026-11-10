@@ -416,8 +416,23 @@
             '<label>Decision</label>' +
             '<div class="gate2-choices" id="g2-choices">' +
               G.DECISIONS.map(function (d) {
-                return '<label class="gate2-choice">' +
-                  '<input type="radio" name="g2-decision" value="' + ui.esc(d.key) + '" />' +
+                /* Admitting needs a record that says what will be measured. The server
+                   refuses it otherwise, so the control says so first - and says why,
+                   because a greyed option with no reason is its own kind of failure.
+                   Deferring and declining stay available: stopping a record must always
+                   be possible. */
+                var blocked = d.key === 'admit' && !(window.GateExit &&
+                  window.GateExit.check(state.item || {}, 'G2').ok);
+                var why = '';
+                if (blocked) {
+                  var miss = window.GateExit.missing(state.item || {}, 'G2');
+                  why = '<span class="g2-choice-note">Cannot be admitted yet: ' + miss.length +
+                    ' item' + (miss.length === 1 ? '' : 's') + ' missing.</span>';
+                }
+                return '<label class="gate2-choice"' + (blocked ? ' data-blocked="1"' : '') + '>' +
+                  '<input type="radio" name="g2-decision" value="' + ui.esc(d.key) + '"' +
+                    (blocked ? ' disabled' : '') + ' />' +
+                  (blocked ? why : '') +
                   '<span class="gate2-choice-body">' +
                     '<span class="gate2-choice-label">' + ui.esc(d.label) + '</span>' +
                     '<span class="gate2-choice-help">' + ui.esc(d.help) + '</span>' +

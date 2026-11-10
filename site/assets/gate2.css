@@ -202,3 +202,17 @@
 .g2-x-ok .g2-x-mark { color: #0b7a3b; }
 .g2-x-missing .g2-x-mark { color: #9a6a00; }
 .g2-x-missing em { display: block; color: var(--ink-400, #5a6272); font-style: normal; font-size: 11px; }
+
+/* A decision the record cannot support is shown as unavailable, with the reason next to
+   it, rather than hidden - the person still needs to know why. */
+.gate2-choice[data-blocked] {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.gate2-choice[data-blocked] input { cursor: not-allowed; }
+.g2-choice-note {
+  display: block;
+  font-size: 11px;
+  color: #9a6a00;
+  margin-top: 2px;
+}
