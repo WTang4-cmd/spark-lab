@@ -537,6 +537,19 @@ SRV.stderr.on('data', () => {});
   await val(`document.querySelector('[data-action="resume-draft"]').click()`); await sleep(900);
 
 
+  /* The photograph control shipped dead twice - once in the review pack and once here -
+     both times because the file input carried `hidden`, which stops a label from opening
+     the picker. This asserts the property that broke, not a click. */
+  const photoCtl = await val(`(function(){
+    var inp=document.getElementById('photos-input');
+    var lab=document.getElementById('photos-pick');
+    if(!inp||!lab) return JSON.stringify({ok:false,why:'no input or no label'});
+    return JSON.stringify({ok: getComputedStyle(inp).display !== 'none',
+                           display: getComputedStyle(inp).display});})()`);
+  let pc = {};
+  try { pc = JSON.parse(String(photoCtl)); } catch (e) { pc = { ok: false, why: String(photoCtl) }; }
+  check('the photograph control in the Foundry can open a picker', pc.ok === true, JSON.stringify(pc));
+
   check('no console errors', errs.length===0, errs.slice(0,2).join(' ; '));
 
   const failed=results.filter(r=>!r.p);

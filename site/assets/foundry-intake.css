@@ -1094,3 +1094,17 @@
   color: var(--ink-400);
   max-width: 66ch;
 }
+
+/* The file input stays in the tab order and clickable; `hidden` made the label point at
+   nothing, so the button appeared dead. */
+.photos-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

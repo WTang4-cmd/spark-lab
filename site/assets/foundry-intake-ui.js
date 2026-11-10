@@ -458,7 +458,13 @@
         'Location data is removed when the picture is added.</p>' +
       '<ul class="photos-list" id="photos-list"></ul>' +
       '<label class="photos-pick" id="photos-pick">' +
-        '<input type="file" id="photos-input" accept="image/jpeg,image/png" multiple hidden />' +
+        /* Visually hidden, not `hidden`: a label pointing at a display:none file input
+
+           does not open the picker in Chrome, which is why this button did nothing -
+
+           the same defect the review pack had. */
+
+        '<input type="file" id="photos-input" class="photos-input" accept="image/jpeg,image/png" multiple />' +
         '<span>Choose photographs</span>' +
       '</label>' +
       '<div class="photos-stage" id="photos-stage"></div>' +
@@ -485,6 +491,24 @@
     }).join('');
     var count = document.getElementById('photos-count');
     var pick = document.getElementById('photos-pick');
+
+    /* The label and the input are two paths to the same dialog; neither should
+
+       depend on the other working. */
+
+    if (pick) {
+
+      pick.addEventListener('click', function (e) {
+
+        if (e.target && e.target.id === 'photos-input') return;
+
+        var inp = document.getElementById('photos-input');
+
+        if (inp) inp.click();
+
+      });
+
+    }
     var full = ph.length >= MAX_PHOTOS;
     if (count) {
       count.textContent = ph.length === 0
