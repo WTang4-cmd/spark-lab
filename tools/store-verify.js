@@ -217,6 +217,60 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('an idea parked at Gate 2 must return to prioritised, not to idea', !!wrongWay.error,
     JSON.stringify(wrongWay.error));
 
+
+  // ----------------------------------------------------- experiments ------
+  /* An experiment is a hypothesis being tested, and a record may hold several: the
+     first attempt coming back partial does not get replaced by the second, because the
+     readings of the first are what make the second a different question. Like readings,
+     experiments and runs are appended. */
+
+  const x = await S.createRecord({ title: 'Experiment rules', problem_statement: 'p',
+    priority_id: 'half-the-cost' }, 'Owner Person');
+  await S.updateRecord(x.code, { hypothesis: 'h',
+    derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
+    kpis: [{ name: 'Report time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+    owner_id: 'Owner Person', sponsor_id: 'Sponsor Person' }, 'Owner Person');
+  await S.updateRecord(x.code, { stage: 'prioritised', gate: 'G1', reason: 'Scored' }, 'Panel Person');
+  await S.updateRecord(x.code, { stage: 'sandbox', gate: 'G2', reason: 'Clear' }, 'BLM Person');
+
+  const noHyp = await S.startExperiment(x.code, {}, 'Owner Person');
+  check('an experiment without a hypothesis is refused', !!noHyp.error, JSON.stringify(noHyp.error));
+
+  const exp1 = await S.startExperiment(x.code, { hypothesis: 'Automation removes the step.' }, 'Owner Person');
+  check('an experiment with a hypothesis is accepted', !exp1.error && !!exp1.experiment,
+    JSON.stringify(exp1.error));
+  check('and it is given an id and the record date',
+    exp1.experiment.id === 'x1' && !!exp1.experiment.started_at, JSON.stringify(exp1.experiment && exp1.experiment.id));
+  check('and it is measured against the record indicators',
+    (exp1.experiment.kpi_ids || []).length === 1, JSON.stringify(exp1.experiment.kpi_ids));
+
+  const noHash = await S.addRun(x.code, 'x1', { outcome: 'passed' }, 'Owner Person');
+  check('a run without its parameters is refused', !!noHash.error, JSON.stringify(noHash.error));
+  const badOutcome = await S.addRun(x.code, 'x1', { params_hash: 'abc', outcome: 'maybe' }, 'Owner Person');
+  check('a run without a known outcome is refused', !!badOutcome.error, JSON.stringify(badOutcome.error));
+
+  const run1 = await S.addRun(x.code, 'x1', { params_hash: 'abc', outcome: 'passed' }, 'Owner Person');
+  check('a run with parameters and an outcome is accepted', !run1.error && run1.run.id === 'x1-r1',
+    JSON.stringify(run1.error || run1.run && run1.run.id));
+  await S.addRun(x.code, 'x1', { params_hash: 'abc', outcome: 'failed', note: 'third case' }, 'Owner Person');
+  const withRuns = S.getRecord(x.code);
+  check('runs accumulate rather than replace', (withRuns.experiments[0].runs || []).length === 2,
+    String((withRuns.experiments[0].runs || []).length));
+
+  const closed = await S.closeExperiment(x.code, 'x1', { outcome: 'partial', note: 'two of three' }, 'Owner Person');
+  check('an experiment can be closed with an outcome', !closed.error && closed.experiment.outcome === 'partial',
+    JSON.stringify(closed.error || closed.experiment && closed.experiment.outcome));
+  const afterClose = await S.addRun(x.code, 'x1', { params_hash: 'abc', outcome: 'passed' }, 'Owner Person');
+  check('a closed experiment takes no more runs', !!afterClose.error, JSON.stringify(afterClose.error));
+
+  const exp2 = await S.startExperiment(x.code, { hypothesis: 'A second, narrower question.' }, 'Owner Person');
+  check('a second experiment can start on the same record', !exp2.error && exp2.experiment.id === 'x2',
+    JSON.stringify(exp2.error || exp2.experiment && exp2.experiment.id));
+  const both = S.getRecord(x.code);
+  check('the first experiment and its runs are kept',
+    (both.experiments || []).length === 2 && (both.experiments[0].runs || []).length === 2,
+    JSON.stringify((both.experiments || []).map((e) => (e.runs || []).length)));
+
   const failed = results.filter((r) => !r.p);
   console.log('\nSpark Lab — record store / write path verification\n' + '─'.repeat(64));
   results.forEach((r) => console.log(`${r.p ? ' P' : ' F'}  ${r.n}${r.p || !r.d ? '' : '  → ' + String(r.d).slice(0, 170)}`));

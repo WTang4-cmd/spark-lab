@@ -255,6 +255,9 @@ function updateRecord(code, patch, actor) {
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
       'scores', 'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
       'derived', 'observations', 'blockers',
+      /* `experiments` is absent for the same reason `readings` is: an experiment carries
+         who started it, when, and what it measured, and a wholesale PATCH would let the
+         client write all three. It is appended through startExperiment() and addRun(). */
       /* `readings` is deliberately absent. A reading carries who recorded it and when;
          if a PATCH could replace it wholesale, both would be whatever the client sent
          and the history could be rewritten silently. It is appended via addReading()
@@ -422,6 +425,131 @@ function addPhoto(code, photo, actor) {
    who recorded it, when, and which measurement it belongs to. Append only - the
    correction path is a new reading that supersedes the old one, not an edit. That is
    the difference between a number on a slide and a measurement somebody stands behind. */
+/* ---------------------------------------------------------------- experiments ---
+   An experiment is a hypothesis being tested, and a record may hold several: a first
+   attempt that comes back partial is not replaced by a second one, because the readings
+   of the first are evidence that the second is a different question.
+
+   Both the experiment and its runs are appended. A run records what was run and how it
+   ended; a run that is edited afterwards is not a record of anything. */
+function startExperiment(code, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+
+    /* An experiment belongs to the sandbox stage. Starting one on a record that is not
+       being experimented on would put runs where no gate reads them. */
+    if (rec.stage !== 'sandbox') {
+      return { error: 'experiments run in the sandbox',
+               detail: 'This record is in ' + rec.stage + ', not sandbox.', status: 409 };
+    }
+
+    const hypothesis = String((input && input.hypothesis) || '').trim();
+    if (!hypothesis) {
+      return { error: 'an experiment needs a hypothesis',
+               detail: 'Say what would prove this wrong.', status: 422 };
+    }
+
+    /* The indicators it will be measured against. Taken from the record, so an
+       experiment cannot be pointed at a measurement the gate never approved. */
+    const known = (Array.isArray(rec.kpis) ? rec.kpis : []).map((k) => k && k.id).filter(Boolean);
+    const wanted = Array.isArray(input && input.kpi_ids) && input.kpi_ids.length
+      ? input.kpi_ids.filter((id) => known.indexOf(id) >= 0)
+      : known;
+    if (!wanted.length) {
+      return { error: 'no indicators to measure',
+               detail: 'The record has no approved indicators.', status: 409 };
+    }
+
+    rec.experiments = Array.isArray(rec.experiments) ? rec.experiments : [];
+    const at = new Date().toISOString();
+    const experiment = {
+      id: 'x' + (rec.experiments.length + 1),
+      hypothesis,
+      kpi_ids: wanted,
+      started_at: at,
+      started_by: actor || null,
+      closed_at: null,
+      outcome: null,
+      runs: []
+    };
+    rec.experiments.push(experiment);
+    rec.updated_at = at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at, action: 'record.experiment.started', code, by: actor || null,
+      fields: ['experiments'], detail: experiment.id });
+    return { record: rec, experiment };
+  });
+}
+
+function addRun(code, experimentId, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+    const list = Array.isArray(rec.experiments) ? rec.experiments : [];
+    const exp = list.find((x) => x && x.id === experimentId);
+    if (!exp) return { error: 'no such experiment', detail: 'No experiment ' + experimentId + '.', status: 409 };
+    if (exp.closed_at) {
+      return { error: 'this experiment is closed',
+               detail: 'A closed experiment keeps the runs it had. Start another one.', status: 409 };
+    }
+
+    const hash = String((input && input.params_hash) || '').trim();
+    if (!hash) {
+      return { error: 'a run needs the parameters it ran with',
+               detail: 'Without them the run cannot be reproduced.', status: 422 };
+    }
+    const outcome = String((input && input.outcome) || '').trim();
+    if (['passed', 'failed', 'inconclusive'].indexOf(outcome) < 0) {
+      return { error: 'a run needs an outcome of passed, failed or inconclusive', status: 422 };
+    }
+
+    const at = new Date().toISOString();
+    const run = {
+      id: experimentId + '-r' + (exp.runs.length + 1),
+      params_hash: hash,
+      outcome,
+      note: input && input.note ? String(input.note).slice(0, 400) : null,
+      by: actor || null,
+      at
+    };
+    exp.runs.push(run);
+    rec.updated_at = at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at, action: 'record.experiment.run', code, by: actor || null,
+      fields: ['experiments'], detail: run.id });
+    return { record: rec, run };
+  });
+}
+
+function closeExperiment(code, experimentId, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+    const exp = (Array.isArray(rec.experiments) ? rec.experiments : []).find((x) => x && x.id === experimentId);
+    if (!exp) return { error: 'no such experiment', status: 409 };
+    if (exp.closed_at) return { error: 'already closed', status: 409 };
+
+    const outcome = String((input && input.outcome) || '').trim();
+    if (['validated', 'partial', 'failed', 'abandoned'].indexOf(outcome) < 0) {
+      return { error: 'a closed experiment needs an outcome', status: 422 };
+    }
+    const at = new Date().toISOString();
+    exp.closed_at = at;
+    exp.outcome = outcome;
+    exp.closed_by = actor || null;
+    exp.closing_note = input && input.note ? String(input.note).slice(0, 600) : null;
+    rec.updated_at = at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at, action: 'record.experiment.closed', code, by: actor || null,
+      fields: ['experiments'], detail: experimentId });
+    return { record: rec, experiment: exp };
+  });
+}
+
 function addReading(code, input, actor) {
   return serialise(() => {
     const file = loadRecords();
@@ -509,6 +637,7 @@ module.exports = {
   STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
   addReading,
+  startExperiment, addRun, closeExperiment,
   addPhoto,
   removePhoto,
   getPhoto,
