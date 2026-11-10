@@ -285,7 +285,13 @@ function updateRecord(code, patch, actor) {
         const id = k.id || (match && match.id) || 'k' + (++n + priorKpis.length);
         return Object.assign({}, k, { id });
       }).filter(Boolean);
-      const dropped = priorKpis.filter((x) => x && !assigned.some((k) => k.id === x.id));
+      /* An indicator may be removed - a typo in one blocks the gate for ever otherwise.
+         It is kept only when a reading already points at it, because those measurements
+         would otherwise reference something that no longer exists. */
+      const referenced = new Set((Array.isArray(before.readings) ? before.readings : [])
+        .map((r) => r && r.kpi_id).filter(Boolean));
+      const dropped = priorKpis.filter((x) => x && !assigned.some((k) => k.id === x.id)
+        && referenced.has(x && x.id));
       patch.kpis = assigned.concat(dropped);
     }
     const changed = [];
@@ -316,6 +322,33 @@ function updateRecord(code, patch, actor) {
           detail: 'A record in ' + before.stage + ' cannot move to ' + patch.stage + '.',
           allowed: TRANSITIONS[before.stage] || []
         };
+      }
+
+      /* Coming back from parked is not the same as moving forward. It needs a reason
+         saying what changed, and where it goes back to depends on why it stopped: an
+         idea parked at Gate 2 for thin evidence returns to prioritised with its scores
+         intact; anything else starts again from idea. */
+      if (before.stage === 'parked') {
+        if (!patch.reason || !String(patch.reason).trim()) {
+          return {
+            error: 'a resumed idea must say what changed',
+            detail: 'Returning from parked requires a reason, so the next reader knows what is different.',
+            status: 422
+          };
+        }
+        const intoParked = (before.transitions || []).filter((t) => t && t.to === 'parked').pop();
+        const cameFromG2 = !!intoParked && intoParked.gate === 'G2';
+        const allowedBack = cameFromG2 ? ['prioritised'] : ['idea'];
+        if (allowedBack.indexOf(patch.stage) < 0) {
+          return {
+            error: 'illegal resume',
+            detail: cameFromG2
+              ? 'This record was parked at Gate 2, so it returns to prioritised with its scores.'
+              : 'This record was not parked at Gate 2, so it restarts from idea and is scored again.',
+            allowed: allowedBack
+          };
+        }
+        patch.gate = 'REOPEN';
       }
       next.transitions = (before.transitions || []).concat([{
         from: before.stage, to: patch.stage, gate: patch.gate || null,

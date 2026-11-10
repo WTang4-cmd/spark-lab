@@ -203,6 +203,21 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('workbench: the decision can be reopened for revision',
     await val(`!!document.querySelector('[data-action="g2-revise"]')`) === true);
 
+  /* The proposal inputs are what the record lacks. Without them the gate could never
+     admit anything, because the exit check reads the record and not this page. */
+  const panel = await val(`(function(){
+    var p=document.getElementById('g2-proposal');
+    if(!p) return JSON.stringify({ok:false,why:'no proposal panel'});
+    var fields=['hypothesis','data_access','environment','effort','duration']
+      .filter(function(k){return !document.getElementById('g2-p-'+k);});
+    var rows=document.querySelectorAll('[data-g2-kpi-row]').length;
+    var exit=document.querySelectorAll('.g2-exit-list li').length;
+    return JSON.stringify({ok: fields.length===0 && rows>=1 && exit>0,
+                           missingFields: fields, rows: rows, exitItems: exit});})()`);
+  let pp = {};
+  try { pp = JSON.parse(String(panel)); } catch (e) { pp = { ok: false, why: String(panel) }; }
+  check('the gate can collect what it needs to admit', pp.ok === true, JSON.stringify(pp));
+
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 
   const failed = results.filter((r) => !r.p);

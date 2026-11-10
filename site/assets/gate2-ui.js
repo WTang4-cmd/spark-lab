@@ -226,6 +226,137 @@
   }
 
   /* --------------------------------------------------------- the workbench -- */
+  /* ------------------------------------------------------------------ proposal ---
+     The gate cannot admit a record that does not say what will be measured. These
+     inputs are what the record is missing, so they are written to the record before the
+     decision, not held in the browser beside it. Indicators are numbers with a unit, not
+     free text: a baseline written as "2 h/day" cannot be compared with a reading. */
+  var PROPOSAL_FIELDS = [
+    { key: 'hypothesis',  label: 'Hypothesis',        top: true,  placeholder: 'What would prove this wrong?', rows: 3 },
+    { key: 'data_access', label: 'Data access',       placeholder: 'Where the data comes from, and that it is reachable' },
+    { key: 'environment', label: 'Experiment environment', placeholder: 'Somewhere reversible to run it' },
+    { key: 'effort',      label: 'Effort estimate',   placeholder: 'e.g. two weeks of one engineer' },
+    { key: 'duration',    label: 'Experiment period', placeholder: 'e.g. six weeks' }
+  ];
+
+  function recordOf() { return state.item || {}; }
+  function derivedOf() {
+    var d = recordOf().derived;
+    return d && typeof d === 'object' ? d : {};
+  }
+
+  function saveProposal(patch) {
+    var code = state.item && state.item.code;
+    if (!code) return Promise.resolve({ saved: false, body: { error: 'no record' } });
+    return fetch('./api/v1/records/' + encodeURIComponent(code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(patch)
+    }).then(function (r) {
+      return r.json().then(function (b) { return { saved: r.ok, status: r.status, body: b }; });
+    }).catch(function (e) {
+      return { saved: false, status: 0, body: { error: (e && e.message) || 'network' } };
+    });
+  }
+
+  function readProposal() {
+    var derived = Object.assign({}, derivedOf());
+    var patch = {};
+    PROPOSAL_FIELDS.forEach(function (f) {
+      var el = document.getElementById('g2-p-' + f.key);
+      var v = el ? String(el.value || '').trim() : '';
+      if (f.top) patch.hypothesis = v; else derived[f.key] = v;
+    });
+    patch.derived = derived;
+
+    var kpis = [];
+    var rows = document.querySelectorAll('[data-g2-kpi-row]');
+    Array.prototype.forEach.call(rows, function (row) {
+      var get = function (n) { var el = row.querySelector('[data-k="' + n + '"]'); return el ? el.value : ''; };
+      var name = String(get('name') || '').trim();
+      if (!name) return;
+      var num = function (v) { var n = Number(String(v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; };
+      kpis.push({
+        id: row.getAttribute('data-id') || undefined,
+        name: name,
+        unit: String(get('unit') || '').trim(),
+        baseline: num(get('baseline')),
+        target: num(get('target')),
+        direction: String(get('direction') || 'down')
+      });
+    });
+    patch.kpis = kpis;
+    return patch;
+  }
+
+  function kpiRow(k) {
+    var kk = k || {};
+    var cell = function (n, val, extra) {
+      return '<td><input class="wb-metric-input" data-k="' + n + '" value="' +
+        ui.esc(val == null ? '' : String(val)) + '" ' + (extra || '') + ' /></td>';
+    };
+    return '<tr data-g2-kpi-row data-id="' + ui.esc(kk.id || '') + '">' +
+      cell('name', kk.name, 'placeholder="What is measured" maxlength="80"') +
+      cell('unit', kk.unit, 'placeholder="unit" maxlength="20"') +
+      cell('baseline', kk.baseline, 'type="number" step="any" placeholder="baseline"') +
+      cell('target', kk.target, 'type="number" step="any" placeholder="target"') +
+      '<td><select class="wb-metric-input" data-k="direction">' +
+        '<option value="down"' + (kk.direction === 'up' ? '' : ' selected') + '>down</option>' +
+        '<option value="up"' + (kk.direction === 'up' ? ' selected' : '') + '>up</option>' +
+      '</select></td>' +
+      '<td><button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-remove">Remove</button></td>' +
+    '</tr>';
+  }
+
+  function renderProposal() {
+    var rec = recordOf();
+    var derived = derivedOf();
+    var kpis = Array.isArray(rec.kpis) ? rec.kpis : [];
+    var exit = window.GateExit ? window.GateExit.check(rec, 'G2') : { ok: true, items: [] };
+
+    var fields = PROPOSAL_FIELDS.map(function (f) {
+      var v = f.top ? (rec[f.key] || '') : (derived[f.key] || '');
+      var id = 'g2-p-' + f.key;
+      var input = f.rows
+        ? '<textarea id="' + id + '" class="wb-textarea" rows="' + f.rows + '" maxlength="600" placeholder="' +
+            ui.esc(f.placeholder) + '">' + ui.esc(String(v)) + '</textarea>'
+        : '<input id="' + id + '" class="wb-metric-input" type="text" maxlength="200" placeholder="' +
+            ui.esc(f.placeholder) + '" value="' + ui.esc(String(v)) + '" />';
+      return '<div class="g2-p-field"><label for="' + id + '">' + ui.esc(f.label) + '</label>' + input + '</div>';
+    }).join('');
+
+    var checklist = exit.items.map(function (i) {
+      return '<li class="' + (i.ok ? 'g2-x-ok' : 'g2-x-missing') + '">' +
+        '<span class="g2-x-mark">' + (i.ok ? '✓' : '—') + '</span>' +
+        '<span>' + ui.esc(i.label) + (i.ok ? '' : '<em> needs ' + ui.esc(i.ask) + '</em>') + '</span></li>';
+    }).join('');
+
+    return '<section class="wb-panel" id="g2-proposal">' +
+      '<p class="wb-h">The proposal Gate 2 decides on ' +
+        '<span class="gate2-opt">written to the record</span></p>' +
+      '<p class="sbx-note">The gate cannot admit a record that does not say what will be measured. ' +
+        'Saving here writes to the record, so the decision below is a decision about something.</p>' +
+      fields +
+      '<p class="wb-h" style="margin-top:18px">Indicators</p>' +
+      '<table class="g2-kpi-table"><thead><tr>' +
+        '<th>Indicator</th><th>Unit</th><th>Baseline</th><th>Target</th><th>Direction</th><th></th>' +
+      '</tr></thead><tbody id="g2-kpi-body">' +
+        (kpis.length ? kpis.map(kpiRow).join('') : kpiRow(null)) +
+      '</tbody></table>' +
+      '<div class="g2-p-actions">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-add">Add an indicator</button>' +
+        '<button class="btn btn-primary btn-sm" type="button" data-action="g2-save-proposal">Save to the record</button>' +
+      '</div>' +
+      '<p class="wb-h" style="margin-top:18px">Before this can be admitted</p>' +
+      '<ul class="g2-exit-list">' + checklist + '</ul>' +
+      '<p class="sbx-note" id="g2-exit-verdict">' +
+        (exit.ok ? 'Everything the gate needs is on the record.'
+                 : exit.items.filter(function (i) { return !i.ok; }).length +
+                   ' item(s) still missing. The record will refuse the admission until they are on it.') +
+      '</p>' +
+    '</section>';
+  }
+
   function renderWorkbench() {
     var it = state.item;
     var prep = it.prep;
@@ -343,6 +474,8 @@
               '<div class="assessment-row"><span class="assessment-key">Measurable Metrics</span><span class="assessment-value">' + it.prep.measurable_metrics + '</span></div>' +
             '</div>' +
           '</section>' +
+          renderProposal() +
+
           '<section class="wb-panel">' +
             '<p class="wb-h">Evidence required at Gate 2</p>' +
             '<div class="gate2-ev-list">' + evRows + '</div>' +
@@ -372,6 +505,52 @@
       var b = e.target.closest('[data-action]');
       if (!b) return;
       var a = b.getAttribute('data-action');
+      if (a === 'g2-kpi-add') {
+
+        var kbody = document.getElementById('g2-kpi-body');
+
+        if (kbody) kbody.insertAdjacentHTML('beforeend', kpiRow(null));
+
+        return;
+
+      }
+
+      if (a === 'g2-kpi-remove') {
+
+        var krow = b.closest('[data-g2-kpi-row]');
+
+        if (krow) krow.parentNode.removeChild(krow);
+
+        return;
+
+      }
+
+      if (a === 'g2-save-proposal') {
+
+        saveProposal(readProposal()).then(function (res) {
+
+          if (!res.saved) {
+
+            ui.toast('Could not save the proposal',
+
+              (res.body && (res.body.detail || res.body.error)) || 'the record refused it');
+
+            return;
+
+          }
+
+          state.item = res.body.record || state.item;
+
+          ui.toast('Proposal saved', 'Written to the record. The gate reads it from there.');
+
+          renderWorkbench();
+
+        });
+
+        return;
+
+      }
+
       if (a === 'g2-record') {
         var picked = document.querySelector('input[name="g2-decision"]:checked');
         if (!picked) {

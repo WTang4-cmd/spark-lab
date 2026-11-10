@@ -116,11 +116,14 @@ const GATE_FOR_STAGE = {
    member, which is right for Gate 1: four assessors and a decision, with no single
    accountable role. Gate 2 is BLM - the business line manager who drives the project,
    with TDM holding the cost and DGM above them. */
+/* Only Gate 2 has been agreed: BLM drives the project, TDM holds the cost, DGM is above
+   them. Gates 4, 5 and 6 are deliberately absent until the same conversation happens for
+   them - writing a rule nobody approved would be the same mistake as the page that said
+   "Project Owner" while the server allowed anyone.
+
+   A gate that is not listed is open to any panel member. */
 const GATE_DECIDERS = {
-  G2: ['BLM'],
-  G4: ['TDM', 'DA'],
-  G5: ['TDM'],
-  G6: ['FC', 'BLM']
+  G2: ['BLM']
 };
 
 /* Re-read when the file changes. A role list that only takes effect after a
@@ -704,6 +707,12 @@ const server = http.createServer((req, res) => {
                missing record. Answering 404 for it taught the caller to go looking for a
                record that is right there. */
             if (result.error === 'illegal transition') return json(409, result);
+
+            if (result.error === 'illegal resume') return json(409, result);
+
+            /* A resume without a reason is a content problem the caller can fix, so 422. */
+
+            if (result.status === 422) return json(422, result);
             return json(404, { error: result.error });
           }
           console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);

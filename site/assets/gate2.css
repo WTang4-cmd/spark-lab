@@ -162,3 +162,43 @@
   .gate2-grid { grid-template-columns: 1fr; }
   .gate2-status { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------------------------------------------------------- the proposal panel ---
+   The inputs that make a gate decision possible. Kept plainly readable: this is a form
+   somebody has to fill in once per idea, not a showcase. */
+.g2-p-field { margin-bottom: 12px; }
+.g2-p-field label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+  margin-bottom: 5px;
+}
+.g2-p-field input, .g2-p-field textarea { width: 100%; }
+.g2-kpi-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.g2-kpi-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(10, 16, 32, 0.1);
+}
+.g2-kpi-table td { padding: 6px 8px; border-bottom: 1px solid rgba(10, 16, 32, 0.06); }
+.g2-kpi-table input, .g2-kpi-table select { width: 100%; }
+.g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.g2-exit-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.g2-exit-list li {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(10, 16, 32, 0.05);
+}
+.g2-x-mark { width: 14px; flex: 0 0 auto; font-weight: 700; }
+.g2-x-ok .g2-x-mark { color: #0b7a3b; }
+.g2-x-missing .g2-x-mark { color: #9a6a00; }
+.g2-x-missing em { display: block; color: var(--ink-400, #5a6272); font-style: normal; font-size: 11px; }
