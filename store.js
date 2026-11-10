@@ -35,6 +35,24 @@ const AUDIT_FILE = path.join(DATA_DIR, 'audit.json');
 /* §5.2.1 enumerations — kept here so an invalid stage cannot be written. */
 const STAGES = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', 'deployed', 'realised', 'parked', 'rejected'];
 
+/* Which stage may follow which. Until this existed the server only checked that the new
+   stage was a known name, so a panel member could move prioritised straight to
+   productising and skip two gates - an exit check downstream would have been decoration.
+
+   `parked` can flow back: an idea stopped for missing evidence is not one that was
+   rejected. `deployed` can be parked because a live application can be retired. */
+const TRANSITIONS = {
+  idea:         ['prioritised', 'parked', 'rejected'],
+  prioritised:  ['sandbox', 'parked', 'rejected'],
+  sandbox:      ['validated', 'parked', 'rejected'],
+  validated:    ['productising', 'parked', 'rejected'],
+  productising: ['deployed', 'parked', 'rejected'],
+  deployed:     ['realised', 'parked'],
+  parked:       ['idea', 'prioritised'],
+  rejected:     [],
+  realised:     []
+};
+
 /* Tenets are the constraints the work will not trade away - "we will not connect
    an outside service to get live sooner". They live on the record rather than in
    the six-factor document because they hold at every gate, not in one document.
@@ -236,7 +254,11 @@ function updateRecord(code, patch, actor) {
     const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
       'scores', 'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
-      'derived', 'readings', 'observations', 'blockers',
+      'derived', 'observations', 'blockers',
+      /* `readings` is deliberately absent. A reading carries who recorded it and when;
+         if a PATCH could replace it wholesale, both would be whatever the client sent
+         and the history could be rewritten silently. It is appended via addReading()
+         and nowhere else. */
       /* §5.2.9 BenefitCase and §5.2.8 Release land on the record, because the
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
@@ -246,6 +268,26 @@ function updateRecord(code, patch, actor) {
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
     const next = Object.assign({}, before);
+    /* Indicators need an identity before a reading can point at one, and the client has
+       no business inventing it. One that arrives without an id is given one; one that
+       arrives with an id keeps it, so readings already recorded stay attached. An
+       indicator that disappears is kept, for the same reason a reading is kept: the
+       measurements referencing it would otherwise dangle. */
+    if (patch.kpis) {
+      const priorKpis = Array.isArray(before.kpis) ? before.kpis : [];
+      const incoming = Array.isArray(patch.kpis) ? patch.kpis : [];
+      let n = 0;
+      const assigned = incoming.map((k) => {
+        if (!k || typeof k !== 'object') return null;
+        const kept = k.id ? priorKpis.find((x) => x && x.id === k.id) : null;
+        const byName = !k.id ? priorKpis.find((x) => x && x.name === k.name) : null;
+        const match = kept || byName;
+        const id = k.id || (match && match.id) || 'k' + (++n + priorKpis.length);
+        return Object.assign({}, k, { id });
+      }).filter(Boolean);
+      const dropped = priorKpis.filter((x) => x && !assigned.some((k) => k.id === x.id));
+      patch.kpis = assigned.concat(dropped);
+    }
     const changed = [];
     /* Same normalisation on the way in as on the way out, so a patch cannot
        store a shape that create would have rejected. */
@@ -265,6 +307,16 @@ function updateRecord(code, patch, actor) {
     /* §I1: a stage change must be recorded as a transition, not just overwritten */
     if (patch.stage && patch.stage !== before.stage) {
       if (STAGES.indexOf(patch.stage) < 0) return { error: 'unknown stage' };
+      /* The stage names are a closed list; the order was not. Without this a panel
+         member could move prioritised straight to productising and skip the gates whose
+         exit conditions are checked on the way. */
+      if ((TRANSITIONS[before.stage] || []).indexOf(patch.stage) < 0) {
+        return {
+          error: 'illegal transition',
+          detail: 'A record in ' + before.stage + ' cannot move to ' + patch.stage + '.',
+          allowed: TRANSITIONS[before.stage] || []
+        };
+      }
       next.transitions = (before.transitions || []).concat([{
         from: before.stage, to: patch.stage, gate: patch.gate || null,
         /* An authenticated actor is authoritative; a self-declared name is the
@@ -332,6 +384,69 @@ function addPhoto(code, photo, actor) {
   });
 }
 
+/* --------------------------------------------------------------------- readings ---
+   A reading is evidence, so it needs three things a replaceable field cannot carry:
+   who recorded it, when, and which measurement it belongs to. Append only - the
+   correction path is a new reading that supersedes the old one, not an edit. That is
+   the difference between a number on a slide and a measurement somebody stands behind. */
+function addReading(code, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+
+    /* Readings belong to the experiment, which is the sandbox stage. Recording one on a
+       record that is not being experimented on would put evidence where no gate reads it. */
+    if (rec.stage !== 'sandbox') {
+      return { error: 'reads are recorded in the sandbox',
+               detail: 'This record is in ' + rec.stage + ', not sandbox.', status: 409 };
+    }
+
+    const kpis = Array.isArray(rec.kpis) ? rec.kpis : [];
+    const kpi = kpis.find((k) => k && k.id === input.kpi_id);
+    if (!kpi) {
+      return { error: 'no such indicator', detail: 'No indicator ' + input.kpi_id + ' on this record.',
+               status: 409, known: kpis.map((k) => k.id) };
+    }
+    const value = Number(input.value);
+    if (!isFinite(value)) return { error: 'value must be a number', status: 400 };
+    if (!input.unit || String(input.unit).trim() !== String(kpi.unit)) {
+      return { error: 'unit does not match the indicator',
+               detail: 'The indicator is measured in ' + kpi.unit + '.', status: 409 };
+    }
+
+    rec.readings = Array.isArray(rec.readings) ? rec.readings : [];
+    let supersedes = null;
+    if (input.supersedes) {
+      const prior = rec.readings.find((r) => r && r.id === input.supersedes);
+      if (!prior) return { error: 'nothing to supersede',
+                           detail: 'No reading ' + input.supersedes + ' on this record.', status: 409 };
+      supersedes = prior.id;
+    }
+
+    const at = new Date().toISOString();
+    const reading = {
+      /* Short and stable: readings are append-only, so the ordinal cannot shift. */
+      id: 'r' + (rec.readings.length + 1),
+      kpi_id: kpi.id,
+      value,
+      unit: String(kpi.unit),
+      note: input.note ? String(input.note).slice(0, 400) : null,
+      /* Identity and time are set here, from the session. A client that sends them is
+         ignored, for the same reason created_by is not patchable. */
+      by: actor || null,
+      at,
+      supersedes
+    };
+    rec.readings.push(reading);
+    rec.updated_at = at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at, action: 'record.reading.added', code, by: actor || null,
+      fields: ['readings'], detail: reading.id });
+    return { record: rec, reading };
+  });
+}
+
 function removePhoto(code, photoId, actor) {
   return serialise(() => {
     const file = loadRecords();
@@ -358,8 +473,9 @@ function getPhoto(code, photoId) {
 
 module.exports = {
   DATA_DIR, RECORDS_FILE, AUDIT_FILE,
-  STAGES, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
+  STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
+  addReading,
   addPhoto,
   removePhoto,
   getPhoto,

@@ -260,8 +260,13 @@
         decision: entry,
         stage: entry.transition.to
       })
-    }).then(function (r) { return r.json(); })
-      .catch(function () { return null; });
+    }).then(function (r) {
+      return r.json().then(function (body) {
+        return { saved: r.ok, status: r.status, body: body };
+      });
+    }).catch(function (e) {
+      return { saved: false, status: 0, body: { error: e && e.message ? e.message : 'network' } };
+    });
   }
 
   function record(recordCode, decision) {
@@ -301,7 +306,10 @@
     };
     map[recordCode] = entry;
     writeDecisions(map);
-    persistToRecord(recordCode, entry);
+    /* The local draft is written immediately so the screen can show it, but the answer
+       from the record is attached rather than discarded: a refusal must not leave the
+       page saying the pilot was admitted when the record never moved. */
+    entry._send = persistToRecord(recordCode, entry);
     return entry;
   }
 

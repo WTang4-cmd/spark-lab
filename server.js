@@ -14,6 +14,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store.js');
+/* The same exit rules the browser uses. One implementation, so a greyed button and a
+   refused request cannot disagree. */
+const GateExit = require('./site/assets/gate-exit.js');
 
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -103,6 +106,23 @@ loadRoles();
    rather than consulted about it. */
 const PANEL_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD'];
 
+/* Which stage is reached through which gate. */
+const GATE_FOR_STAGE = {
+  prioritised: 'G1', sandbox: 'G2', validated: 'G3',
+  productising: 'G4', deployed: 'G5', realised: 'G6'
+};
+
+/* Which roles may decide each gate. A gate that is not listed is open to any panel
+   member, which is right for Gate 1: four assessors and a decision, with no single
+   accountable role. Gate 2 is BLM - the business line manager who drives the project,
+   with TDM holding the cost and DGM above them. */
+const GATE_DECIDERS = {
+  G2: ['BLM'],
+  G4: ['TDM', 'DA'],
+  G5: ['TDM'],
+  G6: ['FC', 'BLM']
+};
+
 /* Re-read when the file changes. A role list that only takes effect after a
    restart is a role list people edit and then believe they have applied. */
 let rolesSeen = 0;
@@ -119,6 +139,17 @@ function rolesOf(actor) {
   const hit = roleMap[actor];
   return hit ? hit.roles.slice() : [];
 }
+/* Recording a reading is the experimenter's act. The panel judges the result; it does
+   not produce it. An owner, a contributor, or the person who submitted the idea
+   qualifies. */
+function isReaderOf(record, actor) {
+  if (!record || !actor) return false;
+  const me = String(actor).toLowerCase();
+  const people = [record.owner_id, record.created_by]
+    .concat(Array.isArray(record.contributors) ? record.contributors : []);
+  return people.some((p) => p && String(p).toLowerCase() === me);
+}
+
 function isPanel(actor) {
   return rolesOf(actor).some((r) => PANEL_ROLES.indexOf(r) >= 0);
 }
@@ -433,7 +464,40 @@ const server = http.createServer((req, res) => {
       req.on('error', () => finish({ error: 'request stream failed' }));
     });
 
-    /* ------------------------------------------------------------------ photos
+    /* ---------------------------------------------------------------- readings
+         A reading is evidence, so the server decides what a reading is: the identity
+         comes from the session, the time from the clock, the ordinal from the list. A
+         client that sends any of those is ignored. Append only - a correction is a new
+         reading that supersedes the old one, which is why there is no PATCH or DELETE. */
+      const READING_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/readings$/;
+      const readingMatch = READING_ROUTE.exec(pathname);
+
+      if (readingMatch) {
+        const code = readingMatch[1];
+        if (req.method !== 'POST') {
+          return json(405, { error: 'readings are appended, never edited',
+                             detail: 'Send a new reading with `supersedes` to correct one.' });
+        }
+        return readBody(16 * 1024).then((body) => {
+          if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+          const who = resolveActor(req);
+          const rec = store.getRecord(code);
+          if (!rec) return json(404, { error: 'No record with code ' + code });
+          if (who.actor && !isReaderOf(rec, who.actor)) {
+            return json(403, { error: 'not your experiment',
+              detail: 'Readings are recorded by the idea owner or a contributor, not by the panel. ' +
+                      who.actor + ' is neither for ' + code + '.' });
+          }
+          /* serialise() returns a promise; treating it as a value is what made this
+             answer 201 with an empty body for every request. */
+          return store.addReading(code, body || {}, who.actor).then((out) => {
+            if (out && out.error) return json(out.status || 400, out);
+            return json(201, { reading: out.reading, record: out.record });
+          });
+        });
+      }
+
+      /* ------------------------------------------------------------------ photos
        Sandbox evidence. The browser re-encodes each picture through a canvas before
        sending it, which does two things: it caps the size, and it drops the EXIF
        block - and a phone photo's EXIF carries the coordinates of where it was
@@ -567,7 +631,8 @@ const server = http.createServer((req, res) => {
            is no "who" to check against, and a gate that refuses everybody is not
            a gate, it is an outage - that is the REQUIRE_AUTH flag's job. */
         const panelField = body && (('scores' in body) || ('stage' in body));
-        if (panelField && actor && !isPanel(actor)) {
+
+          if (panelField && actor && !isPanel(actor)) {
           console.log(`${log} → 403 ${actor} is not on the panel`);
           return json(403, {
             error: 'panel action',
@@ -577,8 +642,70 @@ const server = http.createServer((req, res) => {
           });
         }
 
+        /* Exit conditions come before identity, and they apply with or without a
+           sign-in, because they check completeness rather than permission. A record
+           cannot enter the sandbox until the things the experiment needs are actually
+           on it - and the browser is told exactly which ones are missing. */
+        if (body && body.stage) {
+          const gate = GATE_FOR_STAGE[body.stage];
+          if (gate) {
+            const before = store.getRecord(code);
+            if (before) {
+              const exit = GateExit.check(before, gate);
+              if (!exit.ok) {
+                console.log(`${log} → 409 ${gate} exit not met for ${code}`);
+                return json(409, {
+                  error: 'gate exit not met',
+                  detail: `${gate} needs ${exit.items.filter((i) => !i.ok).length} more thing(s) before this record can move.`,
+                  gate, items: exit.items
+                });
+              }
+            }
+          }
+        }
+
+        /* A gate is not just a stage change: it is a decision by a named role. Two checks
+           come after the panel test, and both are about who, not what.
+
+           1. Some gates belong to a role. Gate 2 is the business line manager's. Without
+              this, the Gate 2 page promised one thing and the server allowed another.
+           2. Nobody decides their own idea. The record is the audit trail, and an audit
+              trail that shows one person on both sides of a decision is not one. */
+          if (body && body.stage) {
+            const gate = GATE_FOR_STAGE[body.stage] || null;
+            const required = gate && GATE_DECIDERS[gate];
+            if (required && actor && !required.some((r) => rolesOf(actor).indexOf(r) >= 0)) {
+              console.log(`${log} → 403 ${actor} cannot decide ${gate}`);
+              return json(403, {
+                error: 'not your decision',
+                detail: `${gate} is decided by ${required.join(' or ')}. ` +
+                        `${actor} holds: ${rolesOf(actor).join(', ') || 'none'}.`,
+                gate, required
+              });
+            }
+            if (gate && actor && gate !== 'G1') {
+              const before = store.getRecord(code);
+              const mine = before && [before.created_by, before.owner_id]
+                .some((p) => p && String(p).toLowerCase() === String(actor).toLowerCase());
+              if (mine) {
+                console.log(`${log} → 403 ${actor} would decide their own record`);
+                return json(403, {
+                  error: 'cannot decide your own idea',
+                  detail: `${actor} submitted or owns ${code}, so somebody else has to decide ${gate}.`,
+                  gate
+                });
+              }
+            }
+          }
+
         return store.updateRecord(code, body, actor).then((result) => {
-          if (result && result.error) return json(404, { error: result.error });
+          if (result && result.error) {
+            /* A refused transition is a conflict with the record's current state, not a
+               missing record. Answering 404 for it taught the caller to go looking for a
+               record that is right there. */
+            if (result.error === 'illegal transition') return json(409, result);
+            return json(404, { error: result.error });
+          }
           console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);
           return json(200, result);
         });

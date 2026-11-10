@@ -84,10 +84,17 @@
      not invented here. */
   var STAGE_OWNER = {
     idea:         { who: 'Submitter', next: 'Scoring by the panel' },
-    prioritised:  { who: 'Panel', next: 'Decide whether to request the six pages' },
-    sandbox:      { who: 'Idea owner and sponsor', next: 'Write the proposal: hypothesis, minimum experiment, baseline, target' },
-    validated:    { who: 'Idea owner', next: 'Record readings during the experiment' },
-    productising: { who: 'Digital team', next: 'Business case, architecture and security review' },
+    /* The proposal is written before Gate 2, not after it: Gate 2 decides whether the
+       experiment is worth admitting, and there is nothing to admit until the hypothesis,
+       the minimum experiment, the baseline and the target exist. Readings come after
+       admission and before Gate 3. The previous version had these two rows one stage
+       late, which made the stage bar tell people to write a proposal they had already
+       written. */
+    prioritised:  { who: 'Idea owner, with the six pages requested',
+                    next: 'Write the proposal: hypothesis, minimum experiment, baseline, target, period. Then Gate 2 approves it (BLM)' },
+    sandbox:      { who: 'Idea owner', next: 'Record readings during the experiment, then submit Gate 3' },
+    validated:    { who: 'Digital team', next: 'Productisation: business case, architecture and security review' },
+    productising: { who: 'Digital team', next: 'Release review: rollback plan, named operations owner' },
     deployed:     { who: 'Digital team and business', next: 'Track the realised benefit' },
     realised:     { who: 'Closed', next: 'No further action' }
   };

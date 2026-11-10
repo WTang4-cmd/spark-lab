@@ -389,14 +389,30 @@
           return;
         }
         state.item.decision = entry;
-        ui.toast(entry.decision_label,
-          entry.decided_by + ' · ' + (entry.outcome === 'admitted'
-            ? 'the pilot is admitted to Sandbox'
-            : entry.outcome === 'parked'
-              ? 'parked with the reason recorded — it can return with new evidence'
-              : 'deferred pending further evidence'));
-        renderWorkbench();
-        return;
+          renderWorkbench();
+          /* Wait for the record to answer. Saying "admitted" over a failed save is the
+             one thing this screen must never do: it would put a decision on the glass
+             that the audit trail does not have. */
+          var send = entry._send || Promise.resolve({ saved: true });
+          send.then(function (res) {
+            if (!res || !res.saved) {
+              var body = (res && res.body) || {};
+              var items = body.items || [];
+              var missing = items.filter(function (i) { return !i.ok; })
+                .map(function (i) { return i.label; }).join(', ');
+              ui.toast('The record refused this decision',
+                (body.detail || body.error || 'the record did not move') +
+                (missing ? ' Missing: ' + missing + '.' : ''));
+              return;
+            }
+            ui.toast(entry.decision_label,
+              entry.decided_by + ' · ' + (entry.outcome === 'admitted'
+                ? 'the pilot is admitted to Sandbox'
+                : entry.outcome === 'parked'
+                  ? 'parked with the reason recorded — it can return with new evidence'
+                  : 'deferred pending further evidence'));
+          });
+          return;
       }
       if (a === 'g2-revise') {
         G.clear(state.item.code);

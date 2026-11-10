@@ -189,13 +189,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ title: 'Benefit loop', problem_statement: 'p', priority_id: 'half-the-cost' })
   })).json()).record;
-  await fetch(base + '/api/v1/records/' + created.code, {
-    method: 'PATCH', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ stage: 'realised', gate: 'G6', reason: 'Validated',
-      benefit_case: { value_type: 'cost_reduction', baseline_value: 1200000, target_value: 400000,
-        actual_value: 380000, unit: 'USD', baseline_source: 'ledger', measurement_method: 'finance',
-        period: 'Q3 2026', validated_by: 'F. Partner', validated_at: '2026-10-15', adoption: { users: 11 } } })
-  });
+  const patch = (body) => fetch(base + '/api/v1/records/' + created.code, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+    }).then((r) => r.json());
+
+    /* The record now walks the stages. Jumping from idea to realised was legal until
+       the transition table went in, and the sandbox exit conditions are checked with
+       sign-in off too, so the experiment has to be described before admission. */
+    await patch({ hypothesis: 'Automation removes the manual step.',
+      derived: { data_access: 'reporting share', environment: 'pilot tenant', effort: '2 weeks', duration: '6 weeks' },
+      kpis: [{ name: 'Report time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+      owner_id: 'WLoop', sponsor_id: 'LLi14' });
+    for (const step of [
+      { stage: 'prioritised', gate: 'G1', reason: 'Scored' },
+      { stage: 'sandbox', gate: 'G2', reason: 'Admitted' },
+      { stage: 'validated', gate: 'G3', reason: 'Validated' },
+      { stage: 'productising', gate: 'G4', reason: 'Productising' },
+      { stage: 'deployed', gate: 'G5', reason: 'Deployed' },
+      { stage: 'realised', gate: 'G6', reason: 'Validated',
+        benefit_case: { value_type: 'cost_reduction', baseline_value: 1200000, target_value: 400000,
+          actual_value: 380000, unit: 'USD', baseline_source: 'ledger', measurement_method: 'finance',
+          period: 'Q3 2026', validated_by: 'F. Partner', validated_at: '2026-10-15', adoption: { users: 11 } } }
+    ]) await patch(step);
 
   const proj1 = await (await fetch(base + '/api/v1/projections/homepage')).json();
   const cost1 = proj1.impact.filter((r) => r.key === 'cost_reduction')[0];

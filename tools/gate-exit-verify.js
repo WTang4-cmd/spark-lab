@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+/* The exit rules are one function used by the server and the browser. This checks the
+   function itself: what it calls missing, and whether it names the thing that is missing
+   rather than just saying no. */
+'use strict';
+const G = require('../site/assets/gate-exit.js');
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail) => {
+  if (ok) { pass++; console.log(' P  ' + name); }
+  else { fail++; console.log(' F  ' + name + (detail ? '  → ' + detail : '')); }
+};
+
+const full = {
+  code: 'X', hypothesis: 'Automating the consolidation removes the manual step.',
+  derived: { data_access: 'reporting share', environment: 'pilot tenant',
+             effort: 'two weeks of one engineer', duration: 'six weeks' },
+  kpis: [{ id: 'k1', name: 'Report time', unit: 'h/report', baseline: 8, target: 2, direction: 'down' }],
+  owner_id: 'WTang4', sponsor_id: 'LLi14'
+};
+
+const okAll = G.check(full, 'G2');
+check('a record with everything on it passes Gate 2', okAll.ok === true, JSON.stringify(okAll.items.filter((i) => !i.ok)));
+check('and every item is reported, not just the failures', okAll.items.length === 9, String(okAll.items.length));
+
+const bare = { code: 'X', stage: 'prioritised' };
+const none = G.check(bare, 'G2');
+check('a bare record does not pass', none.ok === false);
+check('every failure is named', none.items.filter((i) => !i.ok).length === 9,
+  String(none.items.filter((i) => !i.ok).length));
+check('each failure says what is missing', none.items.every((i) => !i.ok === false || !!i.ask));
+
+const noKpi = Object.assign({}, full, { kpis: [] });
+check('no indicator fails the gate', G.check(noKpi, 'G2').ok === false);
+check('and it is the indicator item that failed',
+  G.missing(noKpi, 'G2').map((i) => i.key).join(',') === 'kpi_defined,kpi_complete');
+
+const halfKpi = Object.assign({}, full, { kpis: [{ id: 'k1', unit: 'h', baseline: 8 }] });
+const halfMissing = G.missing(halfKpi, 'G2').map((i) => i.key);
+check('an indicator without a target fails', halfMissing.includes('kpi_complete'), halfMissing.join(','));
+check('but the indicator itself is not reported missing', !halfMissing.includes('kpi_defined'));
+
+const noSponsor = Object.assign({}, full, { sponsor_id: '' });
+check('no sponsor fails the gate', G.missing(noSponsor, 'G2').map((i) => i.key).includes('sponsor'));
+
+/* The four things the gate always asked for live in `derived`; a record that carries
+   them at the top level instead is still readable, so nothing had to be migrated. */
+const topLevel = Object.assign({}, full, { derived: {}, data_access: 'share', environment: 'tenant',
+  effort: 'two weeks', duration: 'six weeks' });
+check('readiness recorded at the top level still counts', G.check(topLevel, 'G2').ok === true);
+
+check('a gate with no exit list is open', G.check(bare, 'G9').ok === true);
+
+console.log('\n' + '─'.repeat(64));
+console.log(`${pass}/${pass + fail} checks passed`);
+process.exit(fail ? 1 : 0);
