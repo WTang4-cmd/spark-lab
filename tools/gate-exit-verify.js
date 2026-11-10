@@ -51,6 +51,35 @@ check('readiness recorded at the top level still counts', G.check(topLevel, 'G2'
 
 check('a gate with no exit list is open', G.check(bare, 'G9').ok === true);
 
+/* Gate 3 asks whether the experiment answered the question Gate 2 admitted, so its items
+   read the record's experiment and readings rather than a browser session. */
+const g3 = {
+  kpis: [{ id: 'k1', name: 'Report time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+  experiments: [{ id: 'x1', kpi_ids: ['k1'], closed_at: '2026-11-05T00:00:00Z',
+    runs: [{ id: 'x1-r1', params_hash: 'abc', outcome: 'passed' }] }],
+  readings: [{ id: 'r1', kpi_id: 'k1', value: 2, unit: 'h', at: '2026-11-04T00:00:00Z' }]
+};
+check('a closed experiment with a run and a reading passes Gate 3', G.check(g3, 'G3').ok === true,
+  JSON.stringify(G.missing(g3, 'G3').map((i) => i.key)));
+
+const open3 = Object.assign({}, g3, { experiments: [{ id: 'x1', kpi_ids: ['k1'], runs: [] }] });
+check('an experiment still running does not pass',
+  G.missing(open3, 'G3').map((i) => i.key).includes('experiment_closed'));
+
+const noRun = Object.assign({}, g3, { experiments: [{ id: 'x1', kpi_ids: ['k1'],
+  closed_at: '2026-11-05T00:00:00Z', runs: [] }] });
+check('a closed experiment with no runs does not pass',
+  G.missing(noRun, 'G3').map((i) => i.key).includes('run_present'));
+
+const noRead = Object.assign({}, g3, { readings: [] });
+check('an unmeasured indicator does not pass',
+  G.missing(noRead, 'G3').map((i) => i.key).includes('kpi_read'));
+
+const wrongUnit = Object.assign({}, g3, {
+  readings: [{ id: 'r1', kpi_id: 'k1', value: 2, unit: 'minutes', at: '2026-11-04T00:00:00Z' }] });
+check('a reading in the wrong unit does not pass',
+  G.missing(wrongUnit, 'G3').map((i) => i.key).includes('unit_match'));
+
 console.log('\n' + '─'.repeat(64));
 console.log(`${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

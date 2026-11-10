@@ -533,15 +533,14 @@ function closeExperiment(code, experimentId, input, actor) {
     if (!exp) return { error: 'no such experiment', status: 409 };
     if (exp.closed_at) return { error: 'already closed', status: 409 };
 
-    const outcome = String((input && input.outcome) || '').trim();
-    if (['validated', 'partial', 'failed', 'abandoned'].indexOf(outcome) < 0) {
-      return { error: 'a closed experiment needs an outcome', status: 422 };
-    }
+    /* Closing an experiment is not a verdict. The owner says what they think happened;
+       the conclusion belongs to Gate 3, where somebody else confirms it. Letting the
+       owner close with an outcome was asking them to grade their own work. */
     const at = new Date().toISOString();
     exp.closed_at = at;
-    exp.outcome = outcome;
     exp.closed_by = actor || null;
     exp.closing_note = input && input.note ? String(input.note).slice(0, 600) : null;
+    exp.owner_assessment = input && input.assessment ? String(input.assessment).slice(0, 600) : null;
     rec.updated_at = at;
     writeJsonAtomic(RECORDS_FILE, file);
     appendAudit({ at, action: 'record.experiment.closed', code, by: actor || null,

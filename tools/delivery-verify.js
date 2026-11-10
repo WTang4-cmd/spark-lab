@@ -210,7 +210,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         benefit_case: { value_type: 'cost_reduction', baseline_value: 1200000, target_value: 400000,
           actual_value: 380000, unit: 'USD', baseline_source: 'ledger', measurement_method: 'finance',
           period: 'Q3 2026', validated_by: 'F. Partner', validated_at: '2026-10-15', adoption: { users: 11 } } }
-    ]) await patch(step);
+    ]) {
+      const res = await patch(step);
+      if (res && res.error) {
+        console.log('  setup failed at ' + step.stage + ': ' + JSON.stringify(res).slice(0, 200));
+        break;
+      }
+    }
 
   const proj1 = await (await fetch(base + '/api/v1/projections/homepage')).json();
   const cost1 = proj1.impact.filter((r) => r.key === 'cost_reduction')[0];

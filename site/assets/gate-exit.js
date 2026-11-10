@@ -23,7 +23,49 @@
     return text(record && record[key]);
   }
 
+  /* Gate 3 asks whether the experiment answered the question Gate 2 admitted. Its items
+     read the record's own experiment and readings, not a browser session. */
+  function experimentsOf(r) { return Array.isArray(r && r.experiments) ? r.experiments : []; }
+  function latestOpen(r) { return experimentsOf(r).slice().pop() || null; }
+  function liveReadings(r) {
+    const list = Array.isArray(r && r.readings) ? r.readings : [];
+    const superseded = new Set(list.map((x) => x && x.supersedes).filter(Boolean));
+    return list.filter((x) => x && x.id && !superseded.has(x.id));
+  }
+
   const ITEMS = {
+    G3: [
+      { key: 'experiment_closed', label: 'A closed experiment',
+        ask: 'an experiment that has finished',
+        ok: (r) => experimentsOf(r).some((e) => e && e.closed_at) },
+      { key: 'run_present', label: 'At least one run',
+        ask: 'a run recorded with the parameters it ran with',
+        ok: (r) => {
+          const done = experimentsOf(r).filter((e) => e && e.closed_at).pop();
+          return !!done && Array.isArray(done.runs) && done.runs.length > 0;
+        } },
+      { key: 'kpi_read', label: 'Every indicator measured',
+        ask: 'a reading against each indicator the experiment was admitted for',
+        ok: (r) => {
+          const done = experimentsOf(r).filter((e) => e && e.closed_at).pop();
+          if (!done) return false;
+          const live = liveReadings(r);
+          const wanted = (done.kpi_ids || []);
+          return wanted.length > 0 && wanted.every((id) => live.some((x) => x.kpi_id === id));
+        } },
+      { key: 'unit_match', label: 'Readings in the indicator\'s own unit',
+        ask: 'measurements recorded in the unit the indicator is defined in',
+        ok: (r) => {
+          const done = experimentsOf(r).filter((e) => e && e.closed_at).pop();
+          if (!done) return false;
+          const kpis = Array.isArray(r && r.kpis) ? r.kpis : [];
+          const live = liveReadings(r).filter((x) => (done.kpi_ids || []).indexOf(x.kpi_id) >= 0);
+          return live.every((x) => {
+            const k = kpis.filter((y) => y && y.id === x.kpi_id)[0];
+            return k && String(x.unit) === String(k.unit);
+          });
+        } }
+    ],
     G2: [
       { key: 'hypothesis', label: 'The hypothesis', ask: 'a falsifiable statement',
         ok: (r) => !!text(r && r.hypothesis) },

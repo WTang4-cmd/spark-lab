@@ -257,9 +257,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('runs accumulate rather than replace', (withRuns.experiments[0].runs || []).length === 2,
     String((withRuns.experiments[0].runs || []).length));
 
-  const closed = await S.closeExperiment(x.code, 'x1', { outcome: 'partial', note: 'two of three' }, 'Owner Person');
-  check('an experiment can be closed with an outcome', !closed.error && closed.experiment.outcome === 'partial',
-    JSON.stringify(closed.error || closed.experiment && closed.experiment.outcome));
+  const closed = await S.closeExperiment(x.code, 'x1', { note: 'two of three', assessment: 'I think it partly worked' }, 'Owner Person');
+  check('an experiment can be closed', !closed.error && !!closed.experiment.closed_at,
+    JSON.stringify(closed.error));
+  check('closing records the owner\'s own view without calling it a verdict',
+    closed.experiment.owner_assessment === 'I think it partly worked' && !closed.experiment.outcome,
+    JSON.stringify({ a: closed.experiment.owner_assessment, o: closed.experiment.outcome }));
   const afterClose = await S.addRun(x.code, 'x1', { params_hash: 'abc', outcome: 'passed' }, 'Owner Person');
   check('a closed experiment takes no more runs', !!afterClose.error, JSON.stringify(afterClose.error));
 

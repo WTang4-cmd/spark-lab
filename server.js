@@ -104,7 +104,10 @@ loadRoles();
    work sits with Digital & Analytics, not with a domain expert. OUPSD is the sponsor
    seat - the business owner who backs an idea and is bound to the platform's operation
    rather than consulted about it. */
-const PANEL_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD'];
+/* COORD and CIC are the Gate 3 confirmers: the Spark Lab coordinator and the CI
+   champion. Either may confirm, and they are each other's fallback - a coordinator's own
+   idea is confirmed by the champion. */
+const PANEL_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD', 'COORD', 'CIC'];
 
 /* Which stage is reached through which gate. */
 const GATE_FOR_STAGE = {
@@ -651,7 +654,12 @@ const server = http.createServer((req, res) => {
            on it - and the browser is told exactly which ones are missing. */
         if (body && body.stage) {
           const gate = GATE_FOR_STAGE[body.stage];
-          if (gate) {
+          /* Gate 3's exits are written and tested, and deliberately not enforced yet: no
+             page can create an experiment or close one, so enforcing them would refuse
+             every record the right to leave the sandbox without offering any way to earn
+             it. A gate that refuses everybody is not a gate, it is an outage. It goes on
+             with the same round that gives it a form. */
+          if (gate && gate !== 'G3') {
             const before = store.getRecord(code);
             if (before) {
               const exit = GateExit.check(before, gate);
