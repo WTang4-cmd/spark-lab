@@ -993,7 +993,11 @@
      fields are taken; grades the person did not supply keep what the rules
      produced, and the record is marked so a reader can tell which is which. */
   function applyStructured(record, text) {
+    /* Ace is told to return bare JSON, and mostly does. When it wraps the object in a
+       markdown fence anyway, refusing the paste would drop the person back to typing it,
+       so the fence is removed here rather than being a rule nobody can enforce. */
     var t = String(text || '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
     if (t.charAt(0) !== '{') return false;
     var payload;
     try { payload = JSON.parse(t); } catch (e) { return false; }
