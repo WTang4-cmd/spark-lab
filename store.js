@@ -680,6 +680,63 @@ function applyApproval(code, input, actor) {
   });
 }
 
+/* ------------------------------------------------------------------ documents ---
+   A deck somebody made elsewhere - Ace, PowerPoint, a colleague. It is an attachment, not
+   evidence, so it lives beside the record the way photos do and the record keeps only what
+   it needs to list and download them.
+
+   PowerPoint only, 3 MB. A PPTX is a ZIP container, so the check is the ZIP signature and
+   the extension from the name; the format cannot be sniffed more closely without a parser,
+   and a wrong-format file that opens in PowerPoint is the only thing this has to avoid. */
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 3 * 1024 * 1024;
+
+function addFile(code, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+    rec.files = Array.isArray(rec.files) ? rec.files : [];
+    if (rec.files.length >= MAX_FILES) {
+      return { error: 'at most ' + MAX_FILES + ' documents per record', status: 409 };
+    }
+    const doc = {
+      /* The id is the name of the file on disk, so the caller sets it: generating a second
+         one here wrote a file nobody could find. */
+      id: input.id || crypto.randomUUID(),
+      name: String(input.name || 'deck.pptx').slice(0, 120),
+      bytes: input.bytes,
+      kind: input.kind,
+      at: new Date().toISOString(),
+      by: actor || null
+    };
+    rec.files.push(doc);
+    rec.updated_at = doc.at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: doc.at, action: 'record.file.added', code, by: actor || null,
+      fields: ['files'], detail: doc.id });
+    return { record: rec, file: doc };
+  });
+}
+
+function removeFile(code, fileId, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+    const list = Array.isArray(rec.files) ? rec.files : [];
+    const at = list.findIndex((x) => x && x.id === fileId);
+    if (at < 0) return { error: 'No document ' + fileId + ' on ' + code, status: 404 };
+    const [gone] = list.splice(at, 1);
+    rec.files = list;
+    rec.updated_at = new Date().toISOString();
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: rec.updated_at, action: 'record.file.removed', code, by: actor || null,
+      fields: ['files'], detail: gone.id });
+    return { record: rec, file: gone };
+  });
+}
+
 function addReading(code, input, actor) {
   return serialise(() => {
     const file = loadRecords();
@@ -768,6 +825,7 @@ module.exports = {
   createRecord,
   addReading,
   startExperiment, addRun, closeExperiment, applyApproval,
+  addFile, removeFile, MAX_FILES, MAX_FILE_BYTES,
   addPhoto,
   removePhoto,
   getPhoto,

@@ -27,6 +27,10 @@ const ROOT = path.join(__dirname, 'site');
 const { createOidc } = require('./oidc');
 
 const UPLOAD_DIR = path.join(store.DATA_DIR, 'uploads');
+/* Documents are attachments, not evidence, so they live in their own directory rather
+   than beside the photographs. */
+const FILE_DIR = path.join(store.DATA_DIR, 'files');
+try { fs.mkdirSync(FILE_DIR, { recursive: true }); } catch (e) {}
 try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) {}
 
 /* ---------------------------------------------------------------- identity --
@@ -489,6 +493,77 @@ const server = http.createServer((req, res) => {
       });
       req.on('error', () => finish({ error: 'request stream failed' }));
     });
+      /* --------------------------------------------------------------- documents
+         A deck made elsewhere and attached. PowerPoint only and 3 MB, because the point is
+         a finished thing somebody will open, not a working file. */
+      const FILE_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/files(?:\/([A-Za-z0-9-]{8,64}))?$/;
+      const fileMatch = FILE_ROUTE.exec(pathname);
+
+      if (fileMatch) {
+        const code = fileMatch[1];
+        const fileId = fileMatch[2];
+        const who = resolveActor(req);
+
+        if (req.method === 'POST' && !fileId) {
+          return readBody(5 * 1024 * 1024).then((body) => {
+            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+            const raw = String(body.data == null ? '' : body.data);
+            const m = /^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/=]+)$/.exec(raw);
+            if (!m) return json(422, { error: 'attach a PowerPoint file (.pptx)' });
+            let buf;
+            try { buf = Buffer.from(m[1], 'base64'); } catch (e) { return json(422, { error: 'could not decode the file' }); }
+            if (!buf || !buf.length) return json(422, { error: 'the file is empty' });
+            if (buf.length > store.MAX_FILE_BYTES) {
+              return json(413, { error: 'the file is ' + Math.round(buf.length / 1024) + 'KB; the limit is ' +
+                Math.round(store.MAX_FILE_BYTES / 1024) + 'KB' });
+            }
+            /* A PPTX is a ZIP: it starts PK. Checking that catches a renamed anything. */
+            if (!(buf[0] === 0x50 && buf[1] === 0x4b)) {
+              return json(422, { error: 'that is not a PowerPoint file' });
+            }
+            const id = crypto.randomUUID();
+            const stored = id + '.pptx';
+            try { fs.writeFileSync(path.join(FILE_DIR, stored), buf); }
+            catch (e) { return json(500, { error: 'could not store the file' }); }
+            return store.addFile(code, {
+              id, name: String(body.name || 'deck.pptx'), bytes: buf.length,
+              kind: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+            }, who.actor).then((out) => {
+              if (out.error) {
+                try { fs.unlinkSync(path.join(FILE_DIR, stored)); } catch (e) {}
+                return json(out.status || 400, out);
+              }
+              console.log(`${log} → 201 file ${out.file.id} on ${code}`);
+              return json(201, { file: out.file, record: out.record });
+            });
+          });
+        }
+
+        if (req.method === 'GET' && fileId) {
+          const rec = store.getRecord(code);
+          const doc = rec && (rec.files || []).filter((x) => x && x.id === fileId)[0];
+          if (!doc) return json(404, { error: 'No document ' + fileId + ' on ' + code });
+          const full = path.join(FILE_DIR, doc.id + '.pptx');
+          if (!fs.existsSync(full)) return json(404, { error: 'the stored file is missing' });
+          res.writeHead(200, {
+            'content-type': doc.kind,
+            'content-length': fs.statSync(full).size,
+            'content-disposition': 'attachment; filename="' + doc.name.replace(/[^A-Za-z0-9._-]/g, '_') + '"'
+          });
+          return fs.createReadStream(full).pipe(res);
+        }
+
+        if (req.method === 'DELETE' && fileId) {
+          return store.removeFile(code, fileId, who.actor).then((out) => {
+            if (out.error) return json(out.status || 400, out);
+            try { fs.unlinkSync(path.join(FILE_DIR, fileId + '.pptx')); } catch (e) {}
+            return json(200, { record: out.record });
+          });
+        }
+
+        return json(405, { error: 'unsupported method' });
+      }
+
 
     /* ---------------------------------------------------------------- readings
          A reading is evidence, so the server decides what a reading is: the identity
