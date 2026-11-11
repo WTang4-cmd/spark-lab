@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "pdfium",
+  "source": "saved",
+  "inputPath": "/Users/WTang4/Documents/deepseek-harness/default-workspace/spark-lab/DPQP-Access-Control-Statement.pdf",
+  "sourceSha256": "3eadbe60bf17232b1775e0ed32b36e1ceb51ee02ad26d1f8a93e8eb87bab7799",
+  "dpi": 144,
+  "pageCount": 2,
+  "images": [
+    {
+      "index": 1,
+      "page": 1,
+      "path": "/Users/WTang4/Documents/deepseek-harness/default-workspace/spark-lab/.shots/dpqp/page-0001.png",
+      "width": 1224,
+      "height": 1584,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 816,
+        "height": 1056
+      },
+      "byteLength": 302246
+    }
+  ],
+  "missingFonts": []
+}

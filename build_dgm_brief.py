@@ -80,6 +80,53 @@ text(s, 0.75, 7.05, 11.6, 0.4,
      'What this means: any decision can be traced back to the person who made it, with the date and the reason.',
      size=11, color=GREY)
 
+# ---------------------------------------------------------------- evidence ---
+s = slide()
+eyebrow(s, 'The work behind it · compliance')
+title(s, 'Two questions answered, in writing', size=30)
+rule(s, 1.62)
+text(s, 0.75, 1.85, 11.8, 0.4,
+     'Not a claim that we follow the process: the paperwork the process produced.', size=12, color=GREY)
+
+s.shapes.add_picture('.shots/tcc/page-0001.png', Inches(0.9), Inches(2.35), height=Inches(3.55))
+s.shapes.add_picture('.shots/dpqp/page-0001.png', Inches(6.6), Inches(2.35), height=Inches(3.55))
+
+text(s, 0.9, 6.05, 5.3, 0.35, 'Export classification', size=12, bold=True, color=INK)
+text(s, 0.9, 6.4, 5.3, 0.8,
+     'EAR99. No third-party components, no cryptography beyond sign-in. Approved in one working day.',
+     size=10.5, color=GREY)
+text(s, 6.6, 6.05, 5.3, 0.35, 'Privacy: who can see what', size=12, bold=True, color=INK)
+text(s, 6.6, 6.4, 5.3, 0.8,
+     'Four roles, a permission matrix, and how access changes. Written for the reviewer, not for us.',
+     size=10.5, color=GREY)
+
+# ---------------------------------------------------------------- system -----
+s = slide()
+eyebrow(s, 'The work behind it · the system')
+title(s, 'Every decision names a person', size=30)
+rule(s, 1.62)
+
+s.shapes.add_picture('.shots/detail-stage.png', Inches(0.75), Inches(1.85), width=Inches(11.8))
+text(s, 0.75, 2.95, 11.8, 0.3,
+     'Where the idea is, who holds it, what moves it, and how long it has been sitting.',
+     size=10.5, color=GREY)
+
+# left: four assessments, each with the seat the person holds
+s.shapes.add_picture('.shots/detail-scores.png', Inches(0.75), Inches(3.45), height=Inches(3.15))
+text(s, 0.75, 6.75, 3.2, 0.3, 'Four assessments, four seats', size=10, bold=True, color=INK)
+
+# middle: the decision itself
+s.shapes.add_picture('.shots/detail-decision.png', Inches(3.95), Inches(3.45), width=Inches(5.0))
+text(s, 3.95, 5.75, 5.0, 0.3, 'One decision, with a name and a reason', size=10, bold=True, color=INK)
+
+# right: what it means
+text(s, 9.35, 3.45, 3.3, 3.2,
+     'The panel scores, and the scores are never changed by the decision.\n\n'
+     'If somebody overrules the panel, the record says that too - it is marked as an override, '
+     'not passed off as agreement.\n\n'
+     'This is what makes the record worth reading six months later.',
+     size=10.5, color=INK, space=1.3)
+
 # ---------------------------------------------------------------- 3 ----------
 s = slide()
 eyebrow(s, 'What is left')

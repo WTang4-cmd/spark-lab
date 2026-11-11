@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "pdfium",
+  "source": "saved",
+  "inputPath": "/Users/WTang4/Downloads/RITM1457283.pdf",
+  "sourceSha256": "4809e7bd693f0388cbd003603e561cc8496b32fd36c038e7b6adcb6e6b3ede08",
+  "dpi": 144,
+  "pageCount": 1,
+  "images": [
+    {
+      "index": 1,
+      "page": 1,
+      "path": "/Users/WTang4/Documents/deepseek-harness/default-workspace/spark-lab/.shots/tcc/page-0001.png",
+      "width": 1190,
+      "height": 1684,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.2666666666667,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 238804
+    }
+  ],
+  "missingFonts": []
+}
