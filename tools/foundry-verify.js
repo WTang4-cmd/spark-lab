@@ -57,6 +57,19 @@ SRV.stderr.on('data', () => {});
   check('muted example present', /nearly two hours compiling reports/.test(await val(`document.querySelector('.idea-example').textContent`)));
   check('primary button label', (await val(`document.getElementById('foundry-generate').textContent.trim()`))==='Read this record');
 
+  /* The brief used to offer five actions, one of which was called Submit and only closed
+     the window. Three actions now, and Submit puts the record in the queue. */
+  const actions = await val(`(function(){
+    var host=document.getElementById('foundry-result');
+    var b=host ? [].slice.call(host.querySelectorAll('.foundry-actions [data-action]')) : [];
+    return JSON.stringify(b.map(function(x){
+      return x.getAttribute('data-action') + ':' + x.textContent.trim();}));})()`);
+  let acts = [];
+  try { acts = JSON.parse(String(actions)); } catch (e) { acts = []; }
+  check('the brief offers three actions, not five', acts.length === 3, JSON.stringify(acts));
+  check('and one of them is a real submit',
+    acts.some((a) => a.indexOf('submit-to-foundry:') === 0), JSON.stringify(acts));
+
   // short input refused
   await val(`(function(){document.getElementById('idea-text').value='hi';document.getElementById('idea-form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));return true;})()`);
   await sleep(300);
@@ -485,7 +498,7 @@ SRV.stderr.on('data', () => {});
   check('the Review Pack heading shows the corrected title',
     /Remote Nuclear Calibration/.test(await val(`document.getElementById('spark-card-h').textContent`)));
 
-  check('Step-4 view actions present', /View Review Pack/.test(labels)&&/Request Detailed Brief/.test(labels)&&/Request Clarification/.test(labels), labels);
+  check('Step-4 view actions present', /View Review Pack/.test(labels)&&/Submit/.test(labels)&&/Close/.test(labels), labels);
 
   // ---- 430px: no overflow ----
   await send('Emulation.setDeviceMetricsOverride',{width:430,height:900,deviceScaleFactor:1,mobile:true});

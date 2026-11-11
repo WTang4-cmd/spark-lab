@@ -1187,6 +1187,76 @@
         return;
       }
 
+      /* Submit is the step that puts the record in the queue. It used to be a button
+
+
+         labelled Submit that closed the window and left the record a draft - the one thing
+
+
+         a reviewer would never notice until nothing appeared in the queue. */
+
+
+      if (action === 'submit-to-foundry') {
+
+
+        var rec = state.brief && state.brief.record;
+
+
+        if (!rec || !rec.code) return;
+
+
+        fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
+
+
+          method: 'PATCH',
+
+
+          headers: { 'content-type': 'application/json' },
+
+
+          body: JSON.stringify({ status: 'active' })
+
+
+        }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+
+
+          .then(function (res) {
+
+
+            if (!res.ok) {
+
+
+              ui.toast('Could not submit', (res.body && (res.body.detail || res.body.error)) || 'the record refused it');
+
+
+              return;
+
+
+            }
+
+
+            state.brief.record = res.body.record || state.brief.record;
+
+
+            ui.toast('Submitted', rec.code + ' is in the Foundry queue for scoring.');
+
+
+            var closer = document.querySelector('[data-action="close-modal"]');
+
+
+            if (closer) closer.click();
+
+
+          });
+
+
+        return;
+
+
+      }
+
+
+
       if (action === 'view-spark-card') {
         if (!brief) return;
         sparkCard(brief);
