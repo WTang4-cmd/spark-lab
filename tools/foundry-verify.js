@@ -53,9 +53,9 @@ SRV.stderr.on('data', () => {});
   check('exactly ONE required input',
     await val(`document.querySelectorAll('#foundry-intake input, #foundry-intake select, #foundry-intake textarea').length`)===1);
   check('placeholder as specified',
-    (await val(`document.getElementById('idea-text').getAttribute('placeholder')`))==='Describe your idea in your own words.');
+    (await val(`document.getElementById('idea-text').getAttribute('placeholder')`)).indexOf('JSON') >= 0);
   check('muted example present', /nearly two hours compiling reports/.test(await val(`document.querySelector('.idea-example').textContent`)));
-  check('primary button label', (await val(`document.getElementById('foundry-generate').textContent.trim()`))==='Generate Innovation Brief');
+  check('primary button label', (await val(`document.getElementById('foundry-generate').textContent.trim()`))==='Read this record');
 
   // short input refused
   await val(`(function(){document.getElementById('idea-text').value='hi';document.getElementById('idea-form').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));return true;})()`);
@@ -549,6 +549,24 @@ SRV.stderr.on('data', () => {});
   let pc = {};
   try { pc = JSON.parse(String(photoCtl)); } catch (e) { pc = { ok: false, why: String(photoCtl) }; }
   check('the photograph control in the Foundry can open a picker', pc.ok === true, JSON.stringify(pc));
+
+  /* Ace has no API, so the two systems are used by hand: Ace produces the thirteen
+     fields, this form takes them as they are. The interface has to say that, or a person
+     arrives at a box that says "describe your idea" and types it again. */
+  const acePath = await val(`(function(){
+    var strip=document.querySelector('.idea-path');
+    var btn=document.getElementById('foundry-generate');
+    var ta=document.getElementById('idea-text');
+    return JSON.stringify({
+      strip: !!strip && /Ace/.test(strip.textContent),
+      button: btn ? btn.textContent.trim() : '',
+      room: ta ? ta.maxLength : 0
+    });})()`);
+  let ap = {};
+  try { ap = JSON.parse(String(acePath)); } catch (e) { ap = {}; }
+  check('the form tells people to paste what Ace produced', ap.strip === true, JSON.stringify(ap));
+  check('the button does not claim to invent the record', ap.button === 'Read this record', ap.button);
+  check('and the box is large enough for thirteen fields', ap.room >= 10000, String(ap.room));
 
   check('no console errors', errs.length===0, errs.slice(0,2).join(' ; '));
 

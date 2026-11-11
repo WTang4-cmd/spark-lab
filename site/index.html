@@ -329,10 +329,16 @@
         Innovation Record draft — nothing here is submitted to a gate.</p>
 
       <form id="idea-form" novalidate>
-        <div class="field">
-          <label for="idea-text">Your idea</label>
-          <textarea id="idea-text" name="idea" rows="7" maxlength="1200"
-            placeholder="Describe your idea in your own words." required></textarea>
+<div class="idea-path">
+            <p class="idea-path-step"><span>1</span> In <strong>Ace</strong>, open
+              <em>Spark Lab Idea Box</em> and paste your paragraph. It returns a JSON record.</p>
+            <p class="idea-path-step"><span>2</span> Paste that JSON below. Spark Lab reads the
+              fields and you review them — nothing here invents a value.</p>
+          </div>
+                  <div class="field">
+<label for="idea-text">The record, or your own words</label>
+            <textarea id="idea-text" name="idea" rows="9" maxlength="12000"
+              placeholder="Paste the JSON from Ace, or describe the idea yourself. Both work: a paragraph is read as a paragraph, and JSON is taken field by field." required></textarea>
         </div>
         <!-- The notice belongs where the collection happens, not only on the
                sign-in page. Somebody about to write a paragraph is the person the
@@ -352,7 +358,7 @@
         </p>
         <div class="modal-foot">
           <button class="btn btn-ghost btn-sm" type="button" data-action="close-modal">Cancel</button>
-          <button class="btn btn-primary btn-sm" type="submit" id="foundry-generate">Generate Innovation Brief</button>
+          <button class="btn btn-primary btn-sm" type="submit" id="foundry-generate">Read this record</button>
         </div>
       </form>
     </div>
