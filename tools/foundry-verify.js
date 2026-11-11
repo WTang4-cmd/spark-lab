@@ -498,7 +498,7 @@ SRV.stderr.on('data', () => {});
   check('the Review Pack heading shows the corrected title',
     /Remote Nuclear Calibration/.test(await val(`document.getElementById('spark-card-h').textContent`)));
 
-  check('Step-4 view actions present', /View Review Pack/.test(labels)&&/Submit/.test(labels)&&/Close/.test(labels), labels);
+  check('Step-4 view actions present', /View Review Pack/.test(labels)&&/Submit/.test(labels)&&/Cancel/.test(labels), labels);
 
   // ---- 430px: no overflow ----
   await send('Emulation.setDeviceMetricsOverride',{width:430,height:900,deviceScaleFactor:1,mobile:true});

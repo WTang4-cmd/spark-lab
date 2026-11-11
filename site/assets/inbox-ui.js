@@ -158,11 +158,20 @@
     return map[s] || s;
   }
 
+  /* What the queue is about: not a draft its author cancelled. */
+  function liveRecords() {
+    return (state.records || []).filter(function (r) { return r && r.status !== 'discarded'; });
+  }
+
   function renderKpis() {
-    var total = state.records.length;
-    var fresh = state.records.filter(function (r) { return r.stage === 'idea'; }).length;
-    var done = state.records.filter(function (r) { return r.stage === 'prioritised'; }).length;
-    var parked = state.records.filter(function (r) { return r.stage === 'parked'; }).length;
+    var total = liveRecords().length;
+    /* A cancelled draft is not waiting for anybody, so neither the counts nor the list
+       include it. Filtered here and used locally: assigning back to state.records from a
+       counting function made the list empty whenever the counts ran first. */
+    var live = liveRecords();
+    var fresh = live.filter(function (r) { return r.stage === 'idea'; }).length;
+    var done = live.filter(function (r) { return r.stage === 'prioritised'; }).length;
+    var parked = live.filter(function (r) { return r.stage === 'parked'; }).length;
     $('#inbox-kpis').innerHTML =
       kpi(total, 'Submissions', 'collected from colleagues', 'i-bulb') +
       kpi(fresh, 'Awaiting Triage', 'not yet scored by the panel', 'i-hourglass') +
@@ -178,8 +187,8 @@
       { key: 'parked', label: 'Parked' }
     ];
     $('#ib-filters').innerHTML = groups.map(function (g) {
-      var n = g.key === 'all' ? state.records.length
-        : state.records.filter(function (r) { return r.stage === g.key; }).length;
+      var n = g.key === 'all' ? liveRecords().length
+        : liveRecords().filter(function (r) { return r.stage === g.key; }).length;
       return '<button class="sbx-chip" type="button" data-stage="' + g.key + '" aria-pressed="' +
         (state.filter === g.key) + '">' + ui.esc(g.label) + ' <span class="sbx-chip-count">' + n + '</span></button>';
     }).join('');
@@ -187,7 +196,7 @@
 
   function render() {
     renderKpis(); renderFilters();
-    var list = state.records.slice();
+    var list = liveRecords().slice();
     if (state.filter !== 'all') list = list.filter(function (r) { return r.stage === state.filter; });
     if (state.q) {
       var q = state.q.toLowerCase();
@@ -196,11 +205,11 @@
       });
     }
 
-    $('#ib-note').innerHTML = state.records.length
+    $('#ib-note').innerHTML = liveRecords().length
       ? 'Each row is a real submission from the record store. A record cannot advance until <strong>I2</strong> is satisfied — three scores including the D&amp;A Lead.'
       : '';
 
-    if (!state.records.length) {
+    if (!liveRecords().length) {
       $('#ib-grid').innerHTML = '<div class="ib-empty">' +
         '<p class="ib-empty-title">No ideas have been submitted yet</p>' +
         '<p class="ib-empty-note">This is the real inbox, not a fixture. Submit one from the homepage and it will appear here immediately — ' +

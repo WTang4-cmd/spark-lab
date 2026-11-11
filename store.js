@@ -67,7 +67,10 @@ const MAX_TENET_LENGTH = 160;
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_CAPTION_LENGTH = 160;
-const STATUSES = ['draft', 'active', 'blocked', 'on_hold', 'closed'];
+/* `discarded` is a draft its author cancelled before submitting. It is not deleted: the
+   record of somebody starting and stopping is worth keeping, and it is what tells a queue
+   that nobody is waiting on it. */
+const STATUSES = ['draft', 'active', 'blocked', 'on_hold', 'closed', 'discarded'];
 const TYPES = ['digital_product', 'ai_model', 'automation', 'analytics', 'process'];
 const SENSITIVITY = ['open', 'domain', 'confidential'];
 const PRIORITIES = ['half-the-cost', 'double-the-value', 'continuous-improvement'];

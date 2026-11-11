@@ -1257,6 +1257,127 @@
 
 
 
+      /* Cancel is not Close. Closing keeps a draft that nobody is going to submit; cancelling
+
+
+
+
+         says so, and takes it out of the queue without deleting the fact that it existed. */
+
+
+
+
+      if (action === 'cancel-idea') {
+
+
+
+
+        var draft = state.brief && state.brief.record;
+
+
+
+
+        var close = function () {
+
+
+
+
+          var closer = document.querySelector('.modal [data-action="close-modal"]');
+
+
+
+
+          if (closer) closer.click();
+
+
+
+
+        };
+
+
+
+
+        if (!draft || !draft.code) { close(); return; }
+
+
+
+
+        fetch('./api/v1/records/' + encodeURIComponent(draft.code), {
+
+
+
+
+          method: 'PATCH',
+
+
+
+
+          headers: { 'content-type': 'application/json' },
+
+
+
+
+          body: JSON.stringify({ status: 'discarded' })
+
+
+
+
+        }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+
+
+
+
+          .then(function (res) {
+
+
+
+
+            if (!res.ok) {
+
+
+
+
+              ui.toast('Could not cancel', (res.body && (res.body.detail || res.body.error)) || 'the record refused it');
+
+
+
+
+              return;
+
+
+
+
+            }
+
+
+
+
+            ui.toast('Cancelled', draft.code + ' was discarded. It is not waiting for anyone.');
+
+
+
+
+            close();
+
+
+
+
+          });
+
+
+
+
+        return;
+
+
+
+
+      }
+
+
+
+
+
       if (action === 'view-spark-card') {
         if (!brief) return;
         sparkCard(brief);
