@@ -65,7 +65,10 @@ const MAX_TENET_LENGTH = 160;
    uncaptioned photo in a review is an object nobody can attribute, and it is the
    only thing that says what the picture shows and whose equipment is in it. */
 const MAX_PHOTOS = 5;
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+/* The browser re-encodes through a canvas before sending, so what is stored is a few
+   hundred KB whatever arrived. This limit is about what a person may pick, not about what
+   ends up on disk. */
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_CAPTION_LENGTH = 160;
 /* `discarded` is a draft its author cancelled before submitting. It is not deleted: the
    record of somebody starting and stopping is worth keeping, and it is what tells a queue
@@ -688,8 +691,8 @@ function applyApproval(code, input, actor) {
    PowerPoint only, 3 MB. A PPTX is a ZIP container, so the check is the ZIP signature and
    the extension from the name; the format cannot be sniffed more closely without a parser,
    and a wrong-format file that opens in PowerPoint is the only thing this has to avoid. */
-const MAX_FILES = 5;
-const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const MAX_FILES = 1;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 function addFile(code, input, actor) {
   return serialise(() => {

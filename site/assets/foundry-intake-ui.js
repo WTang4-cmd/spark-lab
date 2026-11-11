@@ -464,7 +464,7 @@
 
            the same defect the review pack had. */
 
-        '<input type="file" id="photos-input" class="photos-input" accept="image/jpeg,image/png" multiple />' +
+        '<input type="file" id="photos-input" class="photos-input" accept="image/jpeg,image/png,image/heic,image/heif" multiple />' +
         '<span>Choose photographs</span>' +
       '</label>' +
       '<div class="photos-stage" id="photos-stage"></div>' +
@@ -537,7 +537,7 @@
         try { resolve(canvas.toDataURL('image/jpeg', 0.85)); }
         catch (e) { reject(new Error('could not read that image')); }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file is not an image')); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file cannot be read as an image - HEIC needs Safari, or convert it to JPEG')); };
       img.src = url;
     });
   }

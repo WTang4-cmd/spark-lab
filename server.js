@@ -505,7 +505,8 @@ const server = http.createServer((req, res) => {
         const who = resolveActor(req);
 
         if (req.method === 'POST' && !fileId) {
-          return readBody(5 * 1024 * 1024).then((body) => {
+          /* A 20 MB deck is about 27 MB once base64 has had it. */
+          return readBody(30 * 1024 * 1024).then((body) => {
             if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
             const raw = String(body.data == null ? '' : body.data);
             const m = /^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/=]+)$/.exec(raw);

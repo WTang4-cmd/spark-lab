@@ -425,7 +425,7 @@
       items +
       (full ? '' :
         '<div class="ib-photo-add">' +
-          '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/jpeg,image/png" />' +
+          '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/jpeg,image/png,image/heic,image/heif" />' +
           '<label class="ib-photo-pick" for="ib-photo-input">Choose a photograph</label>' +
           '<div id="ib-photo-stage"></div>' +
         '</div>') +
@@ -449,7 +449,7 @@
         try { resolve(c.toDataURL('image/jpeg', 0.85)); }
         catch (e) { reject(new Error('could not read that image')); }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file is not an image')); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('that file cannot be read as an image - HEIC needs Safari, or convert it to JPEG')); };
       img.src = url;
     });
   }
