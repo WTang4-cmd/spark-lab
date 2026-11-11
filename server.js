@@ -104,10 +104,18 @@ loadRoles();
    work sits with Digital & Analytics, not with a domain expert. OUPSD is the sponsor
    seat - the business owner who backs an idea and is bound to the platform's operation
    rather than consulted about it. */
-/* COORD and CIC are the Gate 3 confirmers: the Spark Lab coordinator and the CI
-   champion. Either may confirm, and they are each other's fallback - a coordinator's own
-   idea is confirmed by the champion. */
-const PANEL_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD', 'COORD', 'CIC'];
+/* Two different questions, and keeping them in one list made the second wrong.
+
+   Who may score: the five seats that assess an idea. Their scores are what I2 counts, so a
+   role that cannot score must not be able to inflate the quorum.
+
+   Who may move a stage: those five, plus the roles whose job is a decision rather than an
+   assessment - the coordinator and the CI champion at Gate 3, the OI champion at Gate 5,
+   and the DGM, who may decide any gate.
+
+   Listing all of them in one constant is what let COORD and CIC be counted as reviewers. */
+const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD'];
+const PANEL_ROLES = SCORING_ROLES.concat(['COORD', 'CIC', 'DGM', 'OIC']);
 
 /* Which stage is reached through which gate. */
 const GATE_FOR_STAGE = {
@@ -126,7 +134,19 @@ const GATE_FOR_STAGE = {
 
    A gate that is not listed is open to any panel member. */
 const GATE_DECIDERS = {
-  G2: ['BLM']
+  G2: ['BLM'],
+  G3: ['COORD', 'CIC'],
+  G4: ['TDM', 'DA'],
+  G5: ['OIC'],
+  G6: ['FC', 'DGM']
+};
+
+/* Gates that need every named role to sign, not just one of them. Gate 4 is two-vote
+   because the technical owner and the digital lead answer different questions, and Gate 6
+   because the finance controller checks the number while the DGM signs it. */
+const GATE_SIGNATURES = {
+  G4: ['TDM', 'DA'],
+  G6: ['FC', 'DGM']
 };
 
 /* Re-read when the file changes. A role list that only takes effect after a
@@ -675,41 +695,115 @@ const server = http.createServer((req, res) => {
           }
         }
 
-        /* A gate is not just a stage change: it is a decision by a named role. Two checks
-           come after the panel test, and both are about who, not what.
+        /* A gate is not just a stage change: it is a decision by a named role. Three things
+           are checked, in this order, because the order is the rule.
 
-           1. Some gates belong to a role. Gate 2 is the business line manager's. Without
-              this, the Gate 2 page promised one thing and the server allowed another.
-           2. Nobody decides their own idea. The record is the audit trail, and an audit
-              trail that shows one person on both sides of a decision is not one. */
-          if (body && body.stage) {
-            const gate = GATE_FOR_STAGE[body.stage] || null;
-            const required = gate && GATE_DECIDERS[gate];
-            if (required && actor && !required.some((r) => rolesOf(actor).indexOf(r) >= 0)) {
-              console.log(`${log} → 403 ${actor} cannot decide ${gate}`);
-              return json(403, {
-                error: 'not your decision',
-                detail: `${gate} is decided by ${required.join(' or ')}. ` +
-                        `${actor} holds: ${rolesOf(actor).join(', ') || 'none'}.`,
-                gate, required
+           1. Nobody decides their own idea. This comes first: it applies to everybody,
+              including the DGM, and an override that skipped it would rewrite the
+              record's own history.
+           2. Some gates belong to a role.
+           3. The DGM may decide any gate, with a reason, and the record says it was
+              escalated rather than pretending the gate's roles agreed. */
+        const decidingGate = body && body.stage ? (GATE_FOR_STAGE[body.stage] || null) : null;
+        const actorRoles = actor ? rolesOf(actor) : [];
+        const holds = (r) => actorRoles.indexOf(r) >= 0;
+
+        if (decidingGate && actor && decidingGate !== 'G1') {
+          const before = store.getRecord(code);
+          const mine = before && [before.created_by, before.owner_id]
+            .some((pp) => pp && String(pp).toLowerCase() === String(actor).toLowerCase());
+          if (mine) {
+            console.log(`${log} → 403 ${actor} would decide their own record`);
+            return json(403, {
+              error: 'cannot decide your own idea',
+              detail: `${actor} submitted or owns ${code}, so somebody else has to decide ${decidingGate}.`,
+              gate: decidingGate
+            });
+          }
+        }
+
+        /* The DGM decides any gate. The reason is not optional: an escalation without one
+           is indistinguishable from a mistake, and this is the one path that can overrule
+           every other seat. */
+        if (decidingGate && actor && holds('DGM')) {
+          if (!body.reason || !String(body.reason).trim()) {
+            return json(422, {
+              error: 'an escalation must say why',
+              detail: `${actor} may decide ${decidingGate} over the usual roles, but only with a reason.`,
+              gate: decidingGate
+            });
+          }
+          body.escalated = true;
+          body.decided_by_roles = ['DGM'];
+        } else {
+          const required = decidingGate && GATE_DECIDERS[decidingGate];
+          if (required && actor && !required.some(holds)) {
+            console.log(`${log} → 403 ${actor} cannot decide ${decidingGate}`);
+            return json(403, {
+              error: 'not your decision',
+              detail: `${decidingGate} is decided by ${required.join(' or ')}. ` +
+                      `${actor} holds: ${actorRoles.join(', ') || 'none'}.`,
+              gate: decidingGate, required
+            });
+          }
+        }
+
+        /* A score is an assessment, and only the five assessing seats make one. A decision role
+             that scored would be counted in I2 as if it had assessed the idea. */
+          if (body && Array.isArray(body.scores)) {
+            const bad = body.scores.filter((x) => x && x.role && SCORING_ROLES.indexOf(String(x.role)) < 0);
+            if (bad.length) {
+              return json(422, {
+                error: 'a score must come from an assessing seat',
+                detail: 'These roles assess: ' + SCORING_ROLES.join(', ') + '. ' +
+                        'A decision role does not score, and counting one would inflate the quorum.',
+                offending: bad.map((x) => ({ role: x.role, scorer: x.scorer }))
               });
-            }
-            if (gate && actor && gate !== 'G1') {
-              const before = store.getRecord(code);
-              const mine = before && [before.created_by, before.owner_id]
-                .some((p) => p && String(p).toLowerCase() === String(actor).toLowerCase());
-              if (mine) {
-                console.log(`${log} → 403 ${actor} would decide their own record`);
-                return json(403, {
-                  error: 'cannot decide your own idea',
-                  detail: `${actor} submitted or owns ${code}, so somebody else has to decide ${gate}.`,
-                  gate
-                });
-              }
             }
           }
 
-        return store.updateRecord(code, body, actor).then((result) => {
+          /* A gate that needs two signatures does not move the record on the first one.
+             It waits, visibly, and both names end up in the transition. */
+          if (body && body.stage && actor) {
+            const gateForStage = GATE_FOR_STAGE[body.stage];
+            /* An escalation is one signature that stands for all of them, which is why it
+               carries a reason and is recorded as escalated rather than as the gate
+               agreeing. */
+            const requiredSig = gateForStage ? GATE_SIGNATURES[gateForStage] : null;
+            const needsTwo = !!(requiredSig && !body.escalated);
+            if (needsTwo) {
+              const mine = rolesOf(actor).filter((r) => requiredSig.indexOf(r) >= 0);
+              if (!mine.length) {
+                return json(403, {
+                  error: 'not your decision',
+                  detail: `${gateForStage} is signed by ${requiredSig.join(' and ')}. ` +
+                          `${actor} holds: ${rolesOf(actor).join(', ') || 'none'}.`,
+                  gate: gateForStage, required: requiredSig
+                });
+              }
+              return store.applyApproval(code, {
+                gate: gateForStage,
+                target: body.stage,
+                required: requiredSig,
+                role: mine[0],
+                action: body.approval_action || 'approve',
+                reason: body.reason
+              }, actor).then((out) => {
+                if (out.error) return json(out.status || 400, out);
+                if (out.pending) {
+                  return json(202, {
+                    awaiting: requiredSig.filter(
+                      (r) => !out.pending.signatures.some((x) => x.role === r)),
+                    pending: out.pending,
+                    record: out.record
+                  });
+                }
+                return json(out.rejected ? 200 : out.withdrawn ? 200 : 200, out);
+              });
+            }
+          }
+
+                    return store.updateRecord(code, body, actor).then((result) => {
           if (result && result.error) {
             /* A refused transition is a conflict with the record's current state, not a
                missing record. Answering 404 for it taught the caller to go looking for a

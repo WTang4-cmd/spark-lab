@@ -8,6 +8,8 @@
     "OUPSD",
     "COORD",
     "CIC",
+    "DGM",
+    "OIC",
     "other"
   ],
   "_note_roles": "A Domain SME and a TLM Manager hold the same role: the review asks for technical judgement from either, and the label says so. HRM was a standing seat and is not any more - an HR Manager is brought in per project through 'other'.",

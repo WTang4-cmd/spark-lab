@@ -266,7 +266,7 @@ function updateRecord(code, patch, actor) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets'];
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'escalated', 'tenets'];
     /* created_by is deliberately absent. Identity is set once, from the actor, when
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
@@ -355,6 +355,9 @@ function updateRecord(code, patch, actor) {
       }
       next.transitions = (before.transitions || []).concat([{
         from: before.stage, to: patch.stage, gate: patch.gate || null,
+        /* An escalation is a decision taken over the gate's own roles. Recorded as such
+           rather than as the gate agreeing, so a reader can tell the two apart. */
+        escalated: patch.escalated === true,
         /* An authenticated actor is authoritative; a self-declared name is the
            fallback, and it is exactly as trustworthy as `created_by`, which is
            also self-declared until a login exists. */
@@ -365,7 +368,9 @@ function updateRecord(code, patch, actor) {
     next.updated_at = now;
     file.records[idx] = next;
     writeJsonAtomic(RECORDS_FILE, file);
-    appendAudit({ at: now, action: 'record.updated', code: code, fields: changed, by: actor || null });
+    appendAudit({ at: now,
+      action: patch.escalated === true ? 'record.escalated' : 'record.updated',
+      code: code, fields: changed, by: actor || null });
     return { record: next, changed };
   });
 }
@@ -549,6 +554,129 @@ function closeExperiment(code, experimentId, input, actor) {
   });
 }
 
+/* ---------------------------------------------------------------- approvals ---
+   Two gates need two people. Gate 4 asks the technical owner and the digital lead, who
+   answer different questions; Gate 6 asks finance to check the number and the DGM to sign
+   it. One signature moves nothing: the record waits, and the waiting is visible.
+
+   The roles are passed in rather than looked up here, because the store has no idea who
+   holds what - the server decides that and this decides what happens next. */
+function applyApproval(code, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+
+    const gate = String(input.gate || '').trim();
+    const required = Array.isArray(input.required) ? input.required.slice() : [];
+    const role = String(input.role || '').trim();
+    const action = String(input.action || 'approve');
+    if (!gate || !required.length || !role) {
+      return { error: 'an approval needs a gate, the roles it needs, and the role signing', status: 422 };
+    }
+
+    const pending = rec.pending_approvals && rec.pending_approvals.gate === gate
+      ? rec.pending_approvals : null;
+    const target = pending ? pending.target_stage : String(input.target || '').trim();
+    if (!target) return { error: 'an approval needs the stage it moves to', status: 422 };
+
+    if (action === 'reject') {
+      if (!pending) return { error: 'nothing is waiting for a signature', status: 409 };
+      if (!String(input.reason || '').trim()) {
+        return { error: 'a rejection must say why', status: 422 };
+      }
+      const at = new Date().toISOString();
+      rec.decision = rec.decision || {};
+      rec.decision[gate + '_rejected'] = { by: actor || null, role, reason: String(input.reason).trim(), at };
+      rec.pending_approvals = null;
+      rec.updated_at = at;
+      writeJsonAtomic(RECORDS_FILE, file);
+      appendAudit({ at, action: 'record.approval.rejected', code, by: actor || null,
+        fields: ['pending_approvals'], detail: gate });
+      return { rejected: true, record: rec };
+    }
+
+    if (action === 'withdraw') {
+      if (!pending) return { error: 'nothing is waiting for a signature', status: 409 };
+      if (!String(input.reason || '').trim()) {
+        return { error: 'a withdrawal must say why', status: 422 };
+      }
+      const mine = pending.signatures.filter((x) => String(x.by).toLowerCase() === String(actor).toLowerCase());
+      if (!mine.length) return { error: 'you have not signed this', status: 409 };
+      const at = new Date().toISOString();
+      pending.signatures = pending.signatures.filter((x) => String(x.by).toLowerCase() !== String(actor).toLowerCase());
+      pending.withdrawals = (pending.withdrawals || []).concat([{ by: actor || null, role, reason: String(input.reason).trim(), at }]);
+      /* With the last signature gone there is nothing waiting. Leaving an empty shell on
+         the record would make it look as though somebody still had to sign. */
+      rec.pending_approvals = pending.signatures.length ? pending : null;
+      rec.updated_at = at;
+      writeJsonAtomic(RECORDS_FILE, file);
+      appendAudit({ at, action: 'record.approval.withdrawn', code, by: actor || null,
+        fields: ['pending_approvals'], detail: gate });
+      return { withdrawn: true, pending: pending.signatures.length ? pending : null, record: rec };
+    }
+
+    /* Signing. One person signs once, and counts for one role only - holding two of the
+       required roles is one vote, not two. */
+    const already = pending && pending.signatures.some(
+      (x) => String(x.by).toLowerCase() === String(actor || '').toLowerCase());
+    if (already) return { error: 'you have already signed this', status: 409 };
+
+    const signedRoles = pending ? pending.signatures.map((x) => x.role) : [];
+    if (signedRoles.indexOf(role) >= 0) {
+      return { error: 'that role has already signed', detail: role + ' has signed already.', status: 409 };
+    }
+
+    const at = new Date().toISOString();
+    const signature = { role, by: actor || null, at, reason: input.reason ? String(input.reason).slice(0, 400) : null };
+    const approvals = {
+      gate,
+      target_stage: target,
+      opened_at: pending ? pending.opened_at : at,
+      signatures: (pending ? pending.signatures : []).concat([signature]),
+      withdrawals: pending ? (pending.withdrawals || []) : []
+    };
+
+    const complete = required.every((r) => approvals.signatures.some((x) => x.role === r));
+    if (!complete) {
+      rec.pending_approvals = approvals;
+      rec.updated_at = at;
+      writeJsonAtomic(RECORDS_FILE, file);
+      appendAudit({ at, action: 'record.approval.signed', code, by: actor || null,
+        fields: ['pending_approvals'], detail: gate + ' / ' + role });
+      return { pending: approvals, record: rec };
+    }
+
+    /* Every required role has signed, so the record moves, and the transition names both
+       people rather than pretending one of them decided. */
+    if ((TRANSITIONS[rec.stage] || []).indexOf(target) < 0) {
+      return {
+        error: 'illegal transition',
+        detail: 'A record in ' + rec.stage + ' cannot move to ' + target + '.',
+        allowed: TRANSITIONS[rec.stage] || [],
+        status: 409
+      };
+    }
+    rec.transitions = (rec.transitions || []).concat([{
+      from: rec.stage,
+      to: target,
+      gate,
+      decided_by: approvals.signatures.map((x) => x.by).join(' + '),
+      reason: approvals.signatures.map((x) => x.reason).filter(Boolean).join(' / ') || null,
+      signatures: approvals.signatures,
+      at
+    }]);
+    rec.stage = target;
+    rec.stage_entered_at = at;
+    rec.pending_approvals = null;
+    rec.updated_at = at;
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at, action: 'record.stage.changed', code, by: actor || null,
+      fields: ['stage'], detail: gate + ' by ' + approvals.signatures.length + ' signatures' });
+    return { moved: true, record: rec, signatures: approvals.signatures };
+  });
+}
+
 function addReading(code, input, actor) {
   return serialise(() => {
     const file = loadRecords();
@@ -636,7 +764,7 @@ module.exports = {
   STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
   addReading,
-  startExperiment, addRun, closeExperiment,
+  startExperiment, addRun, closeExperiment, applyApproval,
   addPhoto,
   removePhoto,
   getPhoto,

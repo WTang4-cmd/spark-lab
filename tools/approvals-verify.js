@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+/* Two gates need two people, and the DGM may overrule any of them. Both rules are about
+   who, so they belong together in a suite that owns its own roster - the other authorisation
+   suite runs against a bare temp directory and has no seats to sign with. */
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const { spawn } = require('child_process');
+
+const PORT = 3933;
+let pass = 0, fail = 0;
+const check = (n, ok, d) => { if (ok) { pass++; console.log(' P  ' + n); }
+  else { fail++; console.log(' F  ' + n + (d ? '  → ' + String(d).slice(0, 160) : '')); } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function req(method, p, body, actor) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const headers = { 'content-type': 'application/json' };
+    if (actor) headers['x-sparklab-actor'] = actor;
+    if (data) headers['content-length'] = Buffer.byteLength(data);
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers }, (res) => {
+      let out = '';
+      res.on('data', (c) => { out += c; });
+      res.on('end', () => {
+        let parsed = null;
+        try { parsed = JSON.parse(out); } catch (e) { /* not json */ }
+        resolve({ status: res.statusCode, json: parsed });
+      });
+    });
+    r.on('error', reject);
+    if (data) r.write(data);
+    r.end();
+  });
+}
+
+const ROLES = {
+  _roles: ['TDM', 'BLM', 'DA', 'FC', 'OUPSD', 'COORD', 'CIC', 'DGM', 'OIC', 'other'],
+  TTDM: { name: 'T', roles: ['TDM'] },
+  TDA: { name: 'D', roles: ['DA'] },
+  TBLM: { name: 'B', roles: ['BLM'] },
+  TCIC: { name: 'C', roles: ['CIC'] },
+  TDGM: { name: 'G', roles: ['DGM'] },
+  TOIC: { name: 'O', roles: ['OIC'] },
+  TBOTH: { name: 'Both', roles: ['TDM', 'DA'] }
+};
+
+async function boot() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'approvals-'));
+  fs.writeFileSync(path.join(dir, 'roles.json'), JSON.stringify(ROLES, null, 2));
+  const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
+    env: Object.assign({}, process.env, {
+      PORT: String(PORT), HOST: '127.0.0.1', LIVE_PROJECTION: '0',
+      SPARKLAB_DATA_DIR: dir, SPARKLAB_TRUSTED_PROXY: '127.0.0.1', SPARKLAB_REQUIRE_AUTH: '1'
+    }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let log = '';
+  child.stdout.on('data', (c) => { log += c; });
+  child.stderr.on('data', (c) => { log += c; });
+  for (let i = 0; i < 80; i++) {
+    try { const r = await req('GET', '/health'); if (r.status === 200) return { child, dir, log: () => log }; } catch (e) {}
+    await sleep(120);
+  }
+  throw new Error('server did not start: ' + log.slice(0, 300));
+}
+
+(async () => {
+  const srv = await boot();
+  try {
+    /* Walk a record to the point where a two-signature gate applies. The sandbox exit is
+       enforced, so the proposal has to be on the record first. */
+    const created = (await req('POST', '/api/v1/records', {
+      title: 'Two signatures', problem_statement: 'p', priority_id: 'half-the-cost'
+    }, 'AUTHOR')).json.record;
+    const code = created.code;
+    const at = (body) => req('PATCH', '/api/v1/records/' + code, body, 'AUTHOR');
+    await at({ hypothesis: 'h', derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
+      kpis: [{ name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+      owner_id: 'OWNER', sponsor_id: 'SPONSOR' });
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TTDM');
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', gate: 'G3', reason: 'shown' }, 'TCIC');
+
+    /* One person holding both required roles is still one vote: they sign once, the gate
+       says DA is still needed, and signing again as themselves is refused. */
+    const bothSign = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'both hats' }, 'TBOTH');
+    check('someone holding both required roles casts one vote, not two',
+      bothSign.status === 202 && bothSign.json.awaiting.indexOf('DA') >= 0,
+      JSON.stringify({ s: bothSign.status, a: bothSign.json && bothSign.json.awaiting }));
+
+    const bothAgain = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'second hat' }, 'TBOTH');
+    check('and cannot sign twice', bothAgain.status === 409, 'status ' + bothAgain.status);
+
+    const withdrawNoWhy = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', approval_action: 'withdraw' }, 'TBOTH');
+    check('a withdrawal without a reason is refused', withdrawNoWhy.status === 422, 'status ' + withdrawNoWhy.status);
+
+    const withdraw = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'The case changed.' }, 'TBOTH');
+    check('a withdrawal with a reason is accepted', withdraw.status === 200, 'status ' + withdraw.status);
+    const afterWithdraw = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
+    check('and the record has not moved',
+      afterWithdraw.json.record.stage === 'validated', afterWithdraw.json.record.stage);
+    check('and nothing is pending any more', !afterWithdraw.json.record.pending_approvals,
+      JSON.stringify(afterWithdraw.json.record.pending_approvals));
+
+    /* Now two different people, one role each. */
+    const sig1 = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'technical case' }, 'TTDM');
+    check('one signature does not move a two-signature gate',
+      sig1.status === 202 && sig1.json.record.stage === 'validated',
+      JSON.stringify({ s: sig1.status, st: sig1.json && sig1.json.record && sig1.json.record.stage }));
+    check('and the answer names the seat still needed',
+      Array.isArray(sig1.json.awaiting) && sig1.json.awaiting.indexOf('DA') >= 0,
+      JSON.stringify(sig1.json.awaiting));
+
+    const sig2 = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'digital case' }, 'TDA');
+    check('the second signature moves the record',
+      !!(sig2.json && sig2.json.record && sig2.json.record.stage === 'productising'), 'status ' + sig2.status);
+    const trans = (((sig2.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
+    check('and both names are on the transition',
+      /TTDM/.test(String(trans.decided_by)) && /TDA/.test(String(trans.decided_by)), String(trans.decided_by));
+    check('a two-signature transition is not marked escalated', trans.escalated !== true, String(trans.escalated));
+
+    /* The DGM may decide any gate, with a reason, and the record says it was escalated. */
+    const noWhy = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'deployed', gate: 'G5', reason: '' }, 'TDGM');
+    check('an escalation without a reason is refused', noWhy.status === 422, 'status ' + noWhy.status);
+
+    const esc = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'deployed', gate: 'G5', reason: 'Reviewed with the team; proceed.' }, 'TDGM');
+    check('the DGM may decide a gate with a reason',
+      !!(esc.json && esc.json.record && esc.json.record.stage === 'deployed'), 'status ' + esc.status);
+    const escT = (((esc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
+    check('and the transition says it was escalated', escT.escalated === true, String(escT.escalated));
+
+    /* A decision role is not an assessing seat, so its score must not count toward I2. */
+    const scored = await req('PATCH', '/api/v1/records/' + code, {
+      scores: [{ scorer: 'A Person', role: 'DGM', value: 3, feasibility: 3, effort: 'M', risk: 2, confidence: 3, note: 'n' }]
+    }, 'TDGM');
+    check('a score from a decision role is refused', scored.status === 422, 'status ' + scored.status);
+
+    /* Nobody decides their own idea, and the DGM is nobody's exception. */
+    const own = (await req('POST', '/api/v1/records', {
+      title: 'The DGM own idea', problem_statement: 'p', priority_id: 'half-the-cost'
+    }, 'TDGM')).json.record;
+    /* The sandbox exit is checked before identity, so the record needs a proposal before
+       the conflict rule is the thing that refuses it. */
+    await req('PATCH', '/api/v1/records/' + own.code, {
+      hypothesis: 'h', derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
+      kpis: [{ name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
+      owner_id: 'TDGM', sponsor_id: 'SPONSOR'
+    }, 'TDGM');
+    await req('PATCH', '/api/v1/records/' + own.code,
+      { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TTDM');
+    /* A gate, not a stop: parking your own idea is stopping it, which is not a decision
+       anybody needs protecting from. Admitting it to the sandbox is. */
+    const selfDecide = await req('PATCH', '/api/v1/records/' + own.code,
+      { stage: 'sandbox', gate: 'G2', reason: 'mine' }, 'TDGM');
+    check('the DGM cannot decide their own record', selfDecide.status === 403, 'status ' + selfDecide.status);
+  } finally {
+    srv.child.kill('SIGKILL');
+    try { fs.rmSync(srv.dir, { recursive: true, force: true }); } catch (e) {}
+  }
+
+  console.log('\n' + '─'.repeat(64));
+  console.log(`${pass}/${pass + fail} checks passed`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('FAIL', e.message); process.exit(2); });
