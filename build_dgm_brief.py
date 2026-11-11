@@ -98,11 +98,20 @@ steps = [
     ('Certificate', '5–10 business days'),
     ('Go live', '1–2 days'),
 ]
-y = 4.0
+y = 3.85
 for head, when in steps:
     text(s, 0.75, y, 2.2, 0.35, head, size=12, bold=True, color=BLUE)
     text(s, 3.0, y, 3.4, 0.35, when, size=12, color=INK)
-    y += 0.5
+    y += 0.45
+
+# The cost is one number and a list of zeroes, because the zeroes are the interesting part:
+# no licence, no database, no third-party component.
+text(s, 0.75, 5.75, 5.9, 0.35, 'What it costs', size=13, bold=True, color=INK)
+text(s, 0.75, 6.12, 5.9, 0.95,
+     'About $1,130 a year at list price: the server and its disk.\n'
+     'Everything else is zero - no licence, no database, no third-party component.\n'
+     'Certificate, internal name, backup and monitoring are internal services.',
+     size=10.5, color=INK, space=1.3)
 
 text(s, 7.1, 1.9, 5.4, 0.35, 'What made it slower than planned', size=13, bold=True, color=INK)
 text(s, 7.1, 2.3, 5.4, 3.3,
@@ -114,7 +123,7 @@ text(s, 7.1, 2.3, 5.4, 3.3,
      'That single step is what puts us at 20 November.',
      size=11, color=INK, space=1.35)
 
-text(s, 0.75, 6.85, 11.8, 0.4,
+text(s, 0.75, 7.12, 11.8, 0.3,
      '20 November is the forecast. If the certificate comes back early, everything before it is already done.',
      size=12, bold=True, color=AMBER)
 
