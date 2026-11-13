@@ -113,6 +113,41 @@
 
      Stored on the record so it survives the tab, and shown on the page so printing gives the
      document somebody wrote rather than a form the system filled in. */
+
+  /* The six sections, in the order the document is read. Names fixed here so the pasted
+     JSON and the printed page cannot drift apart. */
+  var SIX_SECTIONS = [
+    { key: 'what_and_why', label: 'What and why' },
+    { key: 'evidence',     label: 'What we know' },
+    { key: 'design',       label: 'How it would work' },
+    { key: 'results',      label: 'What we measured' },
+    { key: 'worth',        label: 'What it is worth' },
+    { key: 'next',         label: 'What happens next' }
+  ];
+
+  function sixPagesHtml(text) {
+    var raw = String(text || '').trim();
+    if (raw.charAt(0) === '{') {
+      var payload = null;
+      try { payload = JSON.parse(raw); } catch (e) { payload = null; }
+      if (payload && typeof payload === 'object') {
+        var known = SIX_SECTIONS.filter(function (sec) {
+          return payload[sec.key] != null && String(payload[sec.key]).trim();
+        });
+        if (known.length) {
+          return known.map(function (sec) {
+            return '<h4 class="ib-sixpages-h">' + ui.esc(sec.label) + '</h4>' +
+              '<p>' + ui.esc(String(payload[sec.key]).trim()).replace(/\n/g, '<br />') + '</p>';
+          }).join('');
+        }
+      }
+    }
+    /* Not JSON, or JSON without the six keys: treat it as the document itself. */
+    return raw.split(/\n\s*\n/).map(function (para) {
+      return '<p>' + ui.esc(para).replace(/\n/g, '<br />') + '</p>';
+    }).join('');
+  }
+
   function renderSixPages(rec) {
     var host = document.getElementById('ib-sixpages');
     if (!host) return;
@@ -122,10 +157,10 @@
       '<section class="wb-panel">' +
         '<p class="wb-h">The six pages ' +
           '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
-        '<p class="sbx-note">Ace writes all six sections. Paste what it returns; where it does not know a ' +
-          'number it says so, and a missing number is better than an invented one.</p>' +
+        '<p class="sbx-note">Ace writes all six sections. Paste what it returns, as text or as JSON; where it does ' +
+          'not know a number it says so, and a missing number is better than an invented one.</p>' +
         '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +
-          'maxlength="20000" placeholder="Paste the six pages from Ace here.">' +
+          'maxlength="20000" placeholder="Paste the six pages here: the text, or a JSON object with what_and_why, evidence, design, results, worth and next.">' +
           ui.esc(text) + '</textarea>' +
         '<div class="wb-actions" style="margin-top:10px">' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="ib-sixpages-save">Save to the record</button>' +
@@ -133,11 +168,10 @@
             ui.esc(String(text).length) + ' characters</span>' : '') +
         '</div>' +
         /* The rendered version, so printing gives the document rather than a text box.
-           Blank lines separate paragraphs, which is how a pasted document arrives. */
-        (written ? '<div class="ib-sixpages-body">' + String(text).split(/\n\s*\n/)
-          .map(function (para) {
-            return '<p>' + ui.esc(para).replace(/\n/g, '<br />') + '</p>';
-          }).join('') + '</div>' : '') +
+           A pasted document arrives either as six sections of prose or as one JSON object
+           with six keys; both are read, because Ace returns whichever it was asked for and
+           neither is wrong. */
+        (written ? '<div class="ib-sixpages-body">' + sixPagesHtml(text) + '</div>' : '') +
       '</section>';
   }
 

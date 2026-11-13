@@ -279,3 +279,12 @@
   .ib-sixpages-body { font-size: 11pt; line-height: 1.5; }
   #ib-sixpages-text, .wb-actions { display: none !important; }
 }
+
+/* The six section headings, when the document arrives as JSON rather than prose. */
+.ib-sixpages-h {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0014dc;
+  margin: 16px 0 6px;
+}
+.ib-sixpages-h:first-child { margin-top: 0; }
