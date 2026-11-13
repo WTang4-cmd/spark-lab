@@ -23,7 +23,14 @@ cleanup() {
 trap cleanup EXIT
 
 echo "  starting a server from the working tree on $BASE"
-PORT="$PORT" HOST=127.0.0.1 LIVE_PROJECTION=1 node server.js >"$SERVER_LOG" 2>&1 &
+# The suites create records. Running them against data/ left two hundred fake ideas in the
+# real store, which is both noise for whoever opens the app and a reason for suites to fail
+# depending on what ran before them. Each run gets its own directory, seeded with the roster
+# and nothing else.
+TEST_DATA="$(mktemp -d)"
+cp data/roles.json "$TEST_DATA/roles.json" 2>/dev/null || true
+export TEST_DATA
+PORT="$PORT" HOST=127.0.0.1 LIVE_PROJECTION=1 SPARKLAB_DATA_DIR="$TEST_DATA" node server.js >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 
 for _ in $(seq 1 60); do
@@ -81,3 +88,4 @@ echo "==== 总计 $TOTAL ===="
 [ -n "$FAILED" ] && echo "失败(断言没过):$FAILED"
 [ -z "$CRASHED$FAILED" ] && echo "全部通过"
 [ -z "$CRASHED$FAILED" ]
+rm -rf "$TEST_DATA"

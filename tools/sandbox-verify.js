@@ -219,6 +219,20 @@ const check = (n, p, d) => results.push({ n, p, d });
      sandbox changed nothing here. This checks that the section reads the record store:
      it should be visible and name at least one idea that is waiting to be admitted,
      since the suite starts from a data set that has prioritised records. */
+  /* The suite used to rely on the deployment's own data having a prioritised record in it.
+     Now that each run gets its own directory, it has to make one - which is better anyway:
+     the assertion then depends on what it built, not on what happened to be on disk. */
+  const mk = await fetch(BASE + '/api/v1/records', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title: 'Sandbox reads this', problem_statement: 'p', priority_id: 'half-the-cost' })
+  }).then((r) => r.json()).catch(() => null);
+  const mkCode = mk && mk.record && mk.record.code;
+  if (mkCode) {
+    await fetch(BASE + '/api/v1/records/' + mkCode, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ stage: 'prioritised', gate: 'G1', reason: 'scored for the test' })
+    }).catch(() => null);
+  }
   await send('Page.navigate', { url: BASE + '/sandbox' }); await sleep(2800);
   const admitted = await val(`(function(){
     var sec=document.getElementById('admitted');

@@ -507,8 +507,7 @@ const server = http.createServer((req, res) => {
         if (req.method === 'POST' && !fileId) {
           /* A 20 MB deck is about 27 MB once base64 has had it. */
           return readBody(30 * 1024 * 1024).then((body) => {
-            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
-            const raw = String(body.data == null ? '' : body.data);
+            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });            const raw = String(body.data == null ? '' : body.data);
             const m = /^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/=]+)$/.exec(raw);
             if (!m) return json(422, { error: 'attach a PowerPoint file (.pptx)' });
             let buf;
@@ -725,6 +724,20 @@ const server = http.createServer((req, res) => {
       return readBody().then((body) => {
         if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
 
+
+          /* Anything the server decides itself is removed from what the client sent, before
+             anything reads it. `escalated` is the dangerous one: it used to skip a gate's
+             second signature, so a single holder of one required role could move a
+             two-signature gate and the record would say a DGM had overruled it. `decided_by`
+             and `gate` are the same kind of field - the session and the target stage know
+             better than whoever is posting. */
+          if (body && typeof body === 'object') {
+            delete body.escalated;
+            delete body.decided_by_roles;
+            if (actor) delete body.decided_by;
+            if (body.stage && GATE_FOR_STAGE[body.stage]) body.gate = GATE_FOR_STAGE[body.stage];
+          }
+
         /* Two fields are panel actions rather than authoring: scores, and the
            stage the record sits in. Anyone signed in may correct their own
            wording; moving or scoring an idea is what the panel is for.
@@ -781,6 +794,7 @@ const server = http.createServer((req, res) => {
            3. The DGM may decide any gate, with a reason, and the record says it was
               escalated rather than pretending the gate's roles agreed. */
         const decidingGate = body && body.stage ? (GATE_FOR_STAGE[body.stage] || null) : null;
+        let escalated = false;
         const actorRoles = actor ? rolesOf(actor) : [];
         const holds = (r) => actorRoles.indexOf(r) >= 0;
 
@@ -809,8 +823,7 @@ const server = http.createServer((req, res) => {
               gate: decidingGate
             });
           }
-          body.escalated = true;
-          body.decided_by_roles = ['DGM'];
+          escalated = true;
         } else {
           const required = decidingGate && GATE_DECIDERS[decidingGate];
           if (required && actor && !required.some(holds)) {
@@ -846,7 +859,7 @@ const server = http.createServer((req, res) => {
                carries a reason and is recorded as escalated rather than as the gate
                agreeing. */
             const requiredSig = gateForStage ? GATE_SIGNATURES[gateForStage] : null;
-            const needsTwo = !!(requiredSig && !body.escalated);
+            const needsTwo = !!(requiredSig && !escalated);
             if (needsTwo) {
               const mine = rolesOf(actor).filter((r) => requiredSig.indexOf(r) >= 0);
               if (!mine.length) {
@@ -879,7 +892,7 @@ const server = http.createServer((req, res) => {
             }
           }
 
-                    return store.updateRecord(code, body, actor).then((result) => {
+                    return store.updateRecord(code, body, actor, { escalated }).then((result) => {
           if (result && result.error) {
             /* A refused transition is a conflict with the record's current state, not a
                missing record. Answering 404 for it taught the caller to go looking for a

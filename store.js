@@ -249,7 +249,10 @@ function getRecord(code) {
   return file.records.filter((r) => r.code === code)[0] || null;
 }
 
-function updateRecord(code, patch, actor) {
+/* `escalated` is not a field a client may write. It is set by the server when the actor
+   holds the DGM seat, and passed in here as an instruction rather than arriving on the patch -
+   otherwise anybody could send it and skip the signatures a gate requires. */
+function updateRecord(code, patch, actor, opts) {
   return serialise(() => {
     const file = loadRecords();
     const idx = file.records.findIndex((r) => r.code === code);
@@ -272,7 +275,7 @@ function updateRecord(code, patch, actor) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'escalated', 'tenets'];
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets'];
     /* created_by is deliberately absent. Identity is set once, from the actor, when
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
@@ -363,7 +366,7 @@ function updateRecord(code, patch, actor) {
         from: before.stage, to: patch.stage, gate: patch.gate || null,
         /* An escalation is a decision taken over the gate's own roles. Recorded as such
            rather than as the gate agreeing, so a reader can tell the two apart. */
-        escalated: patch.escalated === true,
+        escalated: !!(opts && opts.escalated === true),
         /* An authenticated actor is authoritative; a self-declared name is the
            fallback, and it is exactly as trustworthy as `created_by`, which is
            also self-declared until a login exists. */

@@ -44,6 +44,7 @@ const ROLES = {
   TCIC: { name: 'C', roles: ['CIC'] },
   TDGM: { name: 'G', roles: ['DGM'] },
   TOIC: { name: 'O', roles: ['OIC'] },
+  TFC: { name: 'F', roles: ['FC'] },
   TBOTH: { name: 'Both', roles: ['TDM', 'DA'] }
 };
 
@@ -83,6 +84,51 @@ async function boot() {
     await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TTDM');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', gate: 'G3', reason: 'shown' }, 'TCIC');
+
+    /* Attacks, on a record that is still in the sandbox's exit state. Each one is a request
+       a person could actually send, and each used to work. */
+
+    /* 1. Forge the escalation. A single holder of one required role sent escalated and the
+       two-signature check asked "needs two AND not escalated", so the client decided it.
+       The record could then claim a DGM override that never happened. */
+    const forged = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'trust me', escalated: true }, 'TTDM');
+    check('a forged escalation still waits for the second signature', forged.status === 202,
+      'status ' + forged.status);
+    if (forged.status !== 202) console.log('    debug:', JSON.stringify(forged.json).slice(0, 300));
+    const afterForged = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
+    check('and the record has not moved', afterForged.json.record.stage === 'validated',
+      afterForged.json.record.stage);
+    const forgedT = (afterForged.json.record.transitions || []).slice(-1)[0] || {};
+    check('and nothing was recorded as an escalation', forgedT.escalated !== true, String(forgedT.escalated));
+
+    /* The forged request left a real signature behind - the server did the right thing and
+       recorded it. Clear it, or the next signer would complete the gate by accident, which
+       is how this test failed the first time it was written. */
+    await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged signature' }, 'TTDM');
+
+    /* 2. Claim a different gate than the one the target stage belongs to. */
+    const wrongGate = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'deployed', gate: 'G6', reason: 'x' }, 'TFC');
+    check('the gate is taken from the target stage, not from the request',
+      wrongGate.status === 403, 'status ' + wrongGate.status);
+    check('and the refusal names the gate the server derived',
+      /G5/.test(String(wrongGate.json && wrongGate.json.detail)), String(wrongGate.json && wrongGate.json.detail));
+
+    /* 3. Name somebody else as the decider. */
+    const forgedDecider = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', reason: 'x', decided_by: 'The DGM' }, 'TDA');
+    const decT = (((forgedDecider.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
+    check('the decider is the session, not the request',
+      !/The DGM/.test(String(decT.decided_by || '')), String(decT.decided_by));
+
+    /* Same trap again: that request recorded a real DA signature. A signature left pending
+       completes the gate on somebody else's next one, which is exactly what the two-signature
+       rule is supposed to prevent - so the test has to clean up after itself. */
+    await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged decider' }, 'TDA');
+
 
     /* One person holding both required roles is still one vote: they sign once, the gate
        says DA is still needed, and signing again as themselves is refused. */
@@ -139,7 +185,6 @@ async function boot() {
       !!(esc.json && esc.json.record && esc.json.record.stage === 'deployed'), 'status ' + esc.status);
     const escT = (((esc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
     check('and the transition says it was escalated', escT.escalated === true, String(escT.escalated));
-
     /* A decision role is not an assessing seat, so its score must not count toward I2. */
     const scored = await req('PATCH', '/api/v1/records/' + code, {
       scores: [{ scorer: 'A Person', role: 'DGM', value: 3, feasibility: 3, effort: 'M', risk: 2, confidence: 3, note: 'n' }]
