@@ -58,6 +58,10 @@ const SEED = {
   problem_statement: 'Who may score, and who may move a record between stages.',
   priority_id: 'continuous-improvement',
   domain: 'WCD',
+  /* The assignment matrix decides who assesses: BLM and TDM are fixed, and a digital category
+     adds the D&A Lead. Without a category the Lead has no seat on this record and its request
+     to score is correctly refused. */
+  categories: ['digital'],
   type: 'automation'
 };
 
@@ -108,16 +112,16 @@ async function boot(port, env) {
   check('but they can still correct the wording', staffEdit.status === 200, 'status ' + staffEdit.status);
 
   /* --- 2. panel members ---------------------------------------------------- */
-  const tdmScore = await req(3931, 'PATCH', '/api/v1/records/' + code,
-    { scores: [{ role: 'TDM', scorer: 'TDM Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4 }] }, as('TDM1'));
-  check('a TDM can score', tdmScore.status === 200, 'status ' + tdmScore.status);
+  /* Scores go to their own endpoint now: they name who gave them, and the server takes that
+     from the session rather than from the body. And a seat may only score when the assignment
+     matrix assigns it, so the record declares a category that needs a TDM. */
+  const tdmScore = await req(3931, 'POST', '/api/v1/records/' + code + '/scores',
+    { value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, note: 'assessed' }, as('TDM1'));
+  check('a TDM can score', tdmScore.status === 201, 'status ' + tdmScore.status);
 
-  const daScore = await req(3931, 'PATCH', '/api/v1/records/' + code,
-    { scores: [
-      { role: 'TDM', scorer: 'TDM Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4 },
-      { role: 'DA', scorer: 'D&A Lead Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, sme: true }
-    ] }, as('DA1'));
-  check('the D&A Lead can score', daScore.status === 200, 'status ' + daScore.status);
+  const daScore = await req(3931, 'POST', '/api/v1/records/' + code + '/scores',
+    { value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, note: 'assessed' }, as('DA1'));
+  check('the D&A Lead can score', daScore.status === 201, 'status ' + daScore.status);
   /* Gate 1 belongs to the DGM now, so a D&A Lead cannot move a record there. What the test
 
      is about - that a deciding seat may move a stage - is checked at Gate 4, where the D&A

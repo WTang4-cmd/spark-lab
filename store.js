@@ -186,11 +186,10 @@ function createRecord(input, actor) {
        own identity or forge history. */
     const CLIENT_FIELDS = ['title', 'problem_statement', 'hypothesis', 'priority_id', 'domain',
       'type', 'stage', 'status', 'sensitivity', 'owner_id', 'sponsor_id', 'contributors',
-      /* `scores` is still patchable while the browser is migrated to POST /scores. The append
-           endpoint exists and is enforced, but removing this before every caller uses it left the
-           scoring screen broken and three suites red. It goes once the migration is done. */
-        'scores', 'value_thesis', 'categories', 'capex_usd', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text',
-      'derived', 'maturity', 'tenets', 'categories', 'capex_usd'];
+        'derived', 'maturity', 'tenets', 'categories', 'capex_usd',
+        'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text'];
+      /* `scores` is absent on purpose: a score names the person who gave it and when, and
+         both come from the session. It is appended through addScore(). */
     const clean = {};
     CLIENT_FIELDS.forEach((k) => { if (k in input) clean[k] = input[k]; });
     const record = Object.assign({}, clean, {
@@ -266,6 +265,17 @@ function updateRecord(code, patch, actor, opts) {
     if (idx < 0) return { error: 'No record with code ' + code };
 
     const before = file.records[idx];
+    /* Scores arrive by their own endpoint. A patch that carries them is refused rather than
+       quietly dropped: the caller was told the save succeeded and nothing was stored, which is
+       the worst of both answers. */
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'scores')) {
+      return {
+        error: 'scores are appended, not patched',
+        detail: 'Use POST /api/v1/records/' + code + '/scores. A score records who gave it and when, and a patch cannot carry that.',
+        status: 422
+      };
+    }
+
     const now = new Date().toISOString();
     const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',

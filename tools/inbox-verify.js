@@ -57,7 +57,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     listed.records.some((r) => r.code === created.code), 'total ' + listed.total);
 
   const score = (scorer, role, v) => ({
-    scorer: scorer, role: role, value: v, feasibility: 4, effort: 'M', risk: 2, confidence: 4, note: 'assessed'
+    scorer: scorer, role: role, value: v, feasibility: 4, effort: 3, risk: 2, confidence: 4, note: 'assessed'
   });
   const patch = (body) => fetch(base + '/api/v1/records/' + created.code, {
     method: 'PATCH', headers: { 'content-type': 'application/json', 'x-sparklab-actor': 'Foundry Lead' },
