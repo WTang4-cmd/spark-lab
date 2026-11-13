@@ -96,7 +96,10 @@
     { key: 'TDM', label: 'TDM' },
     { key: 'BLM', label: 'BLM' },
     { key: 'DA', label: 'D&A Lead' },
-    { key: 'FC', label: 'Finance Controller' },
+    { key: 'TLM', label: 'TLM' },
+    /* Finance is not an assessing seat: it verifies a number at Gate 6, which is a decision about
+       a result rather than a judgement about an idea. */
+    { key: 'FC', label: 'Finance Controller', retired: true },
     /* The sponsor is a panel role because Gate 2 is a decision: the business owner
        backs the idea and signs for the experiment. Binding them to a decision rather
        than to a consultation is the point - a sponsor who is only informed does not

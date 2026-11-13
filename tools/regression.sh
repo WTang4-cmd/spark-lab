@@ -57,7 +57,17 @@ CRASHED=""
 for suite in tools/*-verify.js; do
   B="$(basename "$suite" .js)"
   OUT="$(mktemp)"
-  node "$suite" "$BASE" >"$OUT" 2>&1
+  # A suite that hangs used to hang the whole run. One did, for four and a half hours, with
+  # no output until the end, so nothing said which one it was. A timeout turns a hang into a
+  # CRASHED line naming the suite, which is what a person needs at that moment.
+  SUITE_TIMEOUT="${SUITE_TIMEOUT:-180}"
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$SUITE_TIMEOUT" node "$suite" "$BASE" >"$OUT" 2>&1
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout "$SUITE_TIMEOUT" node "$suite" "$BASE" >"$OUT" 2>&1
+  else
+    perl -e 'alarm shift; exec @ARGV' "$SUITE_TIMEOUT" node "$suite" "$BASE" >"$OUT" 2>&1
+  fi
   RC=$?
   R="$(grep -E 'checks passed' "$OUT" | tail -1)"
 

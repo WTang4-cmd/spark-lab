@@ -1,0 +1,12 @@
+{
+  "_comment": "Which seats assess which kind of idea. Copy to data/assignment-matrix.json to use. Seats, not people: people are resolved from roles.json, so a change of person does not change this file.",
+  "fixed_seats": ["BLM", "TDM"],
+  "categories": {
+    "workshop":   { "label": "Workshop",              "seats": ["TLM"] },
+    "operations": { "label": "Field and operations",  "seats": ["OUPSD"] },
+    "digital":    { "label": "Digital, data and AI",  "seats": ["DA"] },
+    "hse":        { "label": "HSE and compliance",    "seats": ["OIC"] },
+    "other":      { "label": "Other",                 "seats": [] }
+  },
+  "minimum": 3
+}

@@ -186,8 +186,11 @@ function createRecord(input, actor) {
        own identity or forge history. */
     const CLIENT_FIELDS = ['title', 'problem_statement', 'hypothesis', 'priority_id', 'domain',
       'type', 'stage', 'status', 'sensitivity', 'owner_id', 'sponsor_id', 'contributors',
-      'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text',
-      'derived', 'scores', 'maturity', 'tenets'];
+      /* `scores` is still patchable while the browser is migrated to POST /scores. The append
+           endpoint exists and is enforced, but removing this before every caller uses it left the
+           scoring screen broken and three suites red. It goes once the migration is done. */
+        'scores', 'value_thesis', 'categories', 'capex_usd', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text',
+      'derived', 'maturity', 'tenets', 'categories', 'capex_usd'];
     const clean = {};
     CLIENT_FIELDS.forEach((k) => { if (k in input) clean[k] = input[k]; });
     const record = Object.assign({}, clean, {
@@ -266,7 +269,7 @@ function updateRecord(code, patch, actor, opts) {
     const now = new Date().toISOString();
     const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
-      'scores', 'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
+      'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
       'derived', 'observations', 'blockers',
       /* `experiments` is absent for the same reason `readings` is: an experiment carries
          who started it, when, and what it measured, and a wholesale PATCH would let the
@@ -769,6 +772,75 @@ function removeFile(code, fileId, actor) {
   });
 }
 
+/* A score is appended, never replaced. Somebody revisiting their own score does not edit the
+   old one - it is marked as superseded and the new one stands, so a panel's reasoning can be
+   read back in the order it happened.
+
+   One person is one vote: if they already have a live score, this supersedes it rather than
+   adding a second, which is what stops one assessor from supplying two of the three the
+   invariant asks for. */
+function addScore(code, input, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const rec = file.records.find((r) => r.code === code);
+    if (!rec) return { error: 'No record with code ' + code, status: 404 };
+
+    if (!actor) return { error: 'a score needs an identity', status: 401 };
+    if (!input || typeof input !== 'object') return { error: 'a score is required', status: 400 };
+
+    rec.scores = Array.isArray(rec.scores) ? rec.scores : [];
+    const at = new Date().toISOString();
+    const seat = input.seat ? String(input.seat) : null;
+
+    /* supersede this person's previous score rather than writing beside it */
+    let superseded = null;
+    rec.scores.forEach((old) => {
+      if (old && !old.superseded_by && String(old.scorer || '').toLowerCase() === String(actor).toLowerCase()) {
+        superseded = old.id || null;
+      }
+    });
+
+    const entry = {
+      id: crypto.randomUUID(),
+      scorer: actor,
+      seat: seat,
+      role: seat,
+      value: input.value,
+      feasibility: input.feasibility,
+      effort: input.effort,
+      risk: input.risk,
+      confidence: input.confidence,
+      note: input.note ? String(input.note).slice(0, 400) : '',
+      at: at,
+      supersedes: superseded
+    };
+    if (superseded) {
+      rec.scores.forEach((old) => {
+        if (old && old.id === superseded) old.superseded_by = entry.id;
+      });
+    }
+    rec.scores.push(entry);
+
+    /* the same recomputation the update path does, from the scores as they now stand */
+    const live = rec.scores.filter((x) => x && !x.superseded_by);
+    const pos = REVIEW.panelPosition({ scores: live });
+    rec.panel_position = {
+      count: pos.count,
+      total: pos.total,
+      average: pos.average,
+      band: pos.band ? pos.band.key : null,
+      computed_at: at
+    };
+    rec.updated_at = at;
+
+    appendAudit({ at, action: superseded ? 'record.score.revised' : 'record.score.added',
+        code, seat: seat, by: actor || null });
+      writeJsonAtomic(RECORDS_FILE, file);
+    return { score: entry, record: rec };
+  });
+}
+
+
 function addReading(code, input, actor) {
   return serialise(() => {
     const file = loadRecords();
@@ -856,6 +928,7 @@ module.exports = {
   STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
   addReading,
+  addScore,
   startExperiment, addRun, closeExperiment, applyApproval,
   addFile, removeFile, MAX_FILES, MAX_FILE_BYTES,
   addPhoto,

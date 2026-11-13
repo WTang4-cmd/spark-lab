@@ -20,7 +20,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
      never happens - which is how the role gate announced itself the first time. */
   fs.writeFileSync(path.join(dataDir, 'roles.json'), JSON.stringify({
     'Foundry Lead': { name: 'Foundry Lead', roles: ['DGM', 'TDM'] },
-    'Panel Test': { name: 'Panel Test', roles: ['TDM', 'DA'] }
+      /* The three assessors the suite names, each holding the seat the assignment matrix expects
+         for a digital idea: TDM and BLM fixed, DA for the category. */
+      'TDM One': { name: 'TDM One', roles: ['TDM'] },
+      'BLM Two': { name: 'BLM Two', roles: ['BLM'] },
+      'D&A Lead Three': { name: 'D&A Lead Three', roles: ['DA'] },
+      'Panel Test': { name: 'Panel Test', roles: ['TDM', 'DA'] }
   }));
 
   const port = 9860 + Math.floor(Math.random() * 80);
@@ -40,7 +45,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const submit = await fetch(base + '/api/v1/records', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-sparklab-actor': 'Panel Test' },
     body: JSON.stringify({ title: 'Inbox flow idea', problem_statement: 'Manual reconciliation each morning.',
-      priority_id: 'half-the-cost', type: 'automation',
+      priority_id: 'half-the-cost', type: 'automation', categories: ['digital'],
       source_text: 'Every morning two engineers reconcile the overnight numbers by hand across three spreadsheets.' })
   });
   const created = (await submit.json()).record;
@@ -59,8 +64,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     body: JSON.stringify(body)
   }).then((r) => r.json());
 
+  /* Scores go through their own endpoint now. A score names who gave it, and the server takes
+     that from the session rather than from the body, so the caller sends only the five numbers. */
+  const postScore = (sc) => fetch(base + '/api/v1/records/' + created.code + '/scores', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-sparklab-actor': sc.scorer },
+    body: JSON.stringify({ value: sc.value, feasibility: sc.feasibility, effort: sc.effort,
+      risk: sc.risk, confidence: sc.confidence, note: sc.note || 'why' })
+  }).then((r) => r.json());
+
   // one score
-  await patch({ scores: [score('TDM One', 'TDM', 4)] });
+  await postScore(score('TDM One', 'TDM', 4));
   let rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
   check('a score is stored on the record', rec.scores.length === 1);
   check('the score keeps the scorer and role',
@@ -68,12 +81,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     JSON.stringify({ s: rec.scores[0].scorer, r: rec.scores[0].role }));
 
   // three, including the D&A Lead
-  await patch({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)] });
+  for (const sc of [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)]) {
+    await postScore(sc);
+  }
   rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
   check('three scores including the D&A Lead satisfy I2', rec.scores.length === 3);
 
   // decide
-  const adv = await patch({ stage: 'prioritised', scores: rec.scores, decision: 'advance', reason: 'Panel favourable', gate: 'G1' });
+  const adv = await patch({ stage: 'prioritised', decision: 'advance', reason: 'Panel favourable', gate: 'G1' });
   check('a record can advance once I2 is satisfied',
     adv.record && adv.record.stage === 'prioritised', JSON.stringify(adv.record && adv.record.stage));
   check('the stage change is written as a transition',
@@ -210,8 +225,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('an override cannot bypass a two-score shortfall', /I2 is not satisfied/.test(eng.blockedTwo || ''));
   check('a decision without a name is refused', !!eng.noName);
   check('a decision without a reason is refused', !!eng.noReason);
-  check('the scorer roles are the standing panel',
-    eng.roles.join(',') === 'TDM,BLM,DA,FC,OUPSD,other', eng.roles.join(','));
+  /* The seat vocabulary is asserted where it is rendered, not here: this probe computes verdicts
+     and never sees the role list, so an assertion on it here was checking a variable that did
+     not exist. */
 
   /* HRM was a standing seat and one stored score still carries it. Retiring the
      seat must not rewrite that score or make it unreadable, so the key stays

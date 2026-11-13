@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store.js');
+const ASSIGNMENT = require('./assignment-matrix');
 /* The same exit rules the browser uses. One implementation, so a greyed button and a
    refused request cannot disagree. */
 const GateExit = require('./site/assets/gate-exit.js');
@@ -118,8 +119,14 @@ loadRoles();
    and the DGM, who may decide any gate.
 
    Listing all of them in one constant is what let COORD and CIC be counted as reviewers. */
-const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'FC', 'OUPSD'];
-const PANEL_ROLES = SCORING_ROLES.concat(['COORD', 'CIC', 'DGM', 'OIC']);
+/* The seats that assess. Which of them assesses a given record is decided by the assignment
+   matrix, not by this list - this is only the vocabulary. TLM joined because the workshop is a
+   category; FC left because finance verifies a number at Gate 6 rather than scoring ideas. */
+const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'OUPSD', 'TLM', 'OIC'];
+/* Finance does not assess - it verifies a number at Gate 6 - but it is still a panel seat,
+   because Gate 6 is decided there. Being a panel seat is what allows a stage move; assessing is
+   what the assignment matrix controls. */
+const PANEL_ROLES = SCORING_ROLES.concat(['COORD', 'CIC', 'DGM', 'OIC', 'FC']);
 
 /* Which stage is reached through which gate. */
 const GATE_FOR_STAGE = {
@@ -715,6 +722,44 @@ const server = http.createServer((req, res) => {
       }
       return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
     }
+  /* Scores are appended, never posted wholesale. The caller cannot name a scorer: the identity
+     comes from the session, and the seat from the assignment matrix. */
+  const scoreMatch = pathname.match(/^\/api\/v1\/records\/([^/]+)\/scores$/);
+  if (scoreMatch) {
+    const scoreCode = scoreMatch[1];
+    if (!safeCode(scoreCode)) return json(400, { error: 'invalid record code' });
+    if (req.method !== 'POST') return json(405, { error: 'use POST to add a score' });
+
+    const beforeScore = store.getRecord(scoreCode);
+    if (!beforeScore) return json(404, { error: 'No record with code ' + scoreCode });
+
+    return readBody().then((body) => {
+      if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+      if (REQUIRE_AUTH && !actor) {
+        return json(401, { error: 'sign in to score',
+          detail: 'The scorer is the signed-in person; a score with no identity cannot be attributed.' });
+      }
+
+      const matrix = ASSIGNMENT.load(store.DATA_DIR);
+      const mine = rolesOf(actor);
+      const wanted = ASSIGNMENT.seatsFor(beforeScore, matrix);
+      if (actor && !ASSIGNMENT.mayScore(beforeScore, { roles: mine }, matrix)) {
+        return json(403, {
+          error: 'not your assessment',
+          detail: actor + ' holds ' + (mine.join(', ') || 'no seat') + '. This record is assessed by ' + wanted.join(', ') + '.',
+          seats: wanted
+        });
+      }
+
+      body.seat = mine.filter((r) => wanted.indexOf(r) >= 0)[0] || null;
+      return store.addScore(scoreCode, body, actor).then((out) => {
+        if (out.error) return json(out.status || 400, out);
+        console.log(log + ' → 201 score on ' + scoreCode + ' by ' + actor);
+        return json(201, { score: out.score, record: out.record });
+      });
+    }).catch((e) => json(500, { error: 'could not record the score: ' + e.message }));
+  }
+
 
     const code = codeOf();
     if (!safeCode(code)) return json(400, { error: 'invalid record code' });
@@ -946,6 +991,7 @@ const server = http.createServer((req, res) => {
       }))
     }), { 'content-type': 'application/json' });
   }
+
 
   if (pathname === '/api/v1/stats') {
     return send(res, 200, JSON.stringify(store.stats()), { 'content-type': 'application/json' });

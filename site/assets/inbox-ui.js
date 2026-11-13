@@ -683,15 +683,28 @@
         var score = readScore();
         var v = R.validateScore(score);
         if (!v.ok) { ui.toast('Cannot record that score', v.problems.join('; ')); return; }
-        var scores = (state.current.scores || []).slice();
-        scores.push(score);
-        patch(state.current.code, { scores: scores }).then(function () {
-          return api('/' + encodeURIComponent(state.current.code));
+        /* Scores are appended through their own endpoint. The record no longer accepts a
+           wholesale `scores` patch, because a score records who gave it and when - both from the
+           session - and a replacement would let the client write both.
+           Redoing your own score supersedes it rather than adding a second vote. */
+        delete score.scorer;
+        delete score.role;
+        fetch('./api/v1/records/' + encodeURIComponent(state.current.code) + '/scores', {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(score)
+        }).then(function (r) {
+          return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
         }).then(function (out) {
-          state.current = out.record;
+          if (!out.ok) {
+            ui.toast('Cannot record that score',
+              (out.body && (out.body.detail || out.body.error)) || 'the record refused it');
+            return;
+          }
+          state.current = out.body.record;
           renderWorkbench();
-          ui.toast('Score recorded', score.scorer + ' (' + score.role + ') · ' +
-            [score.value, score.feasibility, score.effort, score.risk, score.confidence].join('/'));
+          var got = out.body.score || {};
+          ui.toast('Score recorded', (got.scorer || 'you') + ' (' + (got.seat || 'no seat') + ') · ' +
+            [got.value, got.feasibility, got.effort, got.risk, got.confidence].join('/'));
         }).catch(function (err) { ui.toast('Could not save', err.message); });
         return;
       }
