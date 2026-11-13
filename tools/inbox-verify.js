@@ -192,7 +192,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('I2: one person cannot supply two of the three scores', eng.i2Dup === false, eng.dupMessage);
   check('I2: the duplicate case explains itself', /different person/.test(eng.dupMessage), eng.dupMessage);
   check('a decision matching the panel is not an override',
-    eng.normalOverride === false && eng.normalPanelVerdict === 'Advance', String(eng.normalPanelVerdict));
+    eng.normalOverride === false && eng.normalPanelVerdict === 'Approve', String(eng.normalPanelVerdict));
   check('the low fixture really is a low panel result',
     eng.lowPanelVerdict === 'Park' && eng.lowAverage < 3, eng.lowPanelVerdict + ' @ ' + eng.lowAverage);
   check('a low panel result advanced anyway is marked as an override',

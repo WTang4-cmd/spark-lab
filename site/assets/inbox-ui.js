@@ -401,9 +401,10 @@
           '<p class="ib-override-help">Use this when the decision departs from the panel result — in either direction. ' +
           'The scores are kept exactly as recorded, and the override is marked in the audit trail so it is never mistaken for a normal pass.</p></span></label>' +
         '<div class="wb-actions"><span class="wb-actions-key">Foundry Actions</span>' +
-          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance">Advance</button>' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-park">Park</button></div>' +
-        '<p class="wb-disclaimer">The system will not advance a record while I2 is unsatisfied, and an override cannot bypass that — ' +
+          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance">Approve</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-park">Park</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-reject">Reject</button></div>' +
+        '<p class="wb-disclaimer"><strong>Park</strong> sets it aside and it can come back with evidence; <strong>Reject</strong> means not this. The system will not approve a record while I2 is unsatisfied, and an override cannot bypass that — ' +
           'it overrides the verdict, not the requirement for evidence.</p></section>';
 
     $('#ib-code').textContent = rec.code + ' · submitted ' + (rec.created_at || '').slice(0, 10);
@@ -651,8 +652,8 @@
         return;
       }
 
-      if (a === 'ib-advance' || a === 'ib-park') {
-        var key = a === 'ib-advance' ? 'advance' : 'park';
+      if (a === 'ib-advance' || a === 'ib-park' || a === 'ib-reject') {
+        var key = a === 'ib-advance' ? 'advance' : a === 'ib-park' ? 'park' : 'reject';
         var out2 = R.decide(state.current, {
           key: key,
           decided_by: ($('#ib-by') || {}).value || '',

@@ -82,8 +82,12 @@
   var EFFORT_POINTS = { S: 5, M: 4, L: 2, XL: 1 };
 
   var DECISION = {
-    advance: { key: 'advance', label: 'Advance', target: 'prioritised' },
-    park:    { key: 'park',    label: 'Park',    target: 'parked' }
+    /* Three outcomes, and the two that stop a record are not the same thing. Park means "not
+       yet, bring evidence"; reject means "not this". The model has had both stages from the
+       start; the interface only offered two buttons, so reject was unreachable. */
+    advance: { key: 'advance', label: 'Approve', target: 'prioritised' },
+    park:    { key: 'park',    label: 'Park',    target: 'parked' },
+    reject:  { key: 'reject',  label: 'Reject',  target: 'rejected' }
   };
 
   var DEFAULTS = { required_scores: 3, require_sme: true };
@@ -202,7 +206,7 @@
   function decide(record, decision) {
     var d = decision || {};
     if (!record || !record.code) return { error: 'A record is required.' };
-    if (!DECISION[d.key]) return { error: 'A decision of advance or park is required.' };
+    if (!DECISION[d.key]) return { error: 'A decision of approve, park or reject is required.' };
     if (!esc(d.decided_by).trim()) return { error: 'A decision must name who made it.' };
     if (!esc(d.reason).trim()) return { error: 'A decision must record a reason.' };
 
