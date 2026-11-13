@@ -528,17 +528,30 @@
       '</div>';
     }
 
+    /* Three counts, and they are counts: how many records the store holds and how many have
+       reached each stage. The figures that used to sit here - hours saved, cost reduced, revenue
+       enabled - were design fixtures, and a number nobody can trace is worse than no number,
+       particularly in the most prominent place on the page. */
     var impact = $('#impact-grid');
-    if (impact && !impact.children.length && Array.isArray(DATA.impact)) {
-      impact.innerHTML = DATA.impact.map(function (m, index) {
-        return '<article class="glass metric-tile reveal" data-delay="' + (index % 3) + '">' +
-          '<span class="metric-icon">' + icon(m.icon, 18, 1.6) + '</span>' +
-          '<span class="metric-value" data-metric="' + esc(m.key) + '" data-target="' + esc(m.value) + '" ' +
-            'data-display="' + esc(m.display) + '">' + esc(m.display) + '</span>' +
-          '<span class="metric-label">' + esc(m.label) + '</span>' +
-          '<span class="metric-delta">' + esc(m.delta || '') + '</span></article>';
-      }).join('');
-      observeReveal(impact);
+    if (impact && !impact.getAttribute('data-filled')) {
+      impact.setAttribute('data-filled', '1');
+      fetch('./api/v1/stats').then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+        if (!st) return;
+        var by = st.by_stage || {};
+        var tiles = [
+          { n: st.total || 0, label: 'Ideas on the record' },
+          { n: (by.prioritised || 0) + (by.sandbox || 0) + (by.validated || 0) +
+               (by.productising || 0) + (by.deployed || 0) + (by.realised || 0),
+            label: 'Past the first gate' },
+          { n: (by.validated || 0) + (by.productising || 0) + (by.deployed || 0) + (by.realised || 0),
+            label: 'Backed by an experiment' }
+        ];
+        impact.innerHTML = tiles.map(function (t, i) {
+          return '<article class="glass metric-tile">' +
+            '<span class="metric-value">' + t.n + '</span>' +
+            '<span class="metric-label">' + esc(t.label) + '</span></article>';
+        }).join('');
+      }).catch(function () { /* keep what we have rather than inventing a figure */ });
     }
 
     var byKey = {};

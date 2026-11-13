@@ -743,3 +743,40 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
 }
 .foundry-title-input:focus { outline: none; border-color: var(--brand-500); }
+
+/* The three counts, at the top of the page and to the right, so a visitor sees them without
+   scrolling. They sit above the layer stack rather than inside it, because the stack is the
+   signature and the numbers are the state. */
+.hero-figures {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+.hero-figures-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 100%;
+}
+.hero-figures .metric-tile {
+  min-width: 118px;
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.hero-figures .metric-value {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #0014dc;
+}
+.hero-figures .metric-label {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--ink-400, #5a6272);
+}
+@media (max-width: 760px) {
+  .hero-figures { justify-content: flex-start; }
+}
