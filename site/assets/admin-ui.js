@@ -41,7 +41,7 @@
       '</div>';
     }).join('');
 
-    var rv = currentDraft().gate1_review || { required_scores: 3, require_sme: true };
+    var rv = currentDraft().gate1_review || { required_scores: 3, require_sme: false };
     var rev = A.validateGate1Review ? A.validateGate1Review(rv) : { ok: true, problems: [] };
     var note = $('#weights-note');
     note.innerHTML = (rev.ok ? '' :
@@ -54,7 +54,7 @@
       '<label class="ad-field-label" for="ad-required-scores">Required panel scores (I2)</label>' +
       '<input id="ad-required-scores" class="wb-metric-input" type="number" min="1" max="9" data-gate1-review="required_scores" value="' + Number(rv.required_scores) + '" />' +
       '<p class="ad-field-note">I2 requires at least 3. Lowering it changes the invariant, not just a setting.</p></div>' +
-      '<label class="g4-toggle" style="max-width:320px"><input type="checkbox" data-gate1-review="require_sme"' + (rv.require_sme ? ' checked' : '') + ' /> The D&amp;A Lead must score it</label>';
+      '<label class="g4-toggle" style="max-width:320px"><input type="checkbox" data-gate1-review="require_sme"' + (rv.require_sme ? ' checked' : '') + ' /> One assigned seat must score it</label>';
   }
 
   /* ---------------------------------------------------------- gate 2 ------ */
@@ -126,7 +126,9 @@
     });
     var review = { required_scores: Number((document.getElementById('ad-required-scores') || {}).value || 3) };
     var smeBox = document.querySelector('[data-gate1-review="require_sme"]');
-    review.require_sme = smeBox ? smeBox.checked : true;
+    /* Falls back to false like everything else here: a missing control must not switch a
+       requirement back on, and the default is that the assignment matrix decides who scores. */
+    review.require_sme = smeBox ? smeBox.checked : false;
     return { gate1_weights: weights, gate1_review: review, gate2: gate2, axes: { alignments: alignments } };
   }
 

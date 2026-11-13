@@ -7,7 +7,10 @@
 .hero { padding-top: 54px; }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  /* Three columns: the words, the layer stack, and the numbers - the numbers on the right,
+     reading down, so a visitor sees the state of the system without scrolling and without the
+     stack being pushed below the fold. */
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.42fr) minmax(186px, 0.56fr);
   gap: 34px;
   align-items: start;
 }
@@ -749,23 +752,21 @@
    signature and the numbers are the state. */
 .hero-figures {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 18px;
+  flex-direction: column;
+  padding-top: 4px;
 }
 .hero-figures-grid {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  max-width: 100%;
+  flex-direction: column;
+  gap: 8px;
 }
 .hero-figures .metric-tile {
-  min-width: 118px;
-  padding: 12px 16px;
-  border-radius: 14px;
+  padding: 11px 15px;
+  border-radius: 12px;
 }
 .hero-figures .metric-value {
   display: block;
-  font-size: 26px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.1;
   color: #0014dc;
@@ -777,6 +778,10 @@
   line-height: 1.35;
   color: var(--ink-400, #5a6272);
 }
-@media (max-width: 760px) {
-  .hero-figures { justify-content: flex-start; }
+@media (max-width: 1080px) {
+  /* Two columns once the third would be squeezed: the numbers drop under the stack rather than
+     becoming a column two characters wide. */
+  .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hero-figures { grid-column: 1 / -1; }
+  .hero-figures-grid { flex-direction: row; flex-wrap: wrap; }
 }
