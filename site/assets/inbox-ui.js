@@ -106,6 +106,42 @@
     return Math.floor((Date.now() - t) / 86400000);
   }
 
+  /* --------------------------------------------------------------- six pages ---
+     The six-page document is written in Ace and pasted here. It is not generated from the
+     record, because three of its six sections ask questions only the author can answer:
+     what was already tried, what a panel will challenge, and which number counts as success.
+
+     Stored on the record so it survives the tab, and shown on the page so printing gives the
+     document somebody wrote rather than a form the system filled in. */
+  function renderSixPages(rec) {
+    var host = document.getElementById('ib-sixpages');
+    if (!host) return;
+    var text = (rec && rec.six_pager) || '';
+    var written = String(text).trim().length > 0;
+    host.innerHTML =
+      '<section class="wb-panel">' +
+        '<p class="wb-h">The six pages ' +
+          '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
+        '<p class="sbx-note">Ace writes all six sections. Paste what it returns; where it does not know a ' +
+          'number it says so, and a missing number is better than an invented one.</p>' +
+        '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +
+          'maxlength="20000" placeholder="Paste the six pages from Ace here.">' +
+          ui.esc(text) + '</textarea>' +
+        '<div class="wb-actions" style="margin-top:10px">' +
+          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-sixpages-save">Save to the record</button>' +
+          (written ? '<span class="wb-sub" style="margin-left:10px">' +
+            ui.esc(String(text).length) + ' characters</span>' : '') +
+        '</div>' +
+        /* The rendered version, so printing gives the document rather than a text box.
+           Blank lines separate paragraphs, which is how a pasted document arrives. */
+        (written ? '<div class="ib-sixpages-body">' + String(text).split(/\n\s*\n/)
+          .map(function (para) {
+            return '<p>' + ui.esc(para).replace(/\n/g, '<br />') + '</p>';
+          }).join('') + '</div>' : '') +
+      '</section>';
+  }
+
+
   function renderStageBar(rec) {
     var el = document.getElementById('ib-stagebar');
     if (!el) return;
@@ -540,6 +576,30 @@
         return;
       }
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
+      if (a === 'ib-sixpages-save') {
+
+        var ta = document.getElementById('ib-sixpages-text');
+
+        if (!ta) return;
+
+        patch(state.current.code, { six_pager: ta.value }).then(function () {
+
+          return api('/' + encodeURIComponent(state.current.code));
+
+        }).then(function (out) {
+
+          state.current = out.record;
+
+          ui.toast('Six pages saved', 'Stored on the record, not in this tab.');
+
+          renderSixPages(state.current);
+
+        }).catch(function (err) { ui.toast('Could not save', err.message); });
+
+        return;
+
+      }
+
       if (a === 'ib-add-score') {
         var score = readScore();
         var v = R.validateScore(score);
@@ -619,8 +679,9 @@
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
         '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
         '<div id="ib-stagebar" class="ib-stagebar"></div>' +
-          '<div id="ib-tenets"></div><div id="ib-body"></div>';
+          '<div id="ib-tenets"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
       renderStageBar(state.current);
+        renderSixPages(state.current);
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
     }).catch(function (err) {
       $('#list').innerHTML = '<p class="sbx-note">Could not load ' + ui.esc(code) + ': ' + ui.esc(err.message) + '</p>';

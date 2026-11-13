@@ -371,10 +371,30 @@
         });
         if (res && res.error) { ui.toast('Cannot record that', res.error); return; }
         state.item.draft = res;
-        state.item.assessment = G.assess(res, {});
-        state.item.state = res.approved ? 'productising' : 'rejected';
-        ui.toast(res.decision_label, res.product_owner + ' and ' + res.council_member + ' · ' + res.reason.slice(0, 60));
-        renderWorkbench();
+          state.item.assessment = G.assess(res, {});
+          renderWorkbench();
+          /* Gate 4 needs two signatures. The record only moves on the second, and the first
+             answers 202, so the page waits for the answer instead of declaring a state the
+             record does not have. */
+          var send = res._send || Promise.resolve({ saved: true });
+          send.then(function (out) {
+            var body = (out && out.body) || {};
+            if (out && out.status === 202) {
+              ui.toast('Waiting for the second signature',
+                'Recorded ' + res.product_owner + '. Still needed: ' +
+                (body.awaiting || []).join(' and ') + '. The record has not moved yet.');
+              return;
+            }
+            if (!out || !out.saved) {
+              ui.toast('The record refused this decision',
+                body.detail || body.error || 'the record did not move');
+              return;
+            }
+            state.item.state = res.approved ? 'productising' : 'rejected';
+            ui.toast(res.decision_label,
+              res.product_owner + ' and ' + res.council_member + ' · ' + res.reason.slice(0, 60));
+            renderWorkbench();
+          });
         return;
       }
       if (a === 'g4-reopen') {
