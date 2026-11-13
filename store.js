@@ -723,8 +723,8 @@ function applyApproval(code, input, actor) {
    PowerPoint only, 3 MB. A PPTX is a ZIP container, so the check is the ZIP signature and
    the extension from the name; the format cannot be sniffed more closely without a parser,
    and a wrong-format file that opens in PowerPoint is the only thing this has to avoid. */
-const MAX_FILES = 1;
-const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_FILES = 5;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 function addFile(code, input, actor) {
   return serialise(() => {

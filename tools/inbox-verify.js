@@ -164,8 +164,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     var R = window.SPARKLAB_GATE1_REVIEW;
     /* A score that is low on ONE dimension is not a low score. This helper takes
        the whole row, so "low" genuinely means low across the board. */
-    var s = function(n, role, v){ return { scorer:n, role:role, value:v, feasibility:4, effort:'M', risk:2, confidence:4, note:'n' }; };
-    var sLow = function(n, role){ return { scorer:n, role:role, value:1, feasibility:2, effort:'XL', risk:5, confidence:1, note:'weak on every dimension' }; };
+    var s = function(n, role, v){ return { scorer:n, role:role, value:v, feasibility:4, effort:3, risk:2, confidence:4, note:'n' }; };
+    var sLow = function(n, role){ return { scorer:n, role:role, value:1, feasibility:2, effort:1, risk:1, confidence:1, note:'weak on every dimension' }; };
     var rec = function(scores){ return { code:'X', stage:'idea', hypothesis:'h', priority_id:'half-the-cost', scores:scores }; };
     var low = [sLow('A','TDM'), sLow('B','BLM'), sLow('C','DA')];
     var high = [s('A','TDM',5), s('B','BLM',4), s('C','DA',5)];

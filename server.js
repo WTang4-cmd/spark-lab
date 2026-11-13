@@ -516,29 +516,63 @@ const server = http.createServer((req, res) => {
         const who = resolveActor(req);
 
         if (req.method === 'POST' && !fileId) {
-          /* A 20 MB deck is about 27 MB once base64 has had it. */
+          /* Attachments: the document types an idea actually arrives with, plus the pictures
+             the photo path already handles. Each type is checked by its own signature rather
+             than by the name it arrived under, and the Office types are checked for a macro
+             project without unzipping anything. */
           return readBody(30 * 1024 * 1024).then((body) => {
-            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });            const raw = String(body.data == null ? '' : body.data);
-            const m = /^data:application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation;base64,([A-Za-z0-9+/=]+)$/.exec(raw);
-            if (!m) return json(422, { error: 'attach a PowerPoint file (.pptx)' });
+            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+            const raw = String(body.data == null ? '' : body.data);
+            const m = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(raw);
+            if (!m) return json(422, { error: 'attach a file as a data URL' });
+
+            const declared = String(m[1]).toLowerCase();
+            const ALLOWED = {
+              'application/pdf': { ext: '.pdf', zip: false,
+                sig: (b) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 },
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { ext: '.docx', zip: true },
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { ext: '.xlsx', zip: true },
+              'application/vnd.openxmlformats-officedocument.presentationml.presentation': { ext: '.pptx', zip: true },
+              'image/jpeg': { ext: '.jpg', zip: false,
+                sig: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+              'image/png': { ext: '.png', zip: false,
+                sig: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 }
+            };
+            const rule = ALLOWED[declared];
+            if (!rule) {
+              return json(422, { error: 'that file type is not accepted',
+                detail: 'Word, PowerPoint, Excel, PDF and pictures. Not ' + declared + '.' });
+            }
+
             let buf;
-            try { buf = Buffer.from(m[1], 'base64'); } catch (e) { return json(422, { error: 'could not decode the file' }); }
+            try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return json(422, { error: 'could not decode the file' }); }
             if (!buf || !buf.length) return json(422, { error: 'the file is empty' });
             if (buf.length > store.MAX_FILE_BYTES) {
               return json(413, { error: 'the file is ' + Math.round(buf.length / 1024) + 'KB; the limit is ' +
                 Math.round(store.MAX_FILE_BYTES / 1024) + 'KB' });
             }
-            /* A PPTX is a ZIP: it starts PK. Checking that catches a renamed anything. */
-            if (!(buf[0] === 0x50 && buf[1] === 0x4b)) {
-              return json(422, { error: 'that is not a PowerPoint file' });
+
+            if (rule.zip) {
+              if (!(buf[0] === 0x50 && buf[1] === 0x4b)) {
+                return json(422, { error: 'that is not the Office file it claims to be' });
+              }
+              /* A macro project is named in the archive index, so searching the bytes catches
+                 it without a zip library and without extracting anything. */
+              if (buf.indexOf(Buffer.from('vbaProject')) >= 0) {
+                return json(422, { error: 'files with macros are not accepted',
+                  detail: 'Save it without macros and attach that.' });
+              }
+            } else if (rule.sig && !rule.sig(buf)) {
+              return json(422, { error: 'that is not the file it claims to be' });
             }
+
             const id = crypto.randomUUID();
-            const stored = id + '.pptx';
+            const stored = id + rule.ext;
             try { fs.writeFileSync(path.join(FILE_DIR, stored), buf); }
             catch (e) { return json(500, { error: 'could not store the file' }); }
             return store.addFile(code, {
-              id, name: String(body.name || 'deck.pptx'), bytes: buf.length,
-              kind: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+              id, name: String(body.name || ('attachment' + rule.ext)).slice(0, 120),
+              bytes: buf.length, kind: declared
             }, who.actor).then((out) => {
               if (out.error) {
                 try { fs.unlinkSync(path.join(FILE_DIR, stored)); } catch (e) {}

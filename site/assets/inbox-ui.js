@@ -511,7 +511,7 @@
         '</div></div>';
   }
 
-  /* Evidence photographs, visible where the scoring happens. The author attaches
+  /* Attachments, visible where the scoring happens. The author attaches
      them when they submit; the panel sees them here and can add what the author
      did not, because a reviewer often has a picture of the same problem. Same
      store, same caption requirement, one more door. */
@@ -531,13 +531,13 @@
         'argument, and one the panel can see beats one described in a field.</p>';
 
     return '<section class="wb-panel ib-photos-panel">' +
-      '<p class="wb-h">Evidence photographs' +
+      '<p class="wb-h">Attachments' +
         (ph.length ? ' <span class="gate2-req">' + ph.length + ' of 5</span>' : '') + '</p>' +
       items +
       (full ? '' :
         '<div class="ib-photo-add">' +
-          '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/jpeg,image/png,image/heic,image/heif" />' +
-          '<label class="ib-photo-pick" for="ib-photo-input">Choose a photograph</label>' +
+          '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/*,.pdf,.docx,.xlsx,.pptx" />' +
+          '<label class="ib-photo-pick" for="ib-photo-input">Upload</label>' +
           '<div id="ib-photo-stage"></div>' +
         '</div>') +
     '</section>';
@@ -627,11 +627,60 @@
     };
   }
 
+
+  /* A document attachment: read as a data URL, post, and report what the server said. The type
+     is checked here so the message is immediate, and again on the server because a message is
+     not a control. */
+  var ATTACH_TYPES = {
+    'application/pdf': 1,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 1,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 1,
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 1
+  };
+
+  function inboxUploadAttachment(file) {
+    if (!ATTACH_TYPES[file.type]) {
+      ui.toast('That file type is not accepted',
+        'Word, PowerPoint, Excel or PDF. Pictures can be attached too.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      ui.toast('That file is too large', Math.round(file.size / 1024) + 'KB; the limit is 5MB.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      fetch('./api/v1/records/' + encodeURIComponent(state.current.code) + '/files', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: file.name, data: reader.result })
+      }).then(function (r) {
+        return r.json().then(function (body) { return { ok: r.ok, body: body }; });
+      }).then(function (out) {
+        if (!out.ok) {
+          ui.toast('Could not attach it',
+            (out.body && (out.body.detail || out.body.error)) || 'the record refused it');
+          return;
+        }
+        state.current = out.body.record;
+        renderWorkbench();
+        ui.toast('Attached', file.name + ' \u00b7 ' + Math.round(file.size / 1024) + 'KB');
+      }).catch(function (err) { ui.toast('Could not attach it', err.message); });
+    };
+    reader.readAsDataURL(file);
+  }
+
   function initWorkbench() {
     /* the file picker inside the photos panel */
     document.addEventListener('change', function (e) {
       if (!e.target || e.target.id !== 'ib-photo-input') return;
-      if (e.target.files && e.target.files.length) inboxStagePhoto(e.target.files[0]);
+      var picked = e.target.files && e.target.files[0];
+      if (picked) {
+        /* Pictures go through the photo path, which downsizes them; anything else is a document
+           and goes to the attachments endpoint. One button, because whoever is attaching
+           something should not have to know which store it lands in. */
+        if (/^image\//.test(picked.type)) inboxStagePhoto(picked);
+        else inboxUploadAttachment(picked);
+      }
       e.target.value = '';
     });
 
