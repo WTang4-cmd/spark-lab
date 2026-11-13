@@ -972,6 +972,21 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(ROOT, 'gate4.html'));
   }
 
+  /* The rules page: what each gate asks and who signs it, in the product rather than in
+
+
+     a slide somebody has to remember. */
+
+
+  if (pathname === '/rules' || pathname === '/rules/' || pathname === '/rules.html') {
+
+
+    return serveFile(res, path.join(ROOT, 'rules.html'));
+
+
+  }
+
+
   if (pathname === '/inbox' || pathname === '/inbox/') {
     return serveFile(res, path.join(ROOT, 'inbox.html'));
   }

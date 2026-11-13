@@ -1,0 +1,63 @@
+/* The rules page: one table and three short blocks. Nothing here is a document; it is the
+   list somebody needs when they cannot remember what Gate 4 asks. */
+.rules-head { padding-top: 42px; }
+.rules-lede {
+  max-width: 74ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-500, #3d4555);
+  margin-top: 12px;
+}
+.rules-table-wrap { overflow-x: auto; margin-top: 8px; }
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.rules-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(10, 16, 32, 0.12);
+  white-space: nowrap;
+}
+.rules-table td {
+  padding: 14px;
+  border-bottom: 1px solid rgba(10, 16, 32, 0.06);
+  vertical-align: top;
+  color: var(--ink-900, #0a1020);
+}
+.rules-table td strong { color: #0014dc; }
+.rules-table tbody tr:hover { background: rgba(0, 20, 220, 0.03); }
+
+.rules-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
+@media (max-width: 820px) { .rules-two { grid-template-columns: 1fr; } }
+.rules-card {
+  background: #fff;
+  border: 1px solid rgba(10, 16, 32, 0.08);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+.rules-card-h { font-size: 13px; font-weight: 700; color: #0014dc; margin: 0 0 8px; }
+.rules-card-b { font-size: 12.5px; line-height: 1.65; color: var(--ink-500, #3d4555); margin: 0 0 12px; }
+.rules-tags {
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--ink-400, #5a6272);
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(10, 16, 32, 0.07);
+}
+
+.rules-list { list-style: none; margin: 8px 0 0; padding: 0; max-width: 86ch; }
+.rules-list li {
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(10, 16, 32, 0.06);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-500, #3d4555);
+}
+.rules-list li strong { color: var(--ink-900, #0a1020); display: block; margin-bottom: 3px; font-size: 13.5px; }
