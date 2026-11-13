@@ -136,7 +136,10 @@
     reject:  { key: 'reject',  label: 'Reject',  target: 'rejected' }
   };
 
-  var DEFAULTS = { required_scores: 3, require_sme: true };
+  /* `require_sme` is off. Who scores is decided by the assignment matrix, not by a fixed role,
+   and the old flag asked for a seat half the panel does not hold - which is why approvals were
+   blocked with a message naming a seat nobody had. */
+  var DEFAULTS = { required_scores: 3, require_sme: false };
 
   function esc(s) { return String(s == null ? '' : s); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : null; }
@@ -191,9 +194,9 @@
     var pairs = [
       { key: 'value', v: num(row.value), invert: false },
       { key: 'feasibility', v: num(row.feasibility), invert: false },
-      { key: 'risk', v: num(row.risk), invert: true },
+      { key: 'risk', v: num(row.risk), invert: false },
       { key: 'confidence', v: num(row.confidence), invert: false },
-      { key: 'effort', v: EFFORT_POINTS[row.effort] || null, invert: false }
+      { key: 'effort', v: num(row.effort), invert: false }
     ];
     var sum = 0, weightSum = 0;
     pairs.forEach(function (p) {
@@ -208,8 +211,8 @@
 
   function average(score) {
     var vals = [num(score.value), num(score.feasibility),
-      score.risk ? (6 - num(score.risk)) : null, num(score.confidence),
-      EFFORT_POINTS[score.effort] || null].filter(function (v) { return v !== null; });
+      num(score.risk), num(score.confidence),
+        num(score.effort)].filter(function (v) { return v !== null; });
     if (!vals.length) return null;
     return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
   }
@@ -229,7 +232,7 @@
       missing.push((c.required_scores - scorers.length) + ' more score' +
         ((c.required_scores - scorers.length) === 1 ? '' : 's') + ' (has ' + scorers.length + ' of ' + c.required_scores + ')');
     }
-    if (c.require_sme && !sme.length) missing.push('a Domain SME or TLM Mgr must score it');
+    if (c.require_sme && !sme.length) missing.push('one of the assigned seats that assesses this category must score it');
 
     /* one scorer must not supply two scores — that would fake the quorum */
     var names = scorers.map(function (s) { return esc(s.scorer).trim().toLowerCase(); });
@@ -338,7 +341,7 @@
   /* The four things a Gate 1 review needs, mirroring the layout of the other
      gates so the surfaces stay consistent. */
   var EVIDENCE = [
-    { key: 'scores',     label: 'Panel Scores',   question: 'Have 3 scorers scored it, including a Domain SME or TLM Mgr?' },
+    { key: 'scores',     label: 'Panel Scores',   question: 'Have three assigned seats scored it?' },
     { key: 'value_thesis', label: 'Value Thesis', question: 'Is the value stated, and against which priority?' },
     { key: 'alignment',  label: 'Priority Alignment', question: 'Which strategic priority does it serve?' },
     { key: 'duplication', label: 'Duplication Check', question: 'Is this already covered elsewhere in the portfolio?' }
@@ -411,7 +414,7 @@
     var scores;
     if (!status.count) scores = { level: LEVELS.LOW, note: 'no panel score has been recorded' };
     else if (!status.satisfied) scores = { level: LEVELS.LOW, note: status.missing.join('; ') };
-    else scores = { level: LEVELS.HIGH, note: status.count + ' scores recorded, including a Domain SME or TLM Mgr' };
+    else scores = { level: LEVELS.HIGH, note: status.count + ' scores recorded, from the seats assigned to this record' };
 
     var thesis = esc(r.hypothesis).trim() || esc((r.value_thesis || {}).summary).trim();
     var value_thesis = !thesis

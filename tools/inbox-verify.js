@@ -187,7 +187,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   })()`));
   check('I2: no scores does not satisfy the invariant', eng.i2None === false);
   check('I2: two scores do not satisfy the invariant', eng.i2Two === false);
-  check('I2: three scores without the D&A Lead do not satisfy the invariant', eng.i2NoSme === false);
+  /* Who scores is decided by the assignment matrix now, not by a fixed seat, so three scores
+     from any three assigned seats satisfy I2. This assertion used to require a D&A Lead, which
+     blocked approvals with a message naming a seat the panel did not have. */
+  check('I2: three scores from assigned seats satisfy it, whatever the seat',
+    eng.i2NoSme === true, String(eng.i2NoSme));
   check('I2: three scores including the D&A Lead satisfy the invariant', eng.i2Good === true);
   check('I2: one person cannot supply two of the three scores', eng.i2Dup === false, eng.dupMessage);
   check('I2: the duplicate case explains itself', /different person/.test(eng.dupMessage), eng.dupMessage);

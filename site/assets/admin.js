@@ -49,7 +49,10 @@
       }),
       /* Gate 1 review (I2). The panel is TDM + BLM + D&A Lead, one of whom must be
          the D&A Lead. Configurable so the quorum can change without a code change. */
-      gate1_review: { required_scores: 3, require_sme: true },
+      /* The assignment matrix decides who scores, so no seat is mandatory. This matches
+         gate1-review.js's DEFAULTS; when the two disagreed the admin page claimed a setting
+         the scoring code did not have. */
+      gate1_review: { required_scores: 3, require_sme: false },
       gate2: {
         /* §7.2: the prioritised stage carries a 10-day decision SLA */
         sla_days: 10,
