@@ -19,8 +19,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
      this fixture the server correctly refuses the score and the flow under test
      never happens - which is how the role gate announced itself the first time. */
   fs.writeFileSync(path.join(dataDir, 'roles.json'), JSON.stringify({
-    'Foundry Lead': { name: 'Foundry Lead', roles: ['TDM'] },
-    'Panel Test': { name: 'Panel Test', roles: ['TDM'] }
+    'Foundry Lead': { name: 'Foundry Lead', roles: ['DGM', 'TDM'] },
+    'Panel Test': { name: 'Panel Test', roles: ['TDM', 'DA'] }
   }));
 
   const port = 9860 + Math.floor(Math.random() * 80);

@@ -25,6 +25,10 @@
 'use strict';
 
 const fs = require('fs');
+/* The scoring engine, shared with the browser. The server recomputes the panel position on
+   every write rather than trusting what the client sent, so a record cannot claim a verdict
+   its own scores do not support. */
+const REVIEW = require('./site/assets/gate1-review');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -278,11 +282,30 @@ function updateRecord(code, patch, actor, opts) {
       'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets',
         /* The six-page document, when somebody pasted one in. It is authored text, so unlike
            readings and experiments it is editable: the author owns it and may rewrite it. */
-        'six_pager'];
+        'six_pager',
+          /* written by the server above, never by the client, but it has to be in `allowed`
+             for the merge loop to copy it onto the record */
+          'panel_position'];
     /* created_by is deliberately absent. Identity is set once, from the actor, when
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
     const next = Object.assign({}, before);
+    /* The panel position is recomputed here, from the scores as they will be stored, and
+       written onto the record. A client that sends its own total is ignored: the thresholds
+       decide whether an idea advances, so the number has to come from the scores rather than
+       from whoever posted them. */
+    const incomingScores = patch.scores !== undefined ? patch.scores : before.scores;
+    if (incomingScores !== undefined) {
+      const pos = REVIEW.panelPosition({ scores: incomingScores || [] });
+      patch.panel_position = {
+        count: pos.count,
+        total: pos.total,
+        average: pos.average,
+        band: pos.band ? pos.band.key : null,
+        computed_at: new Date().toISOString()
+      };
+    }
+
     /* Indicators need an identity before a reading can point at one, and the client has
        no business inventing it. One that arrives without an id is given one; one that
        arrives with an id keeps it, so readings already recorded stay attached. An

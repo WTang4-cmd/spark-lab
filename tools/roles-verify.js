@@ -118,9 +118,16 @@ async function boot(port, env) {
       { role: 'DA', scorer: 'D&A Lead Person', value: 4, feasibility: 4, effort: 2, risk: 2, confidence: 4, sme: true }
     ] }, as('DA1'));
   check('the D&A Lead can score', daScore.status === 200, 'status ' + daScore.status);
+  /* Gate 1 belongs to the DGM now, so a D&A Lead cannot move a record there. What the test
 
-  const daStage = await req(3931, 'PATCH', '/api/v1/records/' + code, { stage: 'prioritised' }, as('DA1'));
-  check('the D&A Lead can move the stage', daStage.status === 200, 'status ' + daStage.status);
+     is about - that a deciding seat may move a stage - is checked at Gate 4, where the D&A
+
+     Lead is one of the two required signatures. */
+  const daStage = await req(3931, 'PATCH', '/api/v1/records/' + code, { stage: 'productising' }, as('DA1'));
+  /* Gate 4 needs two signatures, so one seat is accepted as a signature rather than as a move:
+     202 means the request was allowed and is waiting, 403 would mean the seat has no say. */
+  check('the D&A Lead can sign Gate 4', daStage.status === 202 || daStage.status === 200,
+    'status ' + daStage.status);
 
   /* --- 3. the role endpoint ------------------------------------------------ */
   const mine = await req(3931, 'GET', '/api/v1/roles', null, as('TDM1'));

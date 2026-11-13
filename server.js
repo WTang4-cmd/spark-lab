@@ -138,6 +138,10 @@ const GATE_FOR_STAGE = {
 
    A gate that is not listed is open to any panel member. */
 const GATE_DECIDERS = {
+  /* Gate 1 belongs to the DGM. The panel's scores are advice and the position is a
+     recommendation; the approval is his. It was "any panel member" until the DGM said every
+     idea should pass through him, and the gate table simply had no G1 entry at all. */
+  G1: ['DGM'],
   G2: ['BLM'],
   G3: ['COORD', 'CIC'],
   G4: ['TDM', 'DA'],
@@ -819,8 +823,14 @@ const server = http.createServer((req, res) => {
    would show one signature where the design asks for two, with the finance check lost. In
    those gates the DGM signs as themselves, one vote among the required ones, and nothing is
    escalated. */
-        const dgmIsRequired = !!(decidingGate && GATE_SIGNATURES[decidingGate]
-          && GATE_SIGNATURES[decidingGate].indexOf('DGM') >= 0);
+        /* The DGM is not overruling a gate when the gate is theirs. Two cases: a gate whose
+           required signatures include the DGM (G6), and a gate the DGM decides outright (G1).
+           In both the signature is normal and must not be marked escalated - flagging every
+           Gate 1 approval as an escalation would make the flag mean nothing. */
+        const dgmIsNormal = !!(decidingGate && (
+          (GATE_SIGNATURES[decidingGate] || []).indexOf('DGM') >= 0 ||
+          (GATE_DECIDERS[decidingGate] || []).indexOf('DGM') >= 0));
+        const dgmIsRequired = dgmIsNormal;
         if (decidingGate && actor && holds('DGM') && !dgmIsRequired) {
           if (!body.reason || !String(body.reason).trim()) {
             return json(422, {

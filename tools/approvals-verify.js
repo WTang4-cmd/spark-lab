@@ -81,7 +81,7 @@ async function boot() {
     await at({ hypothesis: 'h', derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
       kpis: [{ name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
       owner_id: 'OWNER', sponsor_id: 'SPONSOR' });
-    await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TTDM');
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TDGM');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', gate: 'G3', reason: 'shown' }, 'TCIC');
 

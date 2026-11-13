@@ -54,13 +54,14 @@
         [2, 'Needs a capability we do not have'],
         [1, 'Cannot be built yet']
       ] },
-    { key: 'effort', label: 'Effort', kind: 'size', options: ['S', 'M', 'L', 'XL'],
-      ask: 'How big the work is. This is a size, not a quality, so it is not scored.',
+    { key: 'effort', label: 'Effort', kind: 'scale', min: 1, max: 5,
+      ask: 'How small the work is: 5 is days for one person, 1 is a programme.',
       levels: [
-        ['S', 'Days, one person'],
-        ['M', 'Weeks, two or three people'],
-        ['L', 'Months, a small team'],
-        ['XL', 'A programme, and a sponsor']
+        [5, 'Days, one person'],
+        [4, 'Weeks, one or two people'],
+        [3, 'Weeks, a small team'],
+        [2, 'Months, a team and a sponsor'],
+        [1, 'A programme, and a decision above this table']
       ] },
     { key: 'risk', label: 'Risk', kind: 'scale', min: 1, max: 5, inverted: true,
       ask: '5 is low risk, 1 is severe. Higher is always better on every scale here.',
@@ -345,6 +346,62 @@
 
   var LEVELS = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
 
+  /* The five dimensions added, no weighting, 5 to 25. A person's score is the sum; the panel
+     position is the mean of those sums, so a fourth or fifth assessor moves the position rather
+     than diluting it. Every assessor counts - there is no trimming of the highest and lowest.
+
+     Recomputed here and again on the server: the renderer must not be able to disagree with the
+     record about what a panel decided. */
+  var BANDS = [
+    { key: 'approve', label: 'Approve', min: 15 },
+    { key: 'park',    label: 'Park',    min: 10 },
+    { key: 'reject',  label: 'Reject',  min: 0 }
+  ];
+
+  function personSum(score) {
+    if (!score) return null;
+    var total = 0;
+    for (var i = 0; i < DIMENSIONS.length; i++) {
+      var d = DIMENSIONS[i];
+      var v = Number(score[d.key]);
+      if (!isFinite(v) || v < d.min || v > d.max) return null;
+      total += v;
+    }
+    return total;
+  }
+
+  function band(total) {
+    if (total == null) return null;
+    for (var i = 0; i < BANDS.length; i++) {
+      if (total >= BANDS[i].min) return BANDS[i];
+    }
+    return BANDS[BANDS.length - 1];
+  }
+
+  /* Returns { count, total, average, band, complete, people:[{scorer, total}] }. `total` is the
+     mean of the per-person sums, which is what the thresholds are read against. */
+  function panelPosition(record) {
+    var scores = (record && record.scores) || [];
+    var people = [];
+    scores.forEach(function (sc) {
+      var sum = personSum(sc);
+      if (sum != null) people.push({ scorer: sc.scorer, sum: sum });
+    });
+    if (!people.length) return { count: 0, total: null, average: null, band: null, complete: false, people: [] };
+    var sum = people.reduce(function (a, b) { return a + b.sum; }, 0);
+    var mean = Math.round((sum / people.length) * 10) / 10;
+    return {
+      count: people.length,
+      total: sum,
+      average: mean,
+      band: band(mean),
+      /* complete when there are enough assessors for the verdict to be the panel's rather than
+         one person's: three, one of them the D&A Lead, which is the existing invariant. */
+      complete: people.length >= 3,
+      people: people
+    };
+  }
+
   function assess(record, duplication) {
     var cfg = config();
     var status = i2Status(record, cfg);
@@ -394,12 +451,19 @@
     };
   }
 
-  window.SPARKLAB_GATE1_REVIEW = {
+  var API = {
     DIMENSIONS: DIMENSIONS, ROLES: ROLES, RETIRED_ROLES: RETIRED_ROLES, DECISION: DECISION,
     roleLabel: roleLabel, isKnownRole: isKnownRole,
     EFFORT_POINTS: EFFORT_POINTS, DEFAULTS: DEFAULTS, EVIDENCE: EVIDENCE, LEVELS: LEVELS,
     config: config, validateScore: validateScore, weightedTotal: weightedTotal,
     average: average, i2Status: i2Status, scoresSummary: scoresSummary,
-    decide: decide, assess: assess
-  };
+    decide: decide, assess: assess,
+    panelPosition: panelPosition, personSum: personSum, band: band, BANDS: BANDS,
+    };
+  
+  /* UMD, like gate-exit.js and gate-verdict.js: the server recomputes the same position
+     the browser shows, from the same code, so the two cannot disagree about what a
+     panel decided. */
+  if (typeof module === 'object' && module.exports) module.exports = API;
+  else window.SPARKLAB_GATE1_REVIEW = API;
 })();
