@@ -336,8 +336,14 @@
         d.options.map(function (o) { return '<option value="' + o + '">' + o + '</option>'; }).join('') +
         '</select>';
     } else {
-      input = '<input class="wb-metric-input" id="' + id + '" type="number" ' +
-        'min="' + d.min + '" max="' + d.max + '" placeholder="1-5" />';
+      /* A dropdown, because choosing 4 from a list is one click and arrowing a number input
+         up to 4 is three or four, and this form is filled in during a meeting. */
+      input = '<select class="wb-metric-input" id="' + id + '">' +
+        '<option value="">Choose</option>' +
+        (d.levels || []).map(function (lv) {
+          return '<option value="' + lv[0] + '">' + lv[0] + ' — ' + ui.esc(lv[1]) + '</option>';
+        }).join('') +
+        '</select>';
     }
     return '<div class="ib-field"><label for="' + id + '">' + ui.esc(label) + '</label>' +
       dimHelp(d) + input + '</div>';
@@ -351,9 +357,11 @@
       return '<li><span class="ib-help-n">' + ui.esc(String(lv[0])) + '</span>' +
         '<span class="ib-help-t">' + ui.esc(lv[1]) + '</span></li>';
     }).join('');
-    return '<button class="ib-help-q" type="button" data-action="ib-help" data-help="' + ui.esc(id) + '" ' +
-      'aria-expanded="false" aria-controls="' + ui.esc(id) + '">?</button>' +
-      '<div class="ib-help-pop" id="' + ui.esc(id) + '" hidden>' +
+    /* Shown on hover and gone when the pointer leaves, which is what a tooltip does. The
+       button stays focusable so the same panel opens from the keyboard. */
+    return '<button class="ib-help-q" type="button" aria-describedby="' + ui.esc(id) + '" ' +
+      'aria-label="What the five levels mean">?</button>' +
+      '<div class="ib-help-pop" id="' + ui.esc(id) + '" role="tooltip">' +
         '<p class="ib-help-ask">' + ui.esc(d.ask || '') + '</p>' +
         '<ul class="ib-help-list">' + rows + '</ul>' +
       '</div>';
@@ -609,11 +617,11 @@
     return {
       scorer: ($('#ib-scorer') || {}).value || '',
       role: ($('#ib-role') || {}).value || '',
-      value: Number(($('#ib-value') || {}).value),
-      feasibility: Number(($('#ib-feas') || {}).value),
+      value: Number(($('#ib-value') || {}).value) || null,
+      feasibility: Number(($('#ib-feas') || {}).value) || null,
       effort: ($('#ib-effort') || {}).value || '',
-      risk: Number(($('#ib-risk') || {}).value),
-      confidence: Number(($('#ib-conf') || {}).value),
+      risk: Number(($('#ib-risk') || {}).value) || null,
+      confidence: Number(($('#ib-conf') || {}).value) || null,
       note: ($('#ib-snote') || {}).value || ''
     };
   }
@@ -670,19 +678,6 @@
 
 
          some people use a trackpad and some use a finger. */
-
-
-      if (a === 'ib-help') {
-        var helpId = b.getAttribute('data-help');
-        var helpPop = helpId && document.getElementById(helpId);
-        if (helpPop) {
-          var opened = helpPop.hidden;
-          helpPop.hidden = !opened;
-          b.setAttribute('aria-expanded', opened ? 'true' : 'false');
-        }
-          return;
-        }
-
         if (a === 'ib-add-score') {
         var score = readScore();
         var v = R.validateScore(score);

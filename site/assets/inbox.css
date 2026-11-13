@@ -325,7 +325,11 @@
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(10, 16, 32, 0.14);
 }
-.ib-help-pop[hidden] { display: none; }
+.ib-help-pop { display: none; }
+/* Hover shows it and leaving hides it, which is what a tooltip is. focus-within keeps the
+   same panel reachable from the keyboard without a second code path. */
+.ib-field:hover .ib-help-pop,
+.ib-field:focus-within .ib-help-pop { display: block; }
 .ib-help-ask {
   font-size: 11px;
   line-height: 1.5;
@@ -348,3 +352,10 @@
   color: #0014dc;
 }
 .ib-help-t { color: var(--ink-900, #0a1020); }
+
+/* The five scoring fields are dropdowns. Give them the same height as the text inputs and
+   let the text run, because each option carries its level description. */
+.ib-field select.wb-metric-input {
+  width: 100%;
+  text-overflow: ellipsis;
+}
