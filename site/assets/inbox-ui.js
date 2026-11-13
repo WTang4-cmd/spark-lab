@@ -336,12 +336,13 @@
         d.options.map(function (o) { return '<option value="' + o + '">' + o + '</option>'; }).join('') +
         '</select>';
     } else {
-      /* A dropdown, because choosing 4 from a list is one click and arrowing a number input
-         up to 4 is three or four, and this form is filled in during a meeting. */
+      /* A dropdown of bare numbers, because choosing 4 from a list is one click and reading a
+         sentence to find the 4 makes it slower. What each number means lives behind the
+         question mark, one hover away. */
       input = '<select class="wb-metric-input" id="' + id + '">' +
-        '<option value="">Choose</option>' +
-        (d.levels || []).map(function (lv) {
-          return '<option value="' + lv[0] + '">' + lv[0] + ' — ' + ui.esc(lv[1]) + '</option>';
+        '<option value="">—</option>' +
+        [5, 4, 3, 2, 1].map(function (n) {
+          return '<option value="' + n + '">' + n + '</option>';
         }).join('') +
         '</select>';
     }
