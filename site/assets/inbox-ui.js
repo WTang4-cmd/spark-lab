@@ -326,6 +326,40 @@
       (s.note ? '<p class="ib-scorer-note">' + ui.esc(s.note) + '</p>' : '') +
     '</div>';
   }
+  /* One scoring field: the label, the question mark, and whatever kind of input the
+     dimension wants. Kept together so the five fields cannot drift apart. */
+  function dimField(id, key, label) {
+    var d = R.DIMENSIONS.filter(function (x) { return x.key === key; })[0];
+    var input;
+    if (d.kind === 'size') {
+      input = '<select class="wb-metric-input" id="' + id + '">' +
+        d.options.map(function (o) { return '<option value="' + o + '">' + o + '</option>'; }).join('') +
+        '</select>';
+    } else {
+      input = '<input class="wb-metric-input" id="' + id + '" type="number" ' +
+        'min="' + d.min + '" max="' + d.max + '" placeholder="1-5" />';
+    }
+    return '<div class="ib-field"><label for="' + id + '">' + ui.esc(label) + '</label>' +
+      dimHelp(d) + input + '</div>';
+  }
+
+  /* The question mark and the five levels it opens. Rendered inline so it sits next to the
+     thing it explains, which is where somebody scoring actually looks. */
+  function dimHelp(d) {
+    var id = 'help-' + d.key;
+    var rows = (d.levels || []).map(function (lv) {
+      return '<li><span class="ib-help-n">' + ui.esc(String(lv[0])) + '</span>' +
+        '<span class="ib-help-t">' + ui.esc(lv[1]) + '</span></li>';
+    }).join('');
+    return '<button class="ib-help-q" type="button" data-action="ib-help" data-help="' + ui.esc(id) + '" ' +
+      'aria-expanded="false" aria-controls="' + ui.esc(id) + '">?</button>' +
+      '<div class="ib-help-pop" id="' + ui.esc(id) + '" hidden>' +
+        '<p class="ib-help-ask">' + ui.esc(d.ask || '') + '</p>' +
+        '<ul class="ib-help-list">' + rows + '</ul>' +
+      '</div>';
+  }
+
+
 
   function renderWorkbench() {
     var rec = state.current;
@@ -348,14 +382,11 @@
           '<div><label>Role</label><select class="wb-metric-input" id="ib-role">' +
             R.ROLES.map(function (r) { return '<option value="' + r.key + '">' + ui.esc(r.label) + '</option>'; }).join('') +
           '</select></div>' +
-          '<div><label>Value 1–5</label><input class="wb-metric-input" id="ib-value" type="number" min="1" max="5" /></div>' +
-          '<div><label>Feasibility 1–5</label><input class="wb-metric-input" id="ib-feas" type="number" min="1" max="5" /></div>' +
-          '<div><label>Effort</label><select class="wb-metric-input" id="ib-effort">' +
-            (R.DIMENSIONS.filter(function (d) { return d.key === 'effort'; })[0].options)
-              .map(function (o) { return '<option value="' + o + '">' + o + '</option>'; }).join('') +
-          '</select></div>' +
-          '<div><label>Risk 1–5</label><input class="wb-metric-input" id="ib-risk" type="number" min="1" max="5" /></div>' +
-          '<div><label>Confidence 1–5</label><input class="wb-metric-input" id="ib-conf" type="number" min="1" max="5" /></div>' +
+            dimField('ib-value',  'value',       'Value 1-5') +
+            dimField('ib-feas',   'feasibility', 'Feasibility 1-5') +
+            dimField('ib-effort', 'effort',      'Effort') +
+            dimField('ib-risk',   'risk',        'Risk 1-5 (5 is low)') +
+            dimField('ib-conf',   'confidence',  'Confidence 1-5') +
         '</div>' +
         '<div class="field" style="margin-top:10px"><label>Justification <span class="gate2-req">required</span></label>' +
           '<input class="wb-metric-input" id="ib-snote" maxlength="200" placeholder="One line on why you scored it that way" /></div>' +
@@ -635,7 +666,24 @@
 
       }
 
-      if (a === 'ib-add-score') {
+      /* The question mark beside a scoring dimension. Toggling rather than hovering, because
+
+
+         some people use a trackpad and some use a finger. */
+
+
+      if (a === 'ib-help') {
+        var helpId = b.getAttribute('data-help');
+        var helpPop = helpId && document.getElementById(helpId);
+        if (helpPop) {
+          var opened = helpPop.hidden;
+          helpPop.hidden = !opened;
+          b.setAttribute('aria-expanded', opened ? 'true' : 'false');
+        }
+          return;
+        }
+
+        if (a === 'ib-add-score') {
         var score = readScore();
         var v = R.validateScore(score);
         if (!v.ok) { ui.toast('Cannot record that score', v.problems.join('; ')); return; }

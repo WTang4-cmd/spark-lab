@@ -288,3 +288,63 @@
   margin: 16px 0 6px;
 }
 .ib-sixpages-h:first-child { margin-top: 0; }
+
+/* The question mark beside a scoring dimension, and the levels it opens. Inline rather than
+   a hover card: it is read while the person is deciding what number to type, not afterwards. */
+.ib-field { position: relative; }
+.ib-field label { display: block; }
+.ib-help-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  margin-left: 5px;
+  border-radius: 50%;
+  border: 1px solid rgba(10, 16, 32, 0.22);
+  background: #fff;
+  color: var(--ink-400, #5a6272);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: 1px;
+  padding: 0;
+}
+.ib-help-q:hover { border-color: #0014dc; color: #0014dc; }
+.ib-help-q[aria-expanded="true"] { background: #0014dc; border-color: #0014dc; color: #fff; }
+.ib-help-pop {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  top: calc(100% + 6px);
+  width: 300px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid rgba(10, 16, 32, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(10, 16, 32, 0.14);
+}
+.ib-help-pop[hidden] { display: none; }
+.ib-help-ask {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-500, #3d4555);
+  margin: 0 0 8px;
+}
+.ib-help-list { list-style: none; margin: 0; padding: 0; }
+.ib-help-list li {
+  display: flex;
+  gap: 9px;
+  padding: 4px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  border-top: 1px solid rgba(10, 16, 32, 0.05);
+}
+.ib-help-list li:first-child { border-top: 0; }
+.ib-help-n {
+  flex: 0 0 18px;
+  font-weight: 700;
+  color: #0014dc;
+}
+.ib-help-t { color: var(--ink-900, #0a1020); }

@@ -29,12 +29,57 @@
 
   /* The five scored dimensions, with the weights they carry (§5.2.3 says the
      weights come from configuration, so they are read from the admin config). */
+  /* Each scale carries the five levels written out, because "Value 4" means nothing to
+     somebody scoring for the first time and means something different to each of the five
+     seats. The text is what the question mark beside each label shows.
+
+     Risk runs the other way: 5 is low risk. Every other scale rewards a high number, so the
+     label says so rather than relying on the reader to remember. */
   var DIMENSIONS = [
-    { key: 'value',       label: 'Value',       kind: 'scale', min: 1, max: 5 },
-    { key: 'feasibility', label: 'Feasibility', kind: 'scale', min: 1, max: 5 },
-    { key: 'effort',      label: 'Effort',      kind: 'size',  options: ['S', 'M', 'L', 'XL'] },
-    { key: 'risk',        label: 'Risk',        kind: 'scale', min: 1, max: 5 },
-    { key: 'confidence',  label: 'Confidence',  kind: 'scale', min: 1, max: 5 }
+    { key: 'value', label: 'Value', kind: 'scale', min: 1, max: 5,
+      ask: 'What the change is worth if it works.',
+      levels: [
+        [5, 'Worth changing how we work for'],
+        [4, 'Clearly worth doing'],
+        [3, 'Useful, but not urgent'],
+        [2, 'Of little use'],
+        [1, 'Hard to say what it is for']
+      ] },
+    { key: 'feasibility', label: 'Feasibility', kind: 'scale', min: 1, max: 5,
+      ask: 'Whether we can build it with what we have.',
+      levels: [
+        [5, 'The tools and people we have can do it'],
+        [4, 'Needs something small and new'],
+        [3, 'Needs a project'],
+        [2, 'Needs a capability we do not have'],
+        [1, 'Cannot be built yet']
+      ] },
+    { key: 'effort', label: 'Effort', kind: 'size', options: ['S', 'M', 'L', 'XL'],
+      ask: 'How big the work is. This is a size, not a quality, so it is not scored.',
+      levels: [
+        ['S', 'Days, one person'],
+        ['M', 'Weeks, two or three people'],
+        ['L', 'Months, a small team'],
+        ['XL', 'A programme, and a sponsor']
+      ] },
+    { key: 'risk', label: 'Risk', kind: 'scale', min: 1, max: 5, inverted: true,
+      ask: '5 is low risk, 1 is severe. Higher is always better on every scale here.',
+      levels: [
+        [5, 'A failure stays in this one place'],
+        [4, 'Limited impact, and reversible'],
+        [3, 'Would affect the adjacent process'],
+        [2, 'Could affect delivery or compliance'],
+        [1, 'Would touch safety, compliance, or a customer']
+      ] },
+    { key: 'confidence', label: 'Confidence', kind: 'scale', min: 1, max: 5,
+      ask: 'How much of this is evidence rather than assertion.',
+      levels: [
+        [5, 'There is data, and a precedent'],
+        [4, 'Somebody has done it before'],
+        [3, 'There is a reason, but no evidence'],
+        [2, 'Mostly judgement'],
+        [1, 'Mostly a guess']
+      ] }
   ];
 
   /* The standing panel. TDM and BLM are the commercial seats, SME is the domain
