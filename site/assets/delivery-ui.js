@@ -357,7 +357,9 @@
     if (!window.fetch) return Promise.resolve(null);
     return fetch('./api/v1/records/' + encodeURIComponent(code), {
       method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
-    }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }).then(function (r) {
+      return r.json().then(function (body) { return { ok: r.ok, status: r.status, body: body }; });
+    }).catch(function (e) { return { ok: false, status: 0, body: { error: (e && e.message) || 'network' } }; });
   }
 
   function initWorkbench(mode, code) {
@@ -390,9 +392,23 @@
         if (res && res.error) { ui.toast('Cannot record that', res.error); return; }
         /* write the §5.2.8 Release onto the record so the store can count deployments */
         patchRecord(code, { stage: 'deployed', release: res.release, reason: res.reason, gate: 'G5' })
-          .then(function () { renderG5Workbench(code); renderKpis(); renderG6Queue(); });
-        ui.toast('Deployed', res.platform_ops + ' · version ' + res.release.version + ' · operations owner ' + (res.release.operations_owner_id || '—') +
-          ' · written to the record store');
+            .then(function (out) {
+              var body = (out && out.body) || {};
+              if (out && out.status === 202) {
+                ui.toast('Waiting for the second signature',
+                  'Recorded. Still needed: ' + (body.awaiting || []).join(' and ') +
+                  '. The record has not moved yet.');
+                return;
+              }
+              if (!out || !out.ok) {
+                ui.toast('The record refused this', body.detail || body.error || 'it did not move');
+                return;
+              }
+              renderG5Workbench(code); renderKpis(); renderG6Queue();
+              ui.toast('Deployed', res.platform_ops + ' · version ' + res.release.version +
+                ' · operations owner ' + (res.release.operations_owner_id || '—') +
+                ' · written to the record store');
+            });
         return;
       }
       if (act === 'dl-g5-reopen') {
@@ -415,12 +431,23 @@
         /* I5's payoff: the validated case becomes a real observation, so the
            homepage contract reads it instead of the seeded figure. */
         patchRecord(code, { stage: 'realised', benefit_case: r6.benefit_case, reason: r6.reason, gate: 'G6' })
-          .then(function (out) {
-            renderG6Workbench(code); renderKpis();
-            ui.toast('Benefit realised', r6.finance_partner + ' validated it · ' +
-              (r6.benefit_case.met_target ? 'target met' : 'below target') +
-              (out ? ' · stored as a real observation' : ' · could not reach the record store'));
-          });
+            .then(function (out) {
+              var body6 = (out && out.body) || {};
+              if (out && out.status === 202) {
+                ui.toast('Waiting for the second signature',
+                  'Recorded. Still needed: ' + (body6.awaiting || []).join(' and ') +
+                  '. The record has not moved yet - finance verifies the number, the DGM signs it.');
+                return;
+              }
+              if (!out || !out.ok) {
+                ui.toast('The record refused this', body6.detail || body6.error || 'it did not move');
+                return;
+              }
+              renderG6Workbench(code); renderKpis();
+              ui.toast('Benefit realised', r6.finance_partner + ' validated it · ' +
+                (r6.benefit_case.met_target ? 'target met' : 'below target') +
+                ' · stored as a real observation');
+            });
         return;
       }
       if (act === 'dl-g6-reopen') {

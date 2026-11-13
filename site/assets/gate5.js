@@ -250,7 +250,11 @@
     };
     map[code] = Object.assign({}, map[code] || {}, draft, entry);
     writeReleases(map);
-    persistToRecord(code, map[code]);
+    /* Attached, not discarded: a gate that needs two signatures answers 202 and the record
+
+       does not move, so the page must be able to tell the difference. */
+
+    map[code]._send = persistToRecord(code, map[code]);
     return map[code];
   }
 
@@ -278,8 +282,11 @@
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); })
-      .catch(function () { return null; });
+    }).then(function (r) {
+      return r.json().then(function (body) { return { saved: r.ok, status: r.status, body: body }; });
+    }).catch(function (e) {
+      return { saved: false, status: 0, body: { error: (e && e.message) || 'network' } };
+    });
   }
 
   function reopen(code) {

@@ -185,6 +185,28 @@ async function boot() {
       !!(esc.json && esc.json.record && esc.json.record.stage === 'deployed'), 'status ' + esc.status);
     const escT = (((esc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
     check('and the transition says it was escalated', escT.escalated === true, String(escT.escalated));
+
+    /* Gate 6 asks the finance controller to verify the number and the DGM to sign it. The DGM
+       arriving first must be one vote, not an override - otherwise the finance check
+       disappears and the record shows a gate that was satisfied by the person who was
+       supposed to sign last. */
+    const g6dgmFirst = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'realised', gate: 'G6', reason: 'benefit confirmed' }, 'TDGM');
+    check('the DGM signing Gate 6 first still waits for finance', g6dgmFirst.status === 202,
+      'status ' + g6dgmFirst.status);
+    const stillDeployed = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
+    check('and the record has not moved', stillDeployed.json.record.stage === 'deployed',
+      stillDeployed.json.record.stage);
+
+    const g6fc = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
+    check('finance signing completes Gate 6', !!(g6fc.json && g6fc.json.record
+      && g6fc.json.record.stage === 'realised'), 'status ' + g6fc.status);
+    const g6t = (((g6fc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
+    check('and the transition names both finance and the DGM',
+      /TFC/.test(String(g6t.decided_by)) && /TDGM/.test(String(g6t.decided_by)),
+      String(g6t.decided_by));
+    check('and it is not marked as an escalation', g6t.escalated !== true, String(g6t.escalated));
     /* A decision role is not an assessing seat, so its score must not count toward I2. */
     const scored = await req('PATCH', '/api/v1/records/' + code, {
       scores: [{ scorer: 'A Person', role: 'DGM', value: 3, feasibility: 3, effort: 'M', risk: 2, confidence: 3, note: 'n' }]

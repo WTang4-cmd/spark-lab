@@ -812,10 +812,16 @@ const server = http.createServer((req, res) => {
           }
         }
 
-        /* The DGM decides any gate. The reason is not optional: an escalation without one
-           is indistinguishable from a mistake, and this is the one path that can overrule
-           every other seat. */
-        if (decidingGate && actor && holds('DGM')) {
+        /* The DGM may overrule any gate - except one that needs the DGM's own signature.
+
+   Gate 6 asks the finance controller to verify the number and the DGM to sign it. If the
+   DGM's arrival were treated as an override, it would satisfy the gate alone and the record
+   would show one signature where the design asks for two, with the finance check lost. In
+   those gates the DGM signs as themselves, one vote among the required ones, and nothing is
+   escalated. */
+        const dgmIsRequired = !!(decidingGate && GATE_SIGNATURES[decidingGate]
+          && GATE_SIGNATURES[decidingGate].indexOf('DGM') >= 0);
+        if (decidingGate && actor && holds('DGM') && !dgmIsRequired) {
           if (!body.reason || !String(body.reason).trim()) {
             return json(422, {
               error: 'an escalation must say why',
