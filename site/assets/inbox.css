@@ -359,3 +359,7 @@
   width: 100%;
   text-overflow: ellipsis;
 }
+
+/* Present only when the demonstration identity is switched on. Red because a chosen identity and
+   a signed-in one look identical from inside the page, and only the person reading it can tell. */
+#demo-banner[hidden] { display: none !important; }

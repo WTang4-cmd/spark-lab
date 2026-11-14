@@ -370,6 +370,34 @@
 
 
 
+
+  /* Who this session is, and the seat the matrix gives them on this record. Both come from the
+     server: the person from the session, the seat from the assignment. Nothing here is typed. */
+  var ME = { actor: null, roles: [], demo: false };
+
+  function loadMe() {
+    return fetch('./whoami').then(function (r) { return r.ok ? r.json() : null; }).then(function (w) {
+      if (!w) return null;
+      ME.actor = w.actor || null;
+      ME.demo = w.demo_identity === true;
+      return fetch('./api/v1/me').then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+        ME.roles = (m && m.roles) || [];
+        return ME;
+      }).catch(function () { return ME; });
+    }).catch(function () { return null; });
+  }
+
+  function scoringAsText(rec) {
+    if (!ME.actor) return 'Sign in to score — a score has to belong to somebody.';
+    var seats = (ME.roles || []).join(', ') || 'no seat';
+    return 'Scoring as ' + ME.actor + ' (' + seats + ')';
+  }
+
+  function renderScoringAs(rec) {
+    var el = document.getElementById('ib-scoring-as');
+    if (el) el.textContent = scoringAsText(rec);
+  }
+
   function renderWorkbench() {
     var rec = state.current;
     var a = R.assess(rec, rec.__dup);
@@ -387,10 +415,9 @@
       (decided ? '' :
         '<p class="wb-h" style="margin-top:18px">Add a score</p>' +
         '<div class="ib-score-form">' +
-          '<div><label>Scorer</label><input class="wb-metric-input" id="ib-scorer" maxlength="60" placeholder="Name" /></div>' +
-          '<div><label>Role</label><select class="wb-metric-input" id="ib-role">' +
-            R.ROLES.map(function (r) { return '<option value="' + r.key + '">' + ui.esc(r.label) + '</option>'; }).join('') +
-          '</select></div>' +
+            /* Who is scoring comes from the session, and the seat from the assignment matrix.
+               Asking the person to type both was asking them to certify themselves. */
+            '<p class="ib-scoring-as" id="ib-scoring-as">Scoring as —</p>' +
             dimField('ib-value',  'value',       'Value 1-5') +
             dimField('ib-feas',   'feasibility', 'Feasibility 1-5') +
             dimField('ib-effort', 'effort',      'Effort') +
@@ -616,8 +643,7 @@
 
   function readScore() {
     return {
-      scorer: ($('#ib-scorer') || {}).value || '',
-      role: ($('#ib-role') || {}).value || '',
+      
       value: Number(($('#ib-value') || {}).value) || null,
       feasibility: Number(($('#ib-feas') || {}).value) || null,
       effort: ($('#ib-effort') || {}).value || '',
@@ -767,23 +793,28 @@
           override: ($('#ib-override') || {}).checked === true
         });
         if (out2.error) { ui.toast('Cannot record that decision', out2.error); return; }
+        /* No scores in this request: a decision is not the evidence, and a patch that carries
+           scores is refused. And the page waits for the answer - it used to set the stage
+           locally and then fire the request, so a refusal left the screen claiming a decision
+           the record never took. */
         patch(state.current.code, {
           stage: out2.transition.to,
-          scores: out2.patch.scores,
           decision: out2.patch.decision,
           reason: out2.decision.decision_reason,
           /* the decider was being collected and then dropped, which left every
              decision unattributed in the store */
           decided_by: out2.decision.decided_by,
           gate: 'G1'
-        }).then(function () {
-          state.current.stage = out2.transition.to;
-          state.current.decision = out2.patch.decision;
-          state.current.__override = out2.decision.override;
+        }).then(function (res) {
+          if (res && res.error) {
+            ui.toast('The record refused this decision', res.detail || res.error || 'nothing was changed');
+            return;
+          }
+          state.current = (res && res.record) || state.current;
           renderWorkbench();
           ui.toast(out2.decision.label + (out2.decision.override ? ' (override)' : ''),
-            out2.decision.decided_by + ' · ' + out2.decision.decision_reason +
-            (out2.decision.override ? ' · panel said ' + out2.decision.panel_verdict : ''));
+            out2.decision.decided_by + ' \u00b7 ' + out2.decision.decision_reason +
+            (out2.decision.override ? ' \u00b7 panel said ' + out2.decision.panel_verdict : ''));
         }).catch(function (err) { ui.toast('Could not save the decision', err.message); });
         return;
       }
@@ -791,6 +822,16 @@
   }
 
   function boot() {
+    loadMe().then(function () {
+    renderScoringAs(state.current);
+    var banner = document.getElementById('demo-banner');
+    if (banner && ME.demo) {
+      banner.hidden = false;
+      banner.textContent = 'DEMONSTRATION IDENTITY \u2014 acting as ' + (ME.actor || 'nobody') +
+        '. Not a signed-in session. Never enable this in a deployment.';
+    }
+  });
+
     var code = new URLSearchParams(window.location.search).get('code');
     renderLegend();
 

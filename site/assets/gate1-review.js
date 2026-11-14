@@ -165,14 +165,10 @@
   function validateScore(score) {
     var problems = [];
     if (!score) return { ok: false, problems: ['a score is required'] };
-    if (!esc(score.scorer).trim()) problems.push('the scorer must be named');
-    /* A score was once recorded with the scorer's name as "5" - the value had been
-       typed into the wrong box. A name has to contain at least one letter. */
-    else if (!/[A-Za-z\u4e00-\u9fa5]/.test(score.scorer)) {
-      problems.push('the scorer must be a name, not a number');
-    }
-    if (!esc(score.role).trim()) problems.push('the scorer role is required');
-    else if (!isKnownRole(score.role)) problems.push('unknown scorer role');
+    /* The scorer and the seat are not validated here: both come from the session and the
+       assignment matrix now, and asking the form to certify them was asking the person to
+       vouch for themselves. The server refuses a score with no identity, which is the real
+       control; this is only the shape of the numbers. */
 
     DIMENSIONS.forEach(function (d) {
       var v = score[d.key];
@@ -312,7 +308,6 @@
       /* what the caller should PATCH — scores are deliberately absent */
       patch: {
         stage: target.target,
-        scores: (record.scores || []).slice(),
         decision: d.key
       }
     };

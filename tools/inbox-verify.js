@@ -66,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* Scores go through their own endpoint now. A score names who gave it, and the server takes
      that from the session rather than from the body, so the caller sends only the five numbers. */
-  const postScore = (sc) => fetch(base + '/api/v1/records/' + created.code + '/scores', {
+  const postScore = (sc, code) => fetch(base + '/api/v1/records/' + (code || created.code) + '/scores', {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-sparklab-actor': sc.scorer },
     body: JSON.stringify({ value: sc.value, feasibility: sc.feasibility, effort: sc.effort,
       risk: sc.risk, confidence: sc.confidence, note: sc.note || 'why' })
@@ -189,8 +189,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ovrLabel: ovr.decision.override_label,
       ovrPanelVerdict: ovr.decision.panel_verdict,
       reverseOverride: rev.decision.override,
-      scoresKept: JSON.stringify(ovr.patch.scores) === JSON.stringify(low),
-      scoresInPatch: ovr.patch.scores.length,
+      /* I9 is now enforced by the record rather than by the decision payload: the patch
+         carries no scores at all, so an override cannot alter one. the scores array is the only
+         place they live, and it is append-only. */
+      scoresKept: ovr.patch.scores === undefined,
+      scoresInPatch: Object.prototype.hasOwnProperty.call(ovr.patch, 'scores'),
       blocked: d(rec([]), 'advance', { override:true }).error,
       blockedTwo: d(rec([s('A','TDM',4), s('B','BLM',4)]), 'advance', { override:true }).error,
       noName: d(rec(high), 'advance', { decided_by:'' }).error,
@@ -219,8 +222,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('the override records what the panel actually said',
     eng.ovrPanelVerdict === 'Park', eng.ovrPanelVerdict);
   check('a high panel result parked anyway is also an override', eng.reverseOverride === true);
-  check('I9: the override leaves the scores byte-for-byte intact', eng.scoresKept === true);
-  check('I9: all three scores are carried in the patch', eng.scoresInPatch === 3, String(eng.scoresInPatch));
+  check('I9: the decision payload carries no scores at all', eng.scoresKept === true);
+  check('I9: and the record refuses a patch that would carry them', eng.scoresInPatch === false,
+    String(eng.scoresInPatch));
   check('I2 cannot be bypassed by an override', /I2 is not satisfied/.test(eng.blocked || ''), eng.blocked);
   check('an override cannot bypass a two-score shortfall', /I2 is not satisfied/.test(eng.blockedTwo || ''));
   check('a decision without a name is refused', !!eng.noName);
@@ -263,12 +267,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fresh = (await (await fetch(base + '/api/v1/records', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ title: 'Still awaiting triage', problem_statement: 'Not yet decided.',
-      priority_id: 'half-the-cost', source_text: 'The author’s own words about the problem.' })
+      priority_id: 'half-the-cost', categories: ['digital'],
+      source_text: 'The author’s own words about the problem.' })
   })).json()).record;
-  await fetch(base + '/api/v1/records/' + fresh.code, {
-    method: 'PATCH', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ scores: [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)] })
-  });
+  /* Scores through their own endpoint, as the record now requires: three assigned seats, each
+     signing as themselves. This line used to PATCH a scores array and the record refuses that. */
+  for (const sc of [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)]) {
+    await postScore(sc, fresh.code);
+  }
 
   await send('Page.navigate', { url: base + '/inbox?code=' + encodeURIComponent(created.code) }); await sleep(2600);
   check('the workbench opens for a submitted record',

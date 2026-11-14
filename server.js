@@ -78,6 +78,13 @@ const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
    say who did. A record that cannot name its author cannot be governed. */
 const REQUIRE_AUTH = process.env.SPARKLAB_REQUIRE_AUTH === '1';
 
+/* A demonstration switch, off unless the environment turns it on. When it is on, a cookie names
+   the person you are acting as, so a demo can show the screen a treasurer sees without signing in
+   as the treasurer. It must never be on in a deployment: the top of every page says so in red,
+   because a signed-in identity and a chosen one look identical from inside. */
+const DEMO_IDENTITY = process.env.SPARKLAB_DEMO_IDENTITY === '1';
+const DEMO_COOKIE = 'sparklab_demo_actor';
+
 /* Who holds which panel role. A plain file rather than an Entra group, on
    purpose: a named list can be read, reviewed and diffed, and it cannot change
    underneath this application without somebody editing it. A group can.
@@ -227,7 +234,24 @@ function basicUserOf(req) {
 
 /* The single place that answers "who is acting". Returns the name and where it
    came from, because a name without its source is not evidence. */
+function cookieOf(req, name) {
+  const raw = String(req.headers.cookie || '');
+  const parts = raw.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const eq = parts[i].indexOf('=');
+    if (eq < 0) continue;
+    if (parts[i].slice(0, eq).trim() === name) {
+      try { return decodeURIComponent(parts[i].slice(eq + 1).trim()); } catch (e) { return null; }
+    }
+  }
+  return null;
+}
+
 function resolveActor(req) {
+  if (DEMO_IDENTITY) {
+    const chosen = cookieOf(req, DEMO_COOKIE);
+    if (chosen) return { actor: chosen, source: 'demo-identity' };
+  }
   /* A signed session outranks everything else: it is the only source that is
      cryptographic rather than a header someone typed. The proxy and basic paths
      stay below it so the seam does not have to change again when hosting lands. */
@@ -334,6 +358,29 @@ const server = http.createServer((req, res) => {
   }
 
   // --- ops endpoints -------------------------------------------------------
+  /* Sets the demonstration identity. Refused unless the environment allows it, so the endpoint
+     existing is not the same as the endpoint working. */
+  if (pathname === '/demo-as') {
+    if (!DEMO_IDENTITY) return send(res, 404, 'Not found', { 'content-type': 'text/plain' });
+    const who = url.searchParams.get('actor') || '';
+    const clear = url.searchParams.get('clear') === '1';
+    const cookie = (clear || !who)
+      ? DEMO_COOKIE + '=; Path=/; Max-Age=0'
+      : DEMO_COOKIE + '=' + encodeURIComponent(who) + '; Path=/; Max-Age=86400; SameSite=Lax';
+    return send(res, 302, '', { 'set-cookie': cookie, location: url.searchParams.get('back') || '/' });
+  }
+
+
+  /* Who the caller is, and which seats they hold. The score form shows this instead of asking
+     for a name, and the assignment decides the rest. */
+  if (pathname === '/api/v1/me') {
+    const me = resolveActor(req);
+    return send(res, 200, JSON.stringify({
+      actor: me.actor, source: me.source, roles: rolesOf(me.actor),
+      demo_identity: DEMO_IDENTITY
+    }), { 'content-type': 'application/json' });
+  }
+
   if (pathname === '/whoami') {
     /* Lets the proxy be verified from outside: once SSO is in place this should
        return the signed-in user and the source it came from. It deliberately does
@@ -343,6 +390,7 @@ const server = http.createServer((req, res) => {
     return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
       trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled,
       require_auth: REQUIRE_AUTH,
+        demo_identity: DEMO_IDENTITY,
       email: session ? session.email : null }),
       { 'content-type': 'application/json' });
   }
