@@ -779,6 +779,14 @@
           }
           state.current = out.body.record;
           renderWorkbench();
+          /* Clear the form. Leaving the numbers in place made a successful save look like one
+             that had not happened - the same numbers, the same button, nothing visibly changed. */
+          ['ib-value', 'ib-feas', 'ib-effort', 'ib-risk', 'ib-conf'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.selectedIndex = 0;
+          });
+          var noteEl = document.getElementById('ib-snote');
+          if (noteEl) noteEl.value = '';
           var got = out.body.score || {};
           ui.toast('Score recorded', (got.scorer || 'you') + ' (' + (got.seat || 'no seat') + ') · ' +
             [got.value, got.feasibility, got.effort, got.risk, got.confidence].join('/'));
