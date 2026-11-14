@@ -363,3 +363,13 @@
 /* Present only when the demonstration identity is switched on. Red because a chosen identity and
    a signed-in one look identical from inside the page, and only the person reading it can tell. */
 #demo-banner[hidden] { display: none !important; }
+
+/* The "scoring as" line is not a field, so it takes the whole row rather than sitting in the
+   first cell of the grid and pushing every field one place along. */
+.ib-score-form .ib-scoring-as {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  color: var(--ink-500, #3d4555);
+}
+.ib-score-form .ib-scoring-as[hidden] { display: none; }

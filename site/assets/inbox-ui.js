@@ -399,6 +399,8 @@
   }
 
   function renderWorkbench() {
+
+    renderScoringAs(rec);
     var rec = state.current;
     var a = R.assess(rec, rec.__dup);
     var decided = rec.decision && rec.decision !== 'none';
