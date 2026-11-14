@@ -1207,6 +1207,19 @@ const server = http.createServer((req, res) => {
   });
 });
 
+/* A chosen identity and a signed-in one must not both be possible. The demo cookie outranks the
+   session, so with both switched on somebody signed in as themselves could act as another person
+   and the audit would record the other person's name. That is not a warning to print - it is a
+   configuration that must not start. */
+if (DEMO_IDENTITY && OIDC.enabled) {
+  console.error('\n  REFUSING TO START');
+  console.error('  SPARKLAB_DEMO_IDENTITY=1 and an OIDC login are both configured.');
+  console.error('  The demonstration identity outranks a real session, so a signed-in person');
+  console.error('  could act as somebody else and the audit would record it as them.');
+  console.error('  Remove SPARKLAB_DEMO_IDENTITY, or remove the OIDC settings.\n');
+  process.exit(1);
+}
+
 server.listen(PORT, HOST, () => {
   console.log(`\n  Spark Lab — Innovation Operating System`);
   console.log(`  Local preview : http://localhost:${PORT}`);
@@ -1220,5 +1233,15 @@ server.listen(PORT, HOST, () => {
       console.log('                set SPARKLAB_OIDC=1, or SPARKLAB_TRUSTED_PROXY');
     }
   }
+    if (DEMO_IDENTITY) {
+      console.log('');
+      console.log('  ************************************************************');
+      console.log('  *  DEMONSTRATION IDENTITY IS ON                            *');
+      console.log('  *  Any visitor can become anybody by visiting              *');
+      console.log('  *  /demo-as?actor=<alias> - no sign-in and no password.     *');
+      console.log('  *  Every page carries a red band saying so.                *');
+      console.log('  *  Never set SPARKLAB_DEMO_IDENTITY in a deployment.       *');
+      console.log('  ************************************************************');
+    }
   console.log(`  Stop with Ctrl+C\n`);
 });
