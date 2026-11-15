@@ -19,6 +19,10 @@ const ASSIGNMENT = require('./assignment-matrix');
    refused request cannot disagree. */
 const GateExit = require('./site/assets/gate-exit.js');
 const GateVerdict = require('./site/assets/gate-verdict.js');
+/* The Gate 1 scoring engine, the same file the page renders from. The server recomputes the
+   panel position rather than trusting anything the client sends, and refuses an approval that
+   the scores do not support unless the DGM says why. */
+const Review = require('./site/assets/gate1-review.js');
 
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -1059,6 +1063,24 @@ const server = http.createServer((req, res) => {
 
           const stopping = body.stage === 'parked' || body.stage === 'rejected';
 
+          /* Which seat's authority this used. A TDM stopping a productising record is acting on
+
+
+             Gate 4's rights, not Gate 5's, and the audit should say that rather than leaving a
+
+
+             reader to infer it from the gate name. */
+
+
+          const stoppingSeat = stopping
+
+
+            ? (actorRoles.find((r) => ((beforeMove && STOP_DECIDERS[beforeMove.stage]) || []).indexOf(r) >= 0) || null)
+
+
+            : null;
+
+
           const required = stopping
 
             ? ((beforeMove && STOP_DECIDERS[beforeMove.stage]) || (decidingGate && GATE_DECIDERS[decidingGate]))
@@ -1095,6 +1117,7 @@ const server = http.createServer((req, res) => {
             /* Declared here because the store call below needs it, and it is set inside the
                block that knows which gate this is. */
             let recommendation = null;
+            let gate1Confirmed = null;
           if (body && body.stage && actor) {
             const gateForStage = GATE_FOR_STAGE[body.stage];
             /* An escalation is one signature that stands for all of them, which is why it
@@ -1128,7 +1151,59 @@ const server = http.createServer((req, res) => {
 
             }
 
-            /* The system answers the Gate 3 question first, from the readings. A departure from
+            /* ------------------------------------------------------------ Gate 1 rules
+           The panel scores; the system adds them and states the band; the DGM decides. Three
+           things are enforced here rather than left to the page.
+
+           Without this the scoring form could be as complete as it liked and an approval could
+           still skip it, which made "the panel advises, the DGM decides" a convention rather
+           than a rule. */
+        if (decidingGate === 'G1' && actor && body.stage === 'prioritised') {
+          const beforeG1 = store.getRecord(code);
+          const pos = beforeG1 ? Review.panelPosition(beforeG1) : { count: 0, average: null, band: null };
+          const mine = beforeG1 && String(beforeG1.created_by || '').toLowerCase() === String(actor).toLowerCase();
+          const ascored = pos.count > 0;
+
+          /* The DGM's own idea: approved without the panel, and the record says so rather than
+             pretending a panel recommended it. Only Gate 1 - G2 to G6 still forbid deciding your
+             own record. */
+          if (mine && holds('DGM')) {
+            body.self_submitted = true;
+            body.reason = body.reason && String(body.reason).trim() ? body.reason : 'submitted by DGM';
+          } else if (pos.count < 3) {
+            /* Not enough assessments to advise anything. The DGM may still approve - but by the
+               escalation path, with a reason, so the record shows an override of the evidence
+               requirement rather than a normal pass. */
+            if (!body.reason || !String(body.reason).trim()) {
+              return json(422, {
+                error: 'not enough assessment',
+                detail: 'Gate 1 asks for three assessments; this record has ' + pos.count + '. ' +
+                  'That is ' + (3 - pos.count) + ' more. Approving anyway needs a reason.',
+                scored: pos.count,
+                needs: 3 - pos.count,
+                recommendation: null
+              });
+            }
+            escalated = true;
+          } else if (pos.band && pos.band.key !== 'approve') {
+            /* The panel's average says park or reject. Advancing against that is an override. */
+            if (!body.reason || !String(body.reason).trim()) {
+              return json(422, {
+                error: 'the panel does not support this',
+                detail: 'The scores average ' + pos.average + ' of 25, which is ' + pos.band.label +
+                  '. Advancing anyway needs a reason.',
+                recommendation: pos.band.key,
+                average: pos.average
+              });
+            }
+            escalated = true;
+          }
+
+          recommendation = pos.band ? pos.band.key : null;
+          gate1Confirmed = !!(pos.band && pos.band.key === 'approve');
+        }
+
+        /* The system answers the Gate 3 question first, from the readings. A departure from
                that answer is allowed, but not silently: it has to say why. */
             if (decidingGate === 'G3') {
               const beforeG3 = store.getRecord(code);
@@ -1178,7 +1253,7 @@ const server = http.createServer((req, res) => {
             }
           }
 
-                    return store.updateRecord(code, body, actor, { escalated, recommendation }).then((result) => {
+                    return store.updateRecord(code, body, actor, { escalated, recommendation, selfSubmitted: body.self_submitted === true, stoppingSeat }).then((result) => {
           if (result && result.error) {
             /* A refused transition is a conflict with the record's current state, not a
                missing record. Answering 404 for it taught the caller to go looking for a

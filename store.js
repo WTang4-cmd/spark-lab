@@ -414,6 +414,11 @@ function updateRecord(code, patch, actor, opts) {
            Gate 3 only today, because it is the one gate where the answer is computed from
            evidence rather than argued from a proposal. */
         recommendation: (opts && opts.recommendation) || null,
+        /* Set only when the DGM approves their own idea at Gate 1, which is the one gate where
+           that is allowed. The record says so rather than presenting it as a panel verdict. */
+        self_submitted: !!(opts && opts.selfSubmitted === true),
+        /* The seat whose authority allowed a stop, when it is not the gate's own decider. */
+        stopped_by_seat: (opts && opts.stoppingSeat) || null,
         confirmed: (opts && opts.recommendation)
           ? ((opts.recommendation === 'validated') === (patch.stage === 'validated'))
           : null
@@ -424,7 +429,8 @@ function updateRecord(code, patch, actor, opts) {
     file.records[idx] = next;
     writeJsonAtomic(RECORDS_FILE, file);
     appendAudit({ at: now,
-      action: patch.escalated === true ? 'record.escalated' : 'record.updated',
+        action: (opts && opts.selfSubmitted === true) ? 'record.g1.self_approved'
+          : (opts && opts.escalated === true) ? 'record.escalated' : 'record.updated',
       code: code, fields: changed, by: actor || null });
     return { record: next, changed };
   });
