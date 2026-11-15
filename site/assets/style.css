@@ -814,3 +814,14 @@
   background: #0014dc;
   opacity: .75;
 }
+
+/* The line under a sandbox step that says who does it. Small, because it is a qualifier on the
+   step above rather than a step of its own. */
+.reuse-note {
+  margin: 6px 0 0 0;
+  padding-left: 30px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-400, #5a6272);
+}
+.reuse-note strong { color: var(--ink-900, #0a1020); font-weight: 600; }
