@@ -95,14 +95,26 @@ async function boot() {
     /* Walk a record to the point where a two-signature gate applies. The sandbox exit is
        enforced, so the proposal has to be on the record first. */
     const created = (await req('POST', '/api/v1/records', {
-      title: 'Two signatures', problem_statement: 'p', priority_id: 'half-the-cost'
+      title: 'Two signatures', problem_statement: 'p', priority_id: 'half-the-cost', categories: ['digital']
     }, 'AUTHOR')).json.record;
     const code = created.code;
     const at = (body) => req('PATCH', '/api/v1/records/' + code, body, 'AUTHOR');
     await at({ hypothesis: 'h', derived: { data_access: 'a', environment: 'e', effort: 'f', duration: '6 weeks' },
       kpis: [{ name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
       owner_id: 'OWNER', sponsor_id: 'SPONSOR' });
+    /* Gate 1 asks for three assessments now and computes the band from them. Three high scores
+       make the panel's advice 'approve', so the DGM's decision agrees with it and no reason is
+       needed - the ordinary path, not the escalation one. */
+    for (const who of ['TTDM', 'TBLM', 'TDA']) {
+      await req('POST', '/api/v1/records/' + code + '/scores',
+        { value: 5, feasibility: 5, effort: 5, risk: 5, confidence: 5, note: 'assessed' }, who);
+    }
     await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TDGM');
+
+    /* Into the sandbox, so the stop tests below are about a record the coordinator judges. The
+       line that did this was lost when the two tests were inserted over it. */
+    const intoSandbox = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
 
     /* Stopping a record is a decision, and it was the unguarded side: the decider check keyed
        on the target stage, and parked corresponds to no gate, so any panel member could stop a
