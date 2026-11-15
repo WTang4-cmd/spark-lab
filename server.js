@@ -316,6 +316,46 @@ function serveFile(res, filePath) {
   });
 }
 
+/* --------------------------------------------------------------- blind scoring
+   An assessor who can see the earlier scores is not assessing; they are agreeing or disagreeing
+   with a number somebody else wrote. So until every seat that should assess a record has done
+   so, the response carries only the requester's own score.
+
+   The coordinator sees progress - which seats have scored - because chasing people is their job.
+   Nobody sees the values, including the DGM: the approval page appears once the panel is
+   complete, which is the point at which the panel's advice means anything.
+
+   A read-time filter, so the stored record stays whole. Not storing the score would make the
+   audit trail depend on who asked. */
+function redactScores(record, actor) {
+  if (!record) return record;
+  const matrix = ASSIGNMENT.load(store.DATA_DIR);
+  const needed = ASSIGNMENT.seatsFor(record, matrix);
+  const live = (record.scores || []).filter((x) => x && !x.superseded_by);
+  const scoredSeats = new Set(live.map((x) => x.seat || x.role).filter(Boolean));
+  const complete = needed.every((seat) => scoredSeats.has(seat));
+  if (complete) return record;
+
+  const mine = actor ? rolesOf(actor) : [];
+  const out = Object.assign({}, record);
+  out.scores = live.filter((x) => String(x.scorer || '').toLowerCase() === String(actor || '').toLowerCase());
+  /* The panel position is a conclusion drawn from the scores; withholding one and showing the
+     other would give it away. */
+  out.panel_position = null;
+  out.scoring = {
+    blind: true,
+    needed: needed,
+    scored: needed.filter((seat) => scoredSeats.has(seat)),
+    outstanding: needed.filter((seat) => !scoredSeats.has(seat)),
+    you_assess: mine.some((r) => needed.indexOf(r) >= 0),
+    can_see_progress: mine.indexOf('COORD') >= 0,
+    reason: 'Scores stay hidden until every assessing seat has scored, so nobody is anchored by a ' +
+      'number they saw first.'
+  };
+  return out;
+}
+
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(url.pathname);
@@ -897,8 +937,10 @@ const server = http.createServer((req, res) => {
 
     if (req.method === 'GET') {
       const found = store.getRecord(code);
+        const whoNow = resolveActor(req);
+        const foundNow = found;
       if (!found) return json(404, { error: 'No record with code ' + code });
-      return json(200, { record: found });
+        return json(200, { record: redactScores(found, whoNow.actor) });
     }
     if (req.method === 'PATCH' || req.method === 'PUT') {
       return readBody().then((body) => {

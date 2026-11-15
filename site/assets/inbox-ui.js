@@ -490,6 +490,12 @@
   }
 
   function renderWorkbench() {
+    /* When the server withholds the panel's scores, say so. A page that simply shows none
+
+       reads as broken, and the reason is the interesting part. */
+
+    var blind = (state.current && state.current.scoring) || null;
+
 
     var rec = state.current;
     renderScoringAs(rec);
@@ -497,8 +503,22 @@
     var a = R.assess(rec, rec.__dup);
     var decided = rec.decision && rec.decision !== 'none';
 
+    var blindNote = blind && blind.blind
+
+        ? '<div class="ib-blind"><strong>Scores are hidden until the panel is complete.</strong> ' +
+
+          'Waiting on ' + (blind.outstanding || []).join(', ') + '. ' +
+
+          'Each assessor sees only their own until every seat has scored, so nobody is anchored ' +
+
+          'by a number they saw first.</div>'
+
+        : '';
+
+
     var scoringPanel =
-      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">three required, one from the D&amp;A Lead</span></p>' +
+      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">blind until every assessing seat has scored</span></p>' +
+      blindNote +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
         : '<p class="g4-required-note">No score has been recorded yet.</p>') +

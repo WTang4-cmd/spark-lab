@@ -64,7 +64,11 @@ function req(port, method, p, body, actor) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparklab-smoke-'));
   fs.writeFileSync(path.join(dataDir, 'roles.json'), JSON.stringify({
     _roles: ['TDM', 'BLM', 'DA', 'OUPSD', 'TLM', 'OIC', 'COORD', 'CIC', 'DGM', 'FC', 'other'],
-    OWNER: { name: 'Owner', roles: ['TDM', 'BLM', 'DA'] },
+    OWNER: { name: 'Owner', roles: ['TDM'] },
+    /* Three assessors, three people: one person is one vote, so the same account scoring three
+       times would supersede itself and leave a single assessment. */
+    BLM1: { name: 'BLM', roles: ['BLM'] },
+    DA1: { name: 'D&A Lead', roles: ['DA'] },
     DGM1: { name: 'DGM', roles: ['DGM'] },
     COORD1: { name: 'Coordinator', roles: ['COORD'] },
     BLM1: { name: 'BLM', roles: ['BLM'] }
@@ -107,9 +111,9 @@ function req(port, method, p, body, actor) {
 
     /* Three assessments, through the endpoint that records who gave them. */
     let scored = 0;
-    for (const seat of ['TDM', 'BLM', 'DA']) {
+    for (const who of ['OWNER', 'BLM1', 'DA1']) {
       const r = await req(port, 'POST', '/api/v1/records/' + code + '/scores',
-        { value: 5, feasibility: 5, effort: 5, risk: 5, confidence: 5, note: 'smoke' }, 'OWNER');
+        { value: 5, feasibility: 5, effort: 5, risk: 5, confidence: 5, note: 'smoke' }, who);
       if (r.status === 201) scored++;
     }
     check('three assessments can be recorded', scored === 3, scored + ' of 3');
