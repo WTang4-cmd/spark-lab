@@ -3,6 +3,10 @@ const fs=require('fs'), path=require('path'), os=require('os');
 const CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const port=9800+Math.floor(Math.random()*180);
 const prof=path.join(__dirname,'.browser','fi-'+port);
+/* A profile left by a run that was killed holds a SingletonLock, and Chrome then refuses to
+   start - which made this suite print nothing at all and exit 0. Clearing its own directory is
+   cheap and removes a failure that had nothing to do with what it tests. */
+fs.rmSync(prof,{recursive:true,force:true});
 fs.mkdirSync(prof,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const c=spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-crash-reporter','--disable-breakpad','--no-first-run','--no-proxy-server','--proxy-bypass-list=*','--user-data-dir='+prof,'--remote-debugging-port='+port,'--window-size=1440,900','about:blank'],{stdio:['ignore','ignore','pipe']});
