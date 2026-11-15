@@ -243,6 +243,42 @@
      change of mind about the figure is one edit, not three. */
   var CAPEX_THRESHOLD = 5000;
 
+
+  /* ---------------------------------------------------------- attachments ---
+     What is on the record, with a way to get each one back. The upload path existed and no page
+     showed the result, so a document could be attached and then be invisible - which is worse
+     than not accepting it. */
+  function renderAttachments(rec) {
+    var host = document.getElementById('ib-files');
+    if (!host) return;
+    var files = (rec && rec.files) || [];
+    var total = files.reduce(function (n, f) { return n + (Number(f.bytes) || 0); }, 0);
+
+    host.innerHTML =
+      '<section class="wb-panel">' +
+        '<p class="wb-h">Documents ' +
+          '<span class="gate2-opt">' + files.length + ' of 5 · ' +
+            (total ? (total / (1024 * 1024)).toFixed(1) + ' of 100 MB' : 'none attached') + '</span></p>' +
+        (files.length
+          ? '<div class="ib-files">' + files.map(function (f) {
+              return '<div class="ib-file">' +
+                '<a class="ib-file-name" href="./api/v1/records/' + encodeURIComponent(rec.code) +
+                  '/files/' + encodeURIComponent(f.id) + '" download>' + ui.esc(f.name) + '</a>' +
+                '<span class="ib-file-size">' + ((Number(f.bytes) || 0) / (1024 * 1024)).toFixed(1) + ' MB</span>' +
+                '<button class="ib-file-x" type="button" data-action="ib-file-remove" data-id="' +
+                  ui.esc(f.id) + '" aria-label="Remove ' + ui.esc(f.name) + '">Remove</button>' +
+              '</div>';
+            }).join('') + '</div>'
+          : '<p class="sbx-note">Nothing attached. A deck, a document or a spreadsheet, up to 60 MB ' +
+            'each and 100 MB in total. Files with macros are refused.</p>') +
+        '<div class="ib-prompt">' +
+          '<input type="file" id="ib-file-input" class="ib-photo-input" accept=".pdf,.docx,.xlsx,.pptx" />' +
+          '<label class="btn btn-ghost btn-sm" for="ib-file-input">Upload a document</label>' +
+          '<span class="ib-prompt-warn">Word, PowerPoint, Excel or PDF. Nothing with macros.</span>' +
+        '</div>' +
+      '</section>';
+  }
+
   function renderSixPages(rec) {
     var host = document.getElementById('ib-sixpages');
     if (!host) return;
@@ -526,6 +562,7 @@
     var rec = state.current;
     renderScoringAs(rec);
     renderExperiment(rec);
+    renderAttachments(rec);
     var a = R.assess(rec, rec.__dup);
     var decided = rec.decision && rec.decision !== 'none';
 
@@ -841,6 +878,11 @@
   function initWorkbench() {
     /* the file picker inside the photos panel */
     document.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'ib-file-input') {
+        if (e.target.files && e.target.files[0]) inboxUploadAttachment(e.target.files[0]);
+        e.target.value = '';
+        return;
+      }
       if (!e.target || e.target.id !== 'ib-photo-input') return;
       var picked = e.target.files && e.target.files[0];
       if (picked) {
@@ -871,6 +913,22 @@
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
       /* The capital figure decides whether the six pages are needed at all. Saved on its own, so a
          half-typed figure is never sent with a decision. */
+      /* Removing an attachment. The file goes with it, and the record keeps the audit line. */
+      if (a === 'ib-file-remove') {
+        var fid = b.getAttribute('data-id');
+        if (!fid) return;
+        fetch('./api/v1/records/' + encodeURIComponent(state.current.code) + '/files/' + encodeURIComponent(fid),
+          { method: 'DELETE' }).then(function (r) {
+          return r.json().then(function (body) { return { ok: r.ok, body: body }; });
+        }).then(function (out) {
+          if (!out.ok) { ui.toast('Could not remove it', (out.body && out.body.error) || 'the record refused it'); return; }
+          state.current = out.body.record || state.current;
+          renderAttachments(state.current);
+          ui.toast('Removed', 'The document is no longer attached.');
+        }).catch(function (err) { ui.toast('Could not remove it', err.message); });
+        return;
+      }
+      
       if (a === 'ib-capex-save') {
         var capEl = document.getElementById('ib-capex');
         if (!capEl) return;
@@ -1091,7 +1149,7 @@
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
         '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
         '<div id="ib-stagebar" class="ib-stagebar"></div>' +
-          '<div id="ib-tenets"></div><div id="ib-experiment"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
+          '<div id="ib-tenets"></div><div id="ib-files"></div><div id="ib-experiment"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
       renderStageBar(state.current);
         renderSixPages(state.current);
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();

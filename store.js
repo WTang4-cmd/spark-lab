@@ -784,6 +784,7 @@ function addFile(code, input, actor) {
       name: String(input.name || 'deck.pptx').slice(0, 120),
       bytes: input.bytes,
       kind: input.kind,
+        ext: input.ext || '.pptx',
       at: new Date().toISOString(),
       by: actor || null
     };

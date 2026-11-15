@@ -669,7 +669,11 @@ const server = http.createServer((req, res) => {
             catch (e) { return json(500, { error: 'could not store the file' }); }
             return store.addFile(code, {
               id, name: String(body.name || ('attachment' + rule.ext)).slice(0, 120),
-              bytes: buf.length, kind: declared
+              bytes: buf.length, kind: declared,
+              /* The extension is kept because the file is stored under the generated id plus this,
+                 and the download has to find it again. It used to assume .pptx, which was true when
+                 PowerPoint was the only thing this accepted. */
+              ext: rule.ext
             }, who.actor).then((out) => {
               if (out.error) {
                 try { fs.unlinkSync(path.join(FILE_DIR, stored)); } catch (e) {}
@@ -685,7 +689,7 @@ const server = http.createServer((req, res) => {
           const rec = store.getRecord(code);
           const doc = rec && (rec.files || []).filter((x) => x && x.id === fileId)[0];
           if (!doc) return json(404, { error: 'No document ' + fileId + ' on ' + code });
-          const full = path.join(FILE_DIR, doc.id + '.pptx');
+          const full = path.join(FILE_DIR, doc.id + (doc.ext || '.pptx'));
           if (!fs.existsSync(full)) return json(404, { error: 'the stored file is missing' });
           res.writeHead(200, {
             'content-type': doc.kind,
