@@ -18,6 +18,7 @@ const ASSIGNMENT = require('./assignment-matrix');
 /* The same exit rules the browser uses. One implementation, so a greyed button and a
    refused request cannot disagree. */
 const GateExit = require('./site/assets/gate-exit.js');
+const GateVerdict = require('./site/assets/gate-verdict.js');
 
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -938,12 +939,11 @@ const server = http.createServer((req, res) => {
            on it - and the browser is told exactly which ones are missing. */
         if (body && body.stage) {
           const gate = GATE_FOR_STAGE[body.stage];
-          /* Gate 3's exits are written and tested, and deliberately not enforced yet: no
-             page can create an experiment or close one, so enforcing them would refuse
-             every record the right to leave the sandbox without offering any way to earn
-             it. A gate that refuses everybody is not a gate, it is an outage. It goes on
-             with the same round that gives it a form. */
-          if (gate && gate !== 'G3') {
+          /* Gate 3's exits are enforced now. They were held while no page could create an
+             experiment or close one, because a gate that refuses everybody is an outage; the
+             record page has the form, so a record can earn its way out and one without an
+             experiment cannot. */
+          if (gate) {
             const before = store.getRecord(code);
             if (before) {
               const exit = GateExit.check(before, gate);
@@ -1040,12 +1040,33 @@ const server = http.createServer((req, res) => {
 
           /* A gate that needs two signatures does not move the record on the first one.
              It waits, visibly, and both names end up in the transition. */
+
+            /* Declared here because the store call below needs it, and it is set inside the
+               block that knows which gate this is. */
+            let recommendation = null;
           if (body && body.stage && actor) {
             const gateForStage = GATE_FOR_STAGE[body.stage];
             /* An escalation is one signature that stands for all of them, which is why it
                carries a reason and is recorded as escalated rather than as the gate
                agreeing. */
             const requiredSig = gateForStage ? GATE_SIGNATURES[gateForStage] : null;
+            /* The system answers the Gate 3 question first, from the readings. A departure from
+               that answer is allowed, but not silently: it has to say why. */
+            if (decidingGate === 'G3') {
+              const beforeG3 = store.getRecord(code);
+              try { recommendation = GateVerdict.recommend(beforeG3).recommendation; } catch (e) { recommendation = null; }
+              if (recommendation && recommendation !== 'validated' && body.stage === 'validated') {
+                if (!body.reason || !String(body.reason).trim()) {
+                  return json(422, {
+                    error: 'the evidence does not support this',
+                    detail: 'The readings suggest ' + recommendation.replace(/_/g, ' ') +
+                      '. Overriding that needs a reason.',
+                    recommendation: recommendation
+                  });
+                }
+              }
+            }
+
             const needsTwo = !!(requiredSig && !escalated);
             if (needsTwo) {
               const mine = rolesOf(actor).filter((r) => requiredSig.indexOf(r) >= 0);
@@ -1079,7 +1100,7 @@ const server = http.createServer((req, res) => {
             }
           }
 
-                    return store.updateRecord(code, body, actor, { escalated }).then((result) => {
+                    return store.updateRecord(code, body, actor, { escalated, recommendation }).then((result) => {
           if (result && result.error) {
             /* A refused transition is a conflict with the record's current state, not a
                missing record. Answering 404 for it taught the caller to go looking for a

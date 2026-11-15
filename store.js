@@ -409,7 +409,14 @@ function updateRecord(code, patch, actor, opts) {
         /* An authenticated actor is authoritative; a self-declared name is the
            fallback, and it is exactly as trustworthy as `created_by`, which is
            also self-declared until a login exists. */
-        decided_by: actor || patch.decided_by || null, reason: patch.reason || null, at: now
+        decided_by: actor || patch.decided_by || null, reason: patch.reason || null, at: now,
+        /* What the system said before the person decided, and whether they agreed. Recorded on
+           Gate 3 only today, because it is the one gate where the answer is computed from
+           evidence rather than argued from a proposal. */
+        recommendation: (opts && opts.recommendation) || null,
+        confirmed: (opts && opts.recommendation)
+          ? ((opts.recommendation === 'validated') === (patch.stage === 'validated'))
+          : null
       }]);
       next.stage_entered_at = now;
     }
