@@ -9,7 +9,10 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 
-const PORT = 3933;
+const freePort = require('./free-port');
+/* A port from the operating system, so a leftover server from an earlier run cannot make this
+   suite fail for a reason that has nothing to do with what it tests. */
+let PORT = null;
 let pass = 0, fail = 0;
 const check = (n, ok, d) => { if (ok) { pass++; console.log(' P  ' + n); }
   else { fail++; console.log(' F  ' + n + (d ? '  → ' + String(d).slice(0, 160) : '')); } };
@@ -49,6 +52,7 @@ const ROLES = {
 };
 
 async function boot() {
+  if (PORT === null) PORT = await freePort();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'approvals-'));
   fs.writeFileSync(path.join(dir, 'roles.json'), JSON.stringify(ROLES, null, 2));
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
