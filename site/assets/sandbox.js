@@ -132,6 +132,114 @@
     }).join('') + '</div>';
   }
 
+  /* The experiments that exist on records, as opposed to the seeded samples. Every line
+
+     here comes from the store: what is being measured, how many runs, and the readings
+
+     against their targets. */
+
+  function renderLiveExperiments() {
+
+    var host = document.getElementById('live-exp-grid');
+
+    var note = document.getElementById('live-exp-note');
+
+    if (!host) return;
+
+    fetch('./api/v1/records')
+
+      .then(function (r) { return r.ok ? r.json() : null; })
+
+      .then(function (out) {
+
+        var wanted = ((out && out.records) || []).filter(function (r) {
+
+          return ['sandbox', 'validated', 'productising', 'deployed', 'realised'].indexOf(r.stage) >= 0;
+
+        });
+
+        if (!wanted.length) {
+
+          host.innerHTML = '';
+
+          if (note) note.textContent = 'Nothing is in the sandbox yet. An idea arrives here once Gate 2 ' +
+
+            'admits it, and its experiment is recorded on its own page.';
+
+          return null;
+
+        }
+
+        return Promise.all(wanted.map(function (r) {
+
+          return fetch('./api/v1/records/' + encodeURIComponent(r.code))
+
+            .then(function (x) { return x.ok ? x.json() : null; })
+
+            .then(function (d) { return d && d.record; })
+
+            .catch(function () { return null; });
+
+        })).then(function (full) {
+
+          var cards = [];
+
+          full.filter(Boolean).forEach(function (rec) {
+
+            (rec.experiments || []).forEach(function (x) {
+
+              var runs = x.runs || [];
+
+              var reads = (rec.readings || []).filter(function (r) { return (x.kpi_ids || []).indexOf(r.kpi_id) >= 0; });
+
+              var kpis = (rec.kpis || []).filter(function (k) { return (x.kpi_ids || []).indexOf(k.id) >= 0; });
+
+              cards.push('<article class="experiment-card">' +
+
+                '<p class="exp-code">' + ui.esc(rec.code) + ' \u00b7 ' + ui.esc(rec.stage) + '</p>' +
+
+                '<h4 class="exp-title">' + ui.esc(x.hypothesis) + '</h4>' +
+
+                '<p class="exp-meta">' + runs.length + ' run' + (runs.length === 1 ? '' : 's') +
+
+                  ' \u00b7 ' + (x.closed_at ? 'closed' : 'running') + '</p>' +
+
+                (kpis.length ? '<ul class="exp-kpis">' + kpis.map(function (k) {
+
+                  var r = reads.filter(function (y) { return y.kpi_id === k.id; }).pop();
+
+                  return '<li>' + ui.esc(k.name) + ' \u2014 ' +
+
+                    (r ? ui.esc(String(r.value)) + ' ' + ui.esc(r.unit) + ' (target ' + ui.esc(String(k.target)) + ')'
+
+                       : 'not yet measured') + '</li>';
+
+                }).join('') + '</ul>' : '') +
+
+                '<p class="exp-foot">Recorded by the people who ran it. Gate 3 judges it.</p></article>');
+
+            });
+
+          });
+
+          host.innerHTML = cards.join('');
+
+          if (note) note.textContent = cards.length
+
+            ? 'What the record store holds right now. Every line comes from an experiment somebody ran.'
+
+            : 'Records are in the sandbox but none has an experiment yet.';
+
+        });
+
+      })
+
+      .catch(function () { if (note) note.textContent = 'The record store could not be reached.'; });
+
+  }
+
+
+
   function renderList() {
     var list = P.all();
     var shown = state.filter === 'all' ? list : list.filter(function (e) { return e.outcome.key === state.filter; });
@@ -407,6 +515,8 @@
   }
 
   function boot() {
+    renderLiveExperiments();
+
     var params = new URLSearchParams(window.location.search);
     var id = params.get('e');
     if (id) {

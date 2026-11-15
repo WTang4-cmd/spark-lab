@@ -825,3 +825,28 @@
   color: var(--ink-400, #5a6272);
 }
 .reuse-note strong { color: var(--ink-900, #0a1020); font-weight: 600; }
+
+/* The live experiments on the sandbox page, and the folded samples beneath them. */
+.sbx-samples { margin-top: 26px; }
+.sbx-samples summary {
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+  padding: 10px 0;
+  border-top: 1px solid rgba(10, 16, 32, 0.08);
+}
+.sbx-samples-count { text-transform: none; letter-spacing: 0; }
+.exp-code {
+  font-size: 9.5px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-400, #5a6272);
+  margin: 0 0 6px;
+}
+.exp-title { font-size: 13.5px; line-height: 1.4; margin: 0 0 8px; color: var(--ink-900, #0a1020); }
+.exp-meta { font-size: 11px; color: #0014dc; margin: 0 0 8px; font-weight: 600; }
+.exp-kpis { list-style: none; margin: 0 0 10px; padding: 0; }
+.exp-kpis li { font-size: 11px; padding: 3px 0; color: var(--ink-500, #3d4555); border-top: 1px solid rgba(10,16,32,.05); }
+.exp-foot { font-size: 10px; color: var(--ink-400, #5a6272); margin: 0; font-style: italic; }

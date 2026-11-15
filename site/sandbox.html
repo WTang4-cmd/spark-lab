@@ -6,11 +6,11 @@
 <title>Sandbox · Spark Lab — Experiment Workbench</title>
 <meta name="description" content="The Spark Lab Sandbox is the controlled experimentation environment where an admitted pilot is run, its metrics are read against baseline and target, and the result is recorded. Sandbox validates; it does not deploy, fund or approve." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="./assets/base.css?v=cbed7e9" />
-<link rel="stylesheet" href="./assets/style.css?v=cbed7e9" />
-<link rel="stylesheet" href="./assets/product-components.css?v=cbed7e9" />
-<link rel="stylesheet" href="./assets/catalog.css?v=cbed7e9" />
-<link rel="stylesheet" href="./assets/sandbox.css?v=cbed7e9" />
+<link rel="stylesheet" href="./assets/base.css?v=350f3b1" />
+<link rel="stylesheet" href="./assets/style.css?v=350f3b1" />
+<link rel="stylesheet" href="./assets/product-components.css?v=350f3b1" />
+<link rel="stylesheet" href="./assets/catalog.css?v=350f3b1" />
+<link rel="stylesheet" href="./assets/sandbox.css?v=350f3b1" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -118,8 +118,26 @@
       </div>
       <div class="sbx-filters" id="outcome-filters" role="group" aria-label="Filter by outcome"><!-- rendered --></div>
     </div>
+      <!-- What the record store holds, live. Above the samples because a visitor reading this
+           page should see the system's own state first and the illustration second. -->
+      <div class="sec-head reveal" style="margin-top:28px">
+        <div>
+          <p class="eyebrow">Live</p>
+          <h3 class="mp-title" id="live-exp-h" style="font-size:22px">Experiments on the record</h3>
+        </div>
+      </div>
+      <p class="sbx-note" id="live-exp-note"><!-- rendered --></p>
+      <div class="experiment-grid" id="live-exp-grid"><!-- rendered --></div>
+
+      <!-- The seeded samples, folded away. They are here so the page is not empty before any
+           pilot has run; they are not evidence and they are not the flow. -->
+      <details class="sbx-samples">
+        <summary>Example data <span class="sbx-samples-count" id="sample-count"></span></summary>
+        <p class="sbx-note">Seeded samples so this page has something to show before a pilot has
+          run. Nothing here is a measurement, and the flow above is the one that counts.</p>
     <p class="sbx-note" id="example-note"><!-- rendered --></p>
     <div class="experiment-grid" id="experiment-grid"><!-- rendered --></div>
+      </details>
   </section>
 </main>
 
@@ -152,11 +170,11 @@
 
 <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 
-<script src="./assets/data.js?v=cbed7e9"></script>
-<script src="./assets/catalog-data.js?v=cbed7e9"></script>
-<script src="./assets/catalog-art.js?v=cbed7e9"></script>
-<script src="./assets/sandbox-pilot.js?v=cbed7e9"></script>
-<script src="./assets/app.js?v=cbed7e9"></script>
-<script src="./assets/sandbox.js?v=cbed7e9"></script>
+<script src="./assets/data.js?v=350f3b1"></script>
+<script src="./assets/catalog-data.js?v=350f3b1"></script>
+<script src="./assets/catalog-art.js?v=350f3b1"></script>
+<script src="./assets/sandbox-pilot.js?v=350f3b1"></script>
+<script src="./assets/app.js?v=350f3b1"></script>
+<script src="./assets/sandbox.js?v=350f3b1"></script>
 </body>
 </html>
