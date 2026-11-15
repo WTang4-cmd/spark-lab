@@ -7,13 +7,13 @@
      scored_by[], decision (advance · park · reject), decision_reason, decided_at
 
    §7.3  G1 Prioritise — "Is this worth scarce capacity?"
-         decision rights: Foundry Lead + panel
-   §3.3  Accountable: Foundry Lead (= DGM in CHG Well Construction)
+         decision rights: DGM + panel
+   §3.3  Accountable: DGM (= DGM in CHG Well Construction)
          Responsible: scorer panel — TDM, BLM, HRM
    §7.2  `prioritised` — "Scored by >=3 (incl. 1 SME), decision = advance"
          target 10 days
    I2    transition to `prioritised` requires >=3 scores AND a recorded decision
-   I9    the decision may be overridden by the Foundry Lead in either direction,
+   I9    the decision may be overridden by the DGM in either direction,
          but an override must NOT remove or alter the recorded scores — it
          overrides the verdict, not the evidence
 
@@ -289,7 +289,7 @@
         decided_by: esc(d.decided_by).trim(),
         /* §5.2.3 stores the decision alongside the scores; I9 keeps scores intact */
         override: overrode,
-        override_label: overrode ? 'Overridden by the Foundry Lead' : null,
+        override_label: overrode ? 'Overridden by the DGM' : null,
         panel_verdict: panel.verdict ? panel.verdict.label : null,
         panel_average: panel.average,
         weighted_total: panel.weighted_total,

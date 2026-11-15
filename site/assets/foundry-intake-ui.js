@@ -374,7 +374,7 @@
       { key: 'Problem',         value: r.problem_statement, wide: true },
       { key: 'Business Value',  value: d.business_value },
       { key: 'Alignment',       value: alignmentLabel(r.priority_id) },
-      { key: 'Owner',           value: 'Unassigned — the Foundry Lead assigns the owner at Gate 1' },
+      { key: 'Owner',           value: 'Unassigned — the DGM assigns the owner at Gate 1' },
       { key: 'Suggested Stage', value: d.suggested_stage + ' · ' + d.complexity + ' complexity · ' + d.risk + ' risk' },
       { key: 'Suggested Next Step', value: n.label + ' — ' + n.reason, wide: true, step: n.key }
     ];

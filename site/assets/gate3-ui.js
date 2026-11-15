@@ -182,7 +182,7 @@
           '<div class="gate2-verdict" data-outcome="' + (v.decision === 'validate' ? 'validated' : 'running') + '">' + ui.esc(v.decision_label) + '</div>' +
           '<div class="assessment-rows" style="margin-top:14px">' +
             '<div class="assessment-row"><span class="assessment-key">Outcome</span><span class="assessment-value">' + ui.esc(v.outcome) + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Project Owner</span><span class="assessment-value">' + ui.esc(v.decided_by) + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">BLM</span><span class="assessment-value">' + ui.esc(v.decided_by) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Independent reviewer</span><span class="assessment-value">' + ui.esc(v.reviewed_by) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Peer review</span><span class="assessment-value">' + ui.esc((G.PEER[v.peer_review_state] || {}).label || v.peer_review_state) + '</span></div>' +
           '</div>' +
@@ -202,7 +202,7 @@
             '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
             '<span class="gate2-rec-note">' + ui.esc(a.recommendation.reason) + '</span></div>' +
           (a.i3_satisfied ? '' : '<p class="g3-blocker">Invariant I3 is not satisfied — validation is blocked until a reproducibility artefact exists.</p>') +
-          inputRow('Project Owner <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
+          inputRow('BLM <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
           inputRow('Independent Reviewer <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" placeholder="someone other than the owner"', '', 'A review by the same person who owns the result is not a review.') +
           '<div class="field"><label>Peer review state</label><select class="wb-metric-input" id="g3-peer">' +
             Object.keys(G.PEER).map(function (k) {

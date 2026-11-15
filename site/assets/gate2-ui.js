@@ -170,7 +170,7 @@
       ? '<strong>Example admissions.</strong> ' + examples + ' of these were seeded so the queue can be demonstrated before real ' +
         'submissions exist. Decisions you record here are stored for the session only, and nothing is a real governance outcome. '
       : '') +
-      'Gate 2 does not score or decide. It shows the required evidence, states its readiness, and records the Domain Owner\u2019s call.';
+      'Gate 2 does not score or decide. It shows the required evidence, states its readiness, and records the BLM\u2019s call.';
 
     if (!shown.length) {
       $('#gate2-grid').innerHTML = '<p class="sbx-note">Nothing in the queue with that status.</p>';
@@ -404,13 +404,13 @@
     } else {
       decisionPanel =
         '<section class="wb-panel">' +
-          '<p class="wb-h">Domain Owner decision</p>' +
+          '<p class="wb-h">BLM decision</p>' +
           '<div class="gate2-readiness" data-rec="' + ui.esc(prep.recommendation.key) + '">' +
             '<span class="gate2-rec-key">Spark Lab readiness</span>' +
             '<span class="gate2-rec-val">' + ui.esc(prep.recommendation.label) + '</span>' +
             '<span class="gate2-rec-note">' + ui.esc(prep.recommendation.reason) + '</span>' +
           '</div>' +
-          '<p class="gate2-advisory">This is a readiness statement, not a decision. The decision below belongs to the Domain Owner.</p>' +
+          '<p class="gate2-advisory">This is a readiness statement, not a decision. The decision below belongs to the BLM.</p>' +
 
           '<div class="field" style="margin-top:16px">' +
             '<label>Decision</label>' +
@@ -444,7 +444,7 @@
 
           '<div class="field">' +
             '<label for="g2-decided-by">Decided by <span class="gate2-req">required</span></label>' +
-            '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" placeholder="Domain Owner, e.g. Sarah Chen" />' +
+            '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" placeholder="BLM, e.g. Sarah Chen" />' +
           '</div>' +
 
           '<div class="field">' +
@@ -569,7 +569,7 @@
       if (a === 'g2-record') {
         var picked = document.querySelector('input[name="g2-decision"]:checked');
         if (!picked) {
-          ui.toast('Choose a decision', 'Admit, defer, or decline — the Domain Owner picks one.');
+          ui.toast('Choose a decision', 'Admit, defer, or decline — the BLM picks one.');
           return;
         }
         var entry = G.record(state.item.code, {

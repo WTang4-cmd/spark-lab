@@ -455,7 +455,7 @@ Credit where due: [cadence `MockLLM`/`OpenAILLM`](https://github.com/rohitguta24
 #### Gate 3 — Validate
 
 Architecture §7.3: *"Did it actually work, reproducibly?"* — evidence required: test runs,
-metrics before/after, reproducibility artefact, peer review. **Decision rights: Domain Owner
+metrics before/after, reproducibility artefact, peer review. **Decision rights: BLM
 + reviewer.** §3.3 adds HSE/Risk as consulted when the experiment is ops-facing.
 
 **Invariant I3 is enforced as a hard gate, not as advice:**
@@ -473,7 +473,7 @@ a notebook but no pinned commit — a notebook alone is not reproducible.
 | Reproducibility Artefact | notebook **and** a pinned commit or digest | neither present (I3) |
 | Peer Review | independently reviewed | challenged, or not reviewed |
 
-**The reviewer may not be the Domain Owner.** A validation naming the same person twice is
+**The reviewer may not be the BLM.** A validation naming the same person twice is
 refused, because a review by the owner of the result is not a review.
 
 Additional gates: disagreeing runs are graded *inconclusive* and cannot be validated (the
@@ -523,7 +523,7 @@ engines, not sequential steps, so their counts are shown as a mix with no implie
 #### Gate 2 — Admit to Sandbox
 
 Architecture §7.3: *"Can we test this in 6 weeks?"* — evidence required: hypothesis,
-data access, environment, effort estimate. **Decision rights: the Domain Owner.**
+data access, environment, effort estimate. **Decision rights: the BLM.**
 Responsible: Sandbox Engineer.
 
 **This module draws a hard line that the rest of the flow does not.** Gate 1 asks the
@@ -531,10 +531,10 @@ system to prioritise and recommend. Gate 2 is a *decision*, and the decision bel
 a named human. So `gate2.js` does two separate things and never blurs them:
 
 1. `prepare()` — grades the four required evidence items and states a readiness. Advisory.
-2. `record()` — writes down the Domain Owner's decision, **who** made it, **when**, and
+2. `record()` — writes down the BLM's decision, **who** made it, **when**, and
    **why**. That record is the audit trail (§7.4).
 
-The UI enforces the same separation: the panel is headed *Domain Owner decision*, the
+The UI enforces the same separation: the panel is headed *BLM decision*, the
 readiness is labelled *"This is a readiness statement, not a decision"*, and recording a
 decision requires **both a named decider and a reason** — an unnamed decision is refused.
 
@@ -544,7 +544,7 @@ decision requires **both a named decider and a reason** — an unnamed decision 
 | Needs Domain Review | exactly one item is Low — the owner judges whether it can be cleared |
 | Evidence Incomplete | two or more items Low, or no measurable metric |
 
-| Decision (the Domain Owner's) | Effect |
+| Decision (the BLM's) | Effect |
 |---|---|
 | **Admit To Sandbox** | transitions `prioritised → sandbox` |
 | **Defer For More Evidence** | stays in the queue |

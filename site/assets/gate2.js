@@ -4,16 +4,16 @@
    Architecture §7.3:
      G2 Admit to Sandbox — "Can we test this in 6 weeks?"
        evidence required: hypothesis, data access, environment, effort estimate
-       decision rights:   Project Owner
+       decision rights:   BLM
      Responsible: Sandbox Engineer · Consulted: Platform Ops, Data Steward
 
    IMPORTANT DISTINCTION
      Gate 1 asks the system to PRIORITISE and RECOMMEND.
      Gate 2 is a DECISION, and that decision belongs to a named human — the
-     Project Owner. This module therefore does two separate things and never
+     BLM. This module therefore does two separate things and never
      blurs them:
        1. prepare()  — assembles the evidence and states readiness. Advisory.
-       2. record()   — writes down the Project Owner's decision, who made it,
+       2. record()   — writes down the BLM's decision, who made it,
                        when, and why. That record is the audit trail (§7.4).
 
    The outcome state is `admitted` or `parked`. "Parked" is deliberate: §7.5
@@ -44,7 +44,7 @@
     parked:    { key: 'parked',    label: 'Parked' }
   };
 
-  /* The three things a Project Owner can do. Kept to plain language on purpose. */
+  /* The three things a BLM can do. Kept to plain language on purpose. */
   var DECISIONS = [
     { key: 'admit',  label: 'Admit To Sandbox',   outcome: 'admitted',
       help: 'The evidence is sufficient — admit the pilot and name the Sandbox Engineer.' },
@@ -168,7 +168,7 @@
     } else if (weeks > marginalWeeks) {
       effort = { level: LEVELS.LOW, note: 'the stated duration is ' + dur + ', well beyond the ' + windowWeeks + '-week admission window' };
     } else if (weeks > windowWeeks) {
-      /* a marginal overrun is the Project Owner's call, not an automatic failure */
+      /* a marginal overrun is the BLM's call, not an automatic failure */
       effort = { level: LEVELS.MEDIUM, note: 'the stated duration is ' + dur + ', which overruns the ' + windowWeeks + '-week window slightly' };
     } else if (weeks <= comfortableWeeks && scopeBreadth <= 2) {
       effort = { level: LEVELS.HIGH, note: 'a ' + dur + ' pilot at ' + esc(a.business_scope_label).toLowerCase() + ' fits inside ' + windowWeeks + ' weeks' };
@@ -201,7 +201,7 @@
       var which = EVIDENCE.filter(function (e) { return evidence[e.key].level === LEVELS.LOW; })[0];
       recommendation = {
         key: 'review', label: RECOMMENDATION.review.label,
-        reason: which.label + ' is the gap — the Project Owner decides whether it can be cleared inside the window'
+        reason: which.label + ' is the gap — the BLM decides whether it can be cleared inside the window'
       };
     } else {
       recommendation = {
@@ -238,7 +238,7 @@
     try { window.sessionStorage.setItem(DECISION_KEY, JSON.stringify(map)); } catch (e) {}
   }
 
-  /* Record the Project Owner's decision. `decided_by` is required — a decision
+  /* Record the BLM's decision. `decided_by` is required — a decision
      with no accountable name is not a decision. */
   /* The identifier is the record code. It was called an admission code, which made it
      look like a second numbering scheme alongside the record; there is only one, and

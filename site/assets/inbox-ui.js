@@ -215,7 +215,7 @@
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
       { t: 'The panel scores', d: 'TDM, BLM, D&A Lead and Finance Controller score value, feasibility, effort, risk and confidence' },
-      { t: 'The Foundry Lead decides', d: 'Advance or park, with a reason — and can override the panel' }
+      { t: 'The DGM decides', d: 'Advance or park, with a reason — and can override the panel' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
         '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
@@ -442,7 +442,7 @@
         '<div class="gate2-verdict" data-outcome="' + (rec.decision === 'advance' ? 'validated' : 'failed') + '">' +
           ui.esc(rec.decision === 'advance' ? 'Advanced' : 'Parked') + '</div>' +
         (a.i2.scores && a.i2.scores.length && rec.__override
-          ? '<p class="ib-override" style="margin-top:12px">Overridden by the Foundry Lead</p>' : '') +
+          ? '<p class="ib-override" style="margin-top:12px">Overridden by the DGM</p>' : '') +
         '<div class="assessment-rows" style="margin-top:14px">' +
           '<div class="assessment-row"><span class="assessment-key">Panel average</span><span class="assessment-value">' + ui.esc(String(panel.average == null ? '—' : panel.average)) + ' of 5</span></div>' +
           '<div class="assessment-row"><span class="assessment-key">Panel verdict</span><span class="assessment-value">' + ui.esc(panel.verdict ? panel.verdict.label : '—') + '</span></div>' +
@@ -454,7 +454,7 @@
         '</div>' +
         '<p class="wb-disclaimer">The scores above are the evidence and are never altered by a decision. ' +
           'An override changes the verdict, not the record.</p></section>'
-      : '<section class="wb-panel"><p class="wb-h">Foundry Lead decision</p>' +
+      : '<section class="wb-panel"><p class="wb-h">DGM decision</p>' +
         '<div class="gate2-readiness" data-rec="' + (panel.verdict && panel.verdict.key === 'advance' ? 'sandbox' : 'clarify') + '">' +
           '<span class="gate2-rec-key">Panel position</span>' +
           '<span class="gate2-rec-val">' + ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored') + '</span>' +
@@ -462,7 +462,7 @@
             ? 'Once three scores exist the panel position is calculated from them.'
             : 'Average ' + panel.average + ' of 5 across ' + panel.count + ' scores. A neutral threshold of ' + panel.threshold + ' is used, and the Lead may depart from it.') + '</span></div>' +
         '<div class="field" style="margin-top:14px"><label>Decided by <span class="gate2-req">required</span></label>' +
-          '<input class="wb-metric-input" id="ib-by" maxlength="80" placeholder="Foundry Lead (DGM)" /></div>' +
+          '<input class="wb-metric-input" id="ib-by" maxlength="80" placeholder="DGM" /></div>' +
         '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
           '<textarea class="wb-textarea" id="ib-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
         '<label class="ib-override-switch"><input type="checkbox" id="ib-override" />' +

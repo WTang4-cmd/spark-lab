@@ -218,7 +218,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('the low fixture really is a low panel result',
     eng.lowPanelVerdict === 'Park' && eng.lowAverage < 3, eng.lowPanelVerdict + ' @ ' + eng.lowAverage);
   check('a low panel result advanced anyway is marked as an override',
-    eng.ovrOverride === true && /Overridden by the Foundry Lead/.test(eng.ovrLabel), eng.ovrLabel);
+    eng.ovrOverride === true && /Overridden by the DGM/.test(eng.ovrLabel), eng.ovrLabel);
   check('the override records what the panel actually said',
     eng.ovrPanelVerdict === 'Park', eng.ovrPanelVerdict);
   check('a high panel result parked anyway is also an override', eng.reverseOverride === true);

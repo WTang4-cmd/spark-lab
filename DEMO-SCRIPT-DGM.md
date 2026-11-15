@@ -159,7 +159,7 @@
 
 **Screen**: the Gate 2 page
 
-> And this is where it currently sits: **"Waiting on a Domain Owner."** That is the real state of
+> And this is where it currently sits: **"Waiting on a BLM."** That is the real state of
 > this record, not a demo effect.
 >
 > In other words: the idea exists, the baseline exists — but **nobody has claimed the experiment
@@ -171,7 +171,7 @@
 > validation, and it requires **reproducibility** — someone else has to be able to repeat what you
 > documented.
 
-> One hard rule: **the reviewer cannot be the Domain Owner.** You do not get to validate your own
+> One hard rule: **the reviewer cannot be the BLM.** You do not get to validate your own
 > experiment.
 
 ---
@@ -227,7 +227,7 @@
 > flagged it as we went.
 >
 > **Three: there is exactly one decision I need from you** — for the Chengdu visitor experience,
-> who is the Domain Owner who claims the experiment?
+> who is the BLM who claims the experiment?
 
 ---
 
