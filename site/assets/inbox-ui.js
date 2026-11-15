@@ -148,6 +148,97 @@
     }).join('');
   }
 
+
+  /* ------------------------------------------------------------ experiment ---
+     The sandbox is where an idea stops being a proposal. An experiment is started with a
+     hypothesis, runs are recorded as they happen, readings are the numbers, and closing it is
+     not a verdict - Gate 3 decides that, and this says so on the panel.
+
+     Everything here posts to an append-only endpoint. There is no edit and no delete, because a
+     run that can be changed afterwards is not a record of anything. */
+  function renderExperiment(rec) {
+    var host = document.getElementById('ib-experiment');
+    if (!host) return;
+    if (!rec) { host.innerHTML = ''; return; }
+
+    var inSandbox = rec.stage === 'sandbox';
+    var exps = rec.experiments || [];
+    var readings = rec.readings || [];
+    var kpis = rec.kpis || [];
+
+    if (!inSandbox && !exps.length) { host.innerHTML = ''; return; }
+
+    var parts = [];
+    parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
+      '<span class="gate2-opt">' + (inSandbox ? 'this is what Gate 3 will judge' : 'closed') + '</span></p>');
+
+    if (!exps.length) {
+      parts.push('<p class="sbx-note">No experiment yet. State what would prove this wrong; Gate 3 ' +
+        'judges the result, so the person who runs it does not also grade it.</p>');
+      parts.push('<div class="ib-field" style="margin-top:10px"><label for="ib-exp-hyp">Hypothesis</label>' +
+        '<input class="wb-metric-input" id="ib-exp-hyp" maxlength="300" ' +
+        'placeholder="If we do X, then Y should move from its baseline towards its target" /></div>');
+      parts.push('<div class="wb-actions" style="margin-top:10px">' +
+        '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-start">Start the experiment</button></div>');
+    } else {
+      exps.forEach(function (x) {
+        var open = !x.closed_at;
+        parts.push('<div class="ib-exp">' +
+          '<div class="ib-exp-head"><strong>' + ui.esc(x.hypothesis) + '</strong>' +
+            '<span class="ib-exp-state">' + (open ? 'running' : 'closed') + '</span></div>' +
+          '<p class="sbx-note">Measuring ' + ui.esc((x.kpi_ids || []).join(', ')) +
+            ' · ' + (x.runs || []).length + ' run' + ((x.runs || []).length === 1 ? '' : 's') + '</p>');
+
+        if ((x.runs || []).length) {
+          parts.push('<div class="ib-exp-runs">' + x.runs.map(function (r) {
+            return '<div class="ib-exp-run"><span>' + ui.esc(r.params_hash) + '</span>' +
+              '<span class="ib-run-out" data-out="' + ui.esc(r.outcome) + '">' + ui.esc(r.outcome) + '</span></div>';
+          }).join('') + '</div>');
+        }
+
+        if (open) {
+          parts.push('<div class="ib-score-form" style="margin-top:12px">' +
+            '<div class="ib-field"><label for="ib-run-params">Parameters</label>' +
+              '<input class="wb-metric-input" id="ib-run-params" maxlength="80" placeholder="what was run" /></div>' +
+            '<div class="ib-field"><label for="ib-run-outcome">Outcome</label>' +
+              '<select class="wb-metric-input" id="ib-run-outcome">' +
+                '<option value="passed">passed</option><option value="failed">failed</option>' +
+                '<option value="inconclusive">inconclusive</option></select></div>' +
+            (kpis.length ? '<div class="ib-field"><label for="ib-read-kpi">Reading</label>' +
+              '<select class="wb-metric-input" id="ib-read-kpi">' + kpis.map(function (k) {
+                return '<option value="' + ui.esc(k.id) + '">' + ui.esc(k.name) + ' (' + ui.esc(k.unit) + ')</option>';
+              }).join('') + '</select></div>' +
+              '<div class="ib-field"><label for="ib-read-val">Value</label>' +
+              '<input class="wb-metric-input" id="ib-read-val" type="number" step="any" placeholder="number" /></div>' : '') +
+            '</div>' +
+            '<div class="wb-actions" style="margin-top:10px">' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-run-add" data-exp="' + ui.esc(x.id) + '">Add a run</button>' +
+              (kpis.length ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-read-add" data-exp="' + ui.esc(x.id) + '">Record the reading</button>' : '') +
+              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
+            '</div>');
+        }
+        parts.push('</div>');
+      });
+    }
+
+    if (readings.length) {
+      parts.push('<p class="wb-h" style="margin-top:16px">What it measured</p>' +
+        '<div class="ib-readings">' + readings.map(function (r) {
+          var k = kpis.filter(function (x) { return x && x.id === r.kpi_id; })[0] || {};
+          var target = k.target != null ? ' (target ' + k.target + ' ' + ui.esc(k.unit) + ')' : '';
+          return '<div class="ib-reading"><span>' + ui.esc(k.name || r.kpi_id) + '</span>' +
+            '<strong>' + ui.esc(String(r.value)) + ' ' + ui.esc(r.unit) + '</strong>' +
+            '<span class="ib-reading-t">' + ui.esc(target.trim()) + '</span>' +
+            '<span class="ib-reading-by">' + ui.esc(r.by || '') + '</span></div>';
+        }).join('') + '</div>');
+    }
+
+    parts.push('<p class="wb-disclaimer">Closing the experiment records what happened. It does not ' +
+      'decide whether it worked — Gate 3 does, and the recommendation there is computed from these ' +
+      'readings first.</p></section>');
+    host.innerHTML = parts.join('');
+  }
+
   function renderSixPages(rec) {
     var host = document.getElementById('ib-sixpages');
     if (!host) return;
@@ -400,8 +491,9 @@
 
   function renderWorkbench() {
 
-    renderScoringAs(rec);
     var rec = state.current;
+    renderScoringAs(rec);
+    renderExperiment(rec);
     var a = R.assess(rec, rec.__dup);
     var decided = rec.decision && rec.decision !== 'none';
 
@@ -756,6 +848,54 @@
 
 
          some people use a trackpad and some use a finger. */
+        /* ---------------------------------------------------- experiment actions
+           Each one posts and then re-reads the record, so what the panel shows afterwards is
+           what the server stored rather than what the page hoped for. */
+        if (a === 'ib-exp-start' || a === 'ib-run-add' || a === 'ib-read-add' || a === 'ib-exp-close') {
+          var expId = b.getAttribute('data-exp');
+          var url = './api/v1/records/' + encodeURIComponent(state.current.code);
+          var payload = null;
+
+          if (a === 'ib-exp-start') {
+            var hyp = (document.getElementById('ib-exp-hyp') || {}).value || '';
+            if (!hyp.trim()) { ui.toast('Say what would prove it wrong', 'An experiment needs a hypothesis.'); return; }
+            url += '/experiments';
+            payload = { hypothesis: hyp };
+          } else if (a === 'ib-run-add') {
+            var params = (document.getElementById('ib-run-params') || {}).value || '';
+            if (!params.trim()) { ui.toast('Name the parameters', 'A run without them cannot be repeated.'); return; }
+            url += '/experiments/' + encodeURIComponent(expId) + '/runs';
+            payload = { params_hash: params, outcome: (document.getElementById('ib-run-outcome') || {}).value || 'passed' };
+          } else if (a === 'ib-read-add') {
+            var kpiId = (document.getElementById('ib-read-kpi') || {}).value || '';
+            var raw = (document.getElementById('ib-read-val') || {}).value || '';
+            if (raw === '') { ui.toast('Enter the reading', 'A number, in the indicator\'s own unit.'); return; }
+            var kpi = (state.current.kpis || []).filter(function (k) { return k && k.id === kpiId; })[0] || {};
+            url += '/readings';
+            payload = { kpi_id: kpiId, value: Number(raw), unit: kpi.unit };
+          } else {
+            url += '/experiments/' + encodeURIComponent(expId) + '/close';
+            payload = { note: 'closed from the record page' };
+          }
+
+          fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload) }).then(function (r) {
+            return r.json().then(function (body) { return { ok: r.ok, body: body }; });
+          }).then(function (out) {
+            if (!out.ok) {
+              ui.toast('The record refused that',
+                (out.body && (out.body.detail || out.body.error)) || 'nothing was recorded');
+              return;
+            }
+            state.current = out.body.record || state.current;
+            renderWorkbench();
+            ui.toast('Recorded', a === 'ib-exp-start' ? 'The experiment is running.'
+              : a === 'ib-run-add' ? 'Run added.'
+              : a === 'ib-read-add' ? 'Reading stored against its indicator.'
+              : 'The experiment is closed. Gate 3 decides what it means.');
+          }).catch(function (err) { ui.toast('Could not reach the record', err.message); });
+          return;
+        }
         if (a === 'ib-add-score') {
         var score = readScore();
         var v = R.validateScore(score);
@@ -871,7 +1011,7 @@
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
         '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
         '<div id="ib-stagebar" class="ib-stagebar"></div>' +
-          '<div id="ib-tenets"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
+          '<div id="ib-tenets"></div><div id="ib-experiment"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
       renderStageBar(state.current);
         renderSixPages(state.current);
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();

@@ -697,6 +697,50 @@ const server = http.createServer((req, res) => {
        block - and a phone photo's EXIF carries the coordinates of where it was
        taken. Nothing here accepts a file the client names; the id is generated and
        the extension comes from the magic bytes, not from the filename. */
+        /* -------------------------------------------------------------- experiments
+             An experiment is a hypothesis being tested; its runs are what was tried and how each
+             ended. Both are appended, and both carry who did it and when, so neither can be
+             written by a client that names itself. The store holds the rules; these are the way
+             in. */
+        const EXP_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/experiments$/;
+        const RUN_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/experiments\/([A-Za-z0-9-]{1,40})\/runs$/;
+        const CLOSE_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/experiments\/([A-Za-z0-9-]{1,40})\/close$/;
+        const expMatch = EXP_ROUTE.exec(pathname);
+        const runMatch = RUN_ROUTE.exec(pathname);
+        const closeMatch = CLOSE_ROUTE.exec(pathname);
+
+        if (expMatch || runMatch || closeMatch) {
+          const code = (expMatch || runMatch || closeMatch)[1];
+          if (req.method !== 'POST') {
+            return json(405, { error: 'experiments and runs are appended, never edited' });
+          }
+          return readBody(16 * 1024).then((body) => {
+            if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+            const who = resolveActor(req);
+            const rec = store.getRecord(code);
+            if (!rec) return json(404, { error: 'No record with code ' + code });
+            /* The same rule as readings: the people who run the experiment record what it did,
+               not the panel that will judge it. */
+            if (who.actor && !isReaderOf(rec, who.actor)) {
+              return json(403, { error: 'not your experiment',
+                detail: 'Experiments are run by the idea owner or a contributor. ' +
+                        who.actor + ' is neither for ' + code + '.' });
+            }
+            const call = expMatch
+              ? store.startExperiment(code, body || {}, who.actor)
+              : runMatch
+                ? store.addRun(code, runMatch[2], body || {}, who.actor)
+                : store.closeExperiment(code, closeMatch[2], body || {}, who.actor);
+            return call.then((out) => {
+              if (out && out.error) {
+                return json(out.status || 400, { error: out.error, detail: out.detail, known: out.known });
+              }
+              return json(201, { record: out.record, experiment: out.experiment, run: out.run });
+            });
+          });
+        }
+
+
     const PHOTO_ROUTE = /^\/api\/v1\/records\/([A-Za-z0-9._-]{1,64})\/photos(?:\/([A-Za-z0-9-]{8,64}))?$/;
     const photoMatch = PHOTO_ROUTE.exec(pathname);
 
