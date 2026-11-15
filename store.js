@@ -279,7 +279,7 @@ function updateRecord(code, patch, actor, opts) {
     const now = new Date().toISOString();
     const allowed = ['title', 'problem_statement', 'hypothesis', 'stage', 'status', 'priority_id',
       'domain', 'type', 'maturity', 'sensitivity', 'owner_id', 'sponsor_id',
-      'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs',
+      'value_thesis', 'kpis', 'capex_usd', 'categories', 'linked_assets', 'artefacts', 'external_refs',
       'derived', 'observations', 'blockers',
       /* `experiments` is absent for the same reason `readings` is: an experiment carries
          who started it, when, and what it measured, and a wholesale PATCH would let the

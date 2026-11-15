@@ -267,6 +267,15 @@
         '</div>' +
         '<p class="sbx-note">Ace writes all six sections. Paste what it returns, as text or as JSON; where it does ' +
           'not know a number it says so, and a missing number is better than an invented one.</p>' +
+        /* The company AI cannot be called from here, so the page hands over a prompt built from
+           the record instead. The author copies it into a tool they are allowed to use, and pastes
+           the result back into the box below. */
+        '<div class="ib-prompt">' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-prompt">Show the prompt</button>' +
+          '<span class="ib-prompt-warn">Copy it into an approved AI tool. Do not paste confidential data ' +
+            'into one that is not.</span>' +
+        '</div>' +
+        '<textarea id="ib-prompt-text" class="wb-textarea" rows="10" readonly hidden></textarea>' +
         '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +
           'maxlength="20000" placeholder="Paste the six pages here: the text, or a JSON object with what_and_why, evidence, design, results, worth and next.">' +
           ui.esc(text) + '</textarea>' +
@@ -857,6 +866,37 @@
         return;
       }
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
+      /* The capital figure decides whether the six pages are needed at all. Saved on its own, so a
+         half-typed figure is never sent with a decision. */
+      if (a === 'ib-capex-save') {
+        var capEl = document.getElementById('ib-capex');
+        if (!capEl) return;
+        var rawCap = String(capEl.value || '').trim();
+        patch(state.current.code, { capex_usd: rawCap === '' ? null : Number(rawCap) }).then(function (res) {
+          if (res && res.error) { ui.toast('The record refused that', res.detail || res.error); return; }
+          state.current = (res && res.record) || state.current;
+          renderSixPages(state.current);
+          ui.toast('Saved', rawCap === '' ? 'No capital figure recorded.'
+            : 'Capital of $' + Number(rawCap).toLocaleString() + ' recorded.');
+        }).catch(function (err) { ui.toast('Could not save', err.message); });
+        return;
+      }
+      
+      /* The company AI cannot be called from here, so the page hands over a prompt built from the
+         record. Shown rather than copied silently: the clipboard is not available everywhere, and
+         the author may want to read it before pasting it anywhere. */
+      if (a === 'ib-prompt') {
+        var box = document.getElementById('ib-prompt-text');
+        if (!box) return;
+        var maker = window.SPARKLAB_SIXPAGER_PROMPT;
+        if (!maker) { ui.toast('The prompt could not be built', 'The module did not load.'); return; }
+        box.value = maker.build(state.current);
+        box.hidden = false;
+        box.focus();
+        box.select();
+        return;
+      }
+      
       if (a === 'ib-sixpages-save') {
 
         var ta = document.getElementById('ib-sixpages-text');

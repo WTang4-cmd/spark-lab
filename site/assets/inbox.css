@@ -434,3 +434,19 @@
 .ib-capex label { font-size: 9px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-400, #5a6272); }
 .ib-capex input { width: 130px; }
 .ib-capex-note { font-size: 11px; color: var(--ink-500, #3d4555); flex: 1 1 200px; }
+
+/* The prompt the author copies into an approved AI tool, and the warning that goes with it. */
+.ib-prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 8px;
+}
+.ib-prompt-warn {
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #9a6a00;
+  flex: 1 1 240px;
+}
+#ib-prompt-text { margin-bottom: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
