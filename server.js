@@ -1061,26 +1061,14 @@ const server = http.createServer((req, res) => {
 
              gate's own deciders. */
 
-          const stopping = body.stage === 'parked' || body.stage === 'rejected';
-
-          /* Which seat's authority this used. A TDM stopping a productising record is acting on
 
 
-             Gate 4's rights, not Gate 5's, and the audit should say that rather than leaving a
-
-
-             reader to infer it from the gate name. */
-
-
-          const stoppingSeat = stopping
-
-
-            ? (actorRoles.find((r) => ((beforeMove && STOP_DECIDERS[beforeMove.stage]) || []).indexOf(r) >= 0) || null)
-
-
-            : null;
-
-
+            let stoppingSeat = null;
+            const stopping = body.stage === 'parked' || body.stage === 'rejected';
+            if (stopping && beforeMove) {
+              const allowed = STOP_DECIDERS[beforeMove.stage] || [];
+              stoppingSeat = actorRoles.find((r) => allowed.indexOf(r) >= 0) || null;
+            }
           const required = stopping
 
             ? ((beforeMove && STOP_DECIDERS[beforeMove.stage]) || (decidingGate && GATE_DECIDERS[decidingGate]))
@@ -1117,7 +1105,11 @@ const server = http.createServer((req, res) => {
             /* Declared here because the store call below needs it, and it is set inside the
                block that knows which gate this is. */
             let recommendation = null;
-            let gate1Confirmed = null;
+            let gate1Confirmed = null;            /* The seat whose authority allowed a stop, when it is not the gate's own decider. */
+            /* A move that stops a record uses the stopping rights for its stage, and the
+               transition records which seat those rights came from. */
+
+
           if (body && body.stage && actor) {
             const gateForStage = GATE_FOR_STAGE[body.stage];
             /* An escalation is one signature that stands for all of them, which is why it
@@ -1253,7 +1245,18 @@ const server = http.createServer((req, res) => {
             }
           }
 
-                    return store.updateRecord(code, body, actor, { escalated, recommendation, selfSubmitted: body.self_submitted === true, stoppingSeat }).then((result) => {
+                    return store.updateRecord(code, body, actor, {
+                      escalated, recommendation,
+                      selfSubmitted: body.self_submitted === true,
+                      /* Worked out here from the record and the actor, so it cannot depend on a name
+                         declared in a scope this line cannot see. */
+                      stoppingSeat: (function () {
+                        if (!body || (body.stage !== 'parked' && body.stage !== 'rejected')) return null;
+                        const b = store.getRecord(code);
+                        const allowed = (b && STOP_DECIDERS[b.stage]) || [];
+                        return rolesOf(actor).find((r) => allowed.indexOf(r) >= 0) || null;
+                      })()
+                    }).then((result) => {
           if (result && result.error) {
             /* A refused transition is a conflict with the record's current state, not a
                missing record. Answering 404 for it taught the caller to go looking for a
