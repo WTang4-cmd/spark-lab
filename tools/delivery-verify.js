@@ -211,6 +211,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           actual_value: 380000, unit: 'USD', baseline_source: 'ledger', measurement_method: 'finance',
           period: 'Q3 2026', validated_by: 'F. Partner', validated_at: '2026-10-15', adoption: { users: 11 } } }
     ]) {
+      /* Gate 3 checks the evidence now, so the walk has to make some before it can leave
+         the sandbox. Bypassing the gate here would have proved nothing about the path. */
+      if (step.stage === 'validated') {
+        const ob = { 'content-type': 'application/json', 'x-sparklab-actor': 'WLoop' };
+        const at = base + '/api/v1/records/' + created.code;
+        const post = (p2, body) => fetch(at + p2, { method: 'POST', headers: ob, body: JSON.stringify(body) });
+        const e = await (await post('/experiments', { hypothesis: 'One coupled solve halves the time' })).json();
+        const xid = e && e.experiment && e.experiment.id;
+        if (xid) {
+          await post('/experiments/' + xid + '/runs', { params_hash: 'cfg-1', outcome: 'passed' });
+          await post('/readings', { kpi_id: (e.record.kpis || [])[0].id, value: 2, unit: 'h' });
+          await post('/experiments/' + xid + '/close', { note: 'closed by the fixture' });
+        }
+      }
       const res = await patch(step);
       if (res && res.error) {
         console.log('  setup failed at ' + step.stage + ': ' + JSON.stringify(res).slice(0, 200));

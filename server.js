@@ -911,7 +911,10 @@ const server = http.createServer((req, res) => {
             delete body.escalated;
             delete body.decided_by_roles;
             if (actor) delete body.decided_by;
-            if (body.stage && GATE_FOR_STAGE[body.stage]) body.gate = GATE_FOR_STAGE[body.stage];
+            /* The gate recorded on a transition is the one the server derived. A client that
+               writes `gate: 'G3'` on a move that stops a record was putting a gate's name on a
+               decision no gate made. */
+            if (body.stage) body.gate = GATE_FOR_STAGE[body.stage] || null;
           }
 
         /* Two fields are panel actions rather than authoring: scores, and the
@@ -968,7 +971,26 @@ const server = http.createServer((req, res) => {
            2. Some gates belong to a role.
            3. The DGM may decide any gate, with a reason, and the record says it was
               escalated rather than pretending the gate's roles agreed. */
-        const decidingGate = body && body.stage ? (GATE_FOR_STAGE[body.stage] || null) : null;
+        /* Which gate decides this move. A move to a stage with its own gate uses that one; a
+           move that stops a record - parked, rejected - has no target gate, so it is decided at
+           the gate the record is trying to leave. Without this, stopping a record from the
+           sandbox was not a Gate 3 decision at all, and anybody on the panel could do it. */
+        const leavingGate = body && body.stage
+          ? (GATE_FOR_STAGE[body.stage] || null)
+          : null;
+        const currentGate = (() => {
+          const before = store.getRecord(code);
+          if (!before) return null;
+          const next = { prioritised: 'G2', sandbox: 'G3', validated: 'G4',
+            productising: 'G5', deployed: 'G6' };
+          return next[before.stage] || null;
+        })();
+        const decidingGate = leavingGate || currentGate;
+
+        /* The transition records the gate that decided it, derived here. A move that stops a
+           record from the sandbox was recorded with no gate at all, so the audit said nothing
+           about what had been overruled. */
+        if (body && body.stage && decidingGate) body.gate = decidingGate;
         let escalated = false;
         const actorRoles = actor ? rolesOf(actor) : [];
         const holds = (r) => actorRoles.indexOf(r) >= 0;
@@ -1050,6 +1072,33 @@ const server = http.createServer((req, res) => {
                carries a reason and is recorded as escalated rather than as the gate
                agreeing. */
             const requiredSig = gateForStage ? GATE_SIGNATURES[gateForStage] : null;
+
+            /* Stopping a record is a decision too, and it is the one that produces the learning.
+
+               It has to say why - including when the evidence said the experiment worked, because
+
+               'we proved it and are not proceeding' is exactly the case worth writing down. */
+
+            if (decidingGate === 'G3' && (body.stage === 'parked' || body.stage === 'rejected')) {
+
+              if (!body.reason || !String(body.reason).trim()) {
+
+                return json(422, {
+
+                  error: 'stopping needs a reason',
+
+                  detail: 'Say what was learned, or why this is not proceeding. It is the part ' +
+
+                    'somebody reads six months from now.',
+
+                  recommendation: recommendation
+
+                });
+
+              }
+
+            }
+
             /* The system answers the Gate 3 question first, from the readings. A departure from
                that answer is allowed, but not silently: it has to say why. */
             if (decidingGate === 'G3') {

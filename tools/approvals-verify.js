@@ -71,6 +71,27 @@ async function boot() {
 (async () => {
   const srv = await boot();
   try {
+
+    /* Gate 3 now checks the evidence, so a suite that wants a validated record has to make one:
+       an experiment, a run, a reading against an approved indicator, and a close. Anything less and
+       the gate is right to refuse - which is the behaviour the fixtures are here to exercise. */
+    /* Gate 3 now checks the evidence, so a suite that wants a validated record has to make one:
+       an experiment, a run, a reading against an approved indicator, and a close. Anything less
+       and the gate is right to refuse - which is the behaviour under test. */
+    const satisfyG3 = async (code, who) => {
+      const base = '/api/v1/records/' + code;
+      const at = (p, b) => req('PATCH', p, b, who);
+      const post = (p, b) => req('POST', p, b, who);
+      await at(base, { kpis: [{ id: 'k1', name: 'Calibration time', unit: 'h', baseline: 8, target: 2 }] });
+      const e = await post(base + '/experiments', { hypothesis: 'One coupled solve halves the time' });
+      const id = e.json && e.json.experiment && e.json.experiment.id;
+      if (!id) return;
+      await post(base + '/experiments/' + id + '/runs', { params_hash: 'cfg-1', outcome: 'passed' });
+      await post(base + '/readings', { kpi_id: 'k1', value: 2, unit: 'h' });
+      await post(base + '/experiments/' + id + '/close', { note: 'closed by the fixture' });
+    };
+
+
     /* Walk a record to the point where a two-signature gate applies. The sandbox exit is
        enforced, so the proposal has to be on the record first. */
     const created = (await req('POST', '/api/v1/records', {
@@ -83,6 +104,26 @@ async function boot() {
       owner_id: 'OWNER', sponsor_id: 'SPONSOR' });
     await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TDGM');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
+
+    /* Stopping a record is a decision, and it was the unguarded side: the decider check keyed
+       on the target stage, and parked corresponds to no gate, so any panel member could stop a
+       sandbox record and the transition was given whichever gate the client typed. */
+    const stopByTdm = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'parked', gate: 'G3', reason: 'not now' }, 'TTDM');
+    check('a TDM cannot stop a record that only the coordinator may judge',
+      stopByTdm.status === 403, 'status ' + stopByTdm.status);
+    check('and is told which gate it is',
+      /G3/.test(String(stopByTdm.json && stopByTdm.json.detail)), String(stopByTdm.json && stopByTdm.json.detail));
+
+    const stopNoReason = await req('PATCH', '/api/v1/records/' + code,
+      { stage: 'parked' }, 'TCIC');
+    check('stopping without a reason is refused even when the evidence supports advancing',
+      stopNoReason.status === 422, 'status ' + stopNoReason.status);
+    check('and the refusal says what is missing',
+      /learned|reason/i.test(String(stopNoReason.json && (stopNoReason.json.detail || stopNoReason.json.error))),
+      String(stopNoReason.json && stopNoReason.json.error));
+
+    await satisfyG3(code, 'OWNER');
     await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', gate: 'G3', reason: 'shown' }, 'TCIC');
 
     /* Attacks, on a record that is still in the sandbox's exit state. Each one is a request
@@ -181,6 +222,7 @@ async function boot() {
 
     const esc = await req('PATCH', '/api/v1/records/' + code,
       { stage: 'deployed', gate: 'G5', reason: 'Reviewed with the team; proceed.' }, 'TDGM');
+
     check('the DGM may decide a gate with a reason',
       !!(esc.json && esc.json.record && esc.json.record.stage === 'deployed'), 'status ' + esc.status);
     const escT = (((esc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
