@@ -72,20 +72,42 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       risk: sc.risk, confidence: sc.confidence, note: sc.note || 'why' })
   }).then((r) => r.json());
 
-  // one score
+  const readAs = async (who) => (await (await fetch(base + '/api/v1/records/' + created.code,
+    who ? { headers: { 'x-sparklab-actor': who } } : undefined)).json()).record;
+
+  /* One score, read back by the person who gave it. The panel is blind until every assessing
+     seat has scored, so an assessor sees their own and nobody else's. */
   await postScore(score('TDM One', 'TDM', 4));
-  let rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
+  let rec = await readAs('TDM One');
   check('a score is stored on the record', rec.scores.length === 1);
   check('the score keeps the scorer and role',
-    rec.scores[0].scorer === 'TDM One' && rec.scores[0].role === 'TDM',
-    JSON.stringify({ s: rec.scores[0].scorer, r: rec.scores[0].role }));
+    rec.scores[0] && rec.scores[0].scorer === 'TDM One' && rec.scores[0].role === 'TDM',
+    JSON.stringify(rec.scores[0] || null));
+
+  /* And it is the only one they see: the other seats have not scored, so their scores do not
+     exist yet and would be hidden anyway. */
+  check('the panel is blind until every seat has scored', rec.scoring && rec.scoring.blind === true,
+    JSON.stringify(rec.scoring || null));
+  check('and it says which seats are outstanding',
+    (rec.scoring.outstanding || []).length > 0, JSON.stringify(rec.scoring && rec.scoring.outstanding));
+  check('and it withholds the panel position, which is a conclusion drawn from the scores',
+    rec.panel_position == null, JSON.stringify(rec.panel_position));
+
+  /* A stranger sees nothing at all, not even the one score that exists. */
+  const outsider = await readAs(null);
+  check('somebody who is neither assessing nor coordinating sees no scores',
+    (outsider.scores || []).length === 0, (outsider.scores || []).length);
 
   // three, including the D&A Lead
   for (const sc of [score('TDM One', 'TDM', 4), score('BLM Two', 'BLM', 4), score('D&A Lead Three', 'DA', 5)]) {
     await postScore(sc);
   }
-  rec = (await (await fetch(base + '/api/v1/records/' + created.code)).json()).record;
-  check('three scores including the D&A Lead satisfy I2', rec.scores.length === 3);
+  rec = await readAs('TDM One');
+  check('three scores including the D&A Lead satisfy I2', (rec.scores || []).length === 3,
+    (rec.scores || []).length);
+  check('and once the panel is complete everyone sees all of them, with no blind flag',
+    rec.scoring === undefined && (rec.scores || []).length === 3,
+    JSON.stringify(rec.scoring || 'no flag'));
 
   // decide
   const adv = await patch({ stage: 'prioritised', decision: 'advance', reason: 'Panel favourable', gate: 'G1' });

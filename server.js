@@ -334,10 +334,13 @@ function redactScores(record, actor) {
   const live = (record.scores || []).filter((x) => x && !x.superseded_by);
   const scoredSeats = new Set(live.map((x) => x.seat || x.role).filter(Boolean));
   const complete = needed.every((seat) => scoredSeats.has(seat));
-  if (complete) return record;
+  /* A superseded score is history, not a vote. It stays on the record - the audit needs it - but
+     it must not be handed out as though the panel had assessed four times. */
+  const liveRecord = Object.assign({}, record, { scores: live });
+  if (complete) return liveRecord;
 
   const mine = actor ? rolesOf(actor) : [];
-  const out = Object.assign({}, record);
+  const out = Object.assign({}, liveRecord);
   out.scores = live.filter((x) => String(x.scorer || '').toLowerCase() === String(actor || '').toLowerCase());
   /* The panel position is a conclusion drawn from the scores; withholding one and showing the
      other would give it away. */
@@ -1313,7 +1316,9 @@ const server = http.createServer((req, res) => {
             return json(404, { error: result.error });
           }
           console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);
-          return json(200, result);
+          /* The same filter the read path uses, so a decision's response cannot leak the scores
+             the panel is still blind to. */
+          return json(200, Object.assign({}, result, { record: redactScores(result.record, actor) }));
         });
       }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
     }
