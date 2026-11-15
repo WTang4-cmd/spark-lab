@@ -617,7 +617,7 @@ const server = http.createServer((req, res) => {
              the photo path already handles. Each type is checked by its own signature rather
              than by the name it arrived under, and the Office types are checked for a macro
              project without unzipping anything. */
-          return readBody(30 * 1024 * 1024).then((body) => {
+          return readBody(120 * 1024 * 1024).then((body) => {
             if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
             const raw = String(body.data == null ? '' : body.data);
             const m = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/.exec(raw);
@@ -645,8 +645,8 @@ const server = http.createServer((req, res) => {
             try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return json(422, { error: 'could not decode the file' }); }
             if (!buf || !buf.length) return json(422, { error: 'the file is empty' });
             if (buf.length > store.MAX_FILE_BYTES) {
-              return json(413, { error: 'the file is ' + Math.round(buf.length / 1024) + 'KB; the limit is ' +
-                Math.round(store.MAX_FILE_BYTES / 1024) + 'KB' });
+              return json(413, { error: 'the file is ' + Math.round(buf.length / (1024 * 1024)) + 'KB; the limit is ' +
+                Math.round(store.MAX_FILE_BYTES / (1024 * 1024)) + 'MB' });
             }
 
             if (rule.zip) {

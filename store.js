@@ -746,8 +746,16 @@ function applyApproval(code, input, actor) {
    PowerPoint only, 3 MB. A PPTX is a ZIP container, so the check is the ZIP signature and
    the extension from the name; the format cannot be sniffed more closely without a parser,
    and a wrong-format file that opens in PowerPoint is the only thing this has to avoid. */
+/* Fifty megabytes was the wrong ceiling for the format people actually use: a slide deck with
+   images is routinely twenty to thirty megabytes and sometimes fifty. A limit that rejects the
+   real artefact is not a control, it is an obstacle.
+
+   Sixty per file, one hundred in total per record. The total matters as much as the single file:
+   five decks of fifty would be a quarter of a gigabyte against one idea, and the record store is a
+   JSON file on a 128 GB disk. */
 const MAX_FILES = 5;
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_FILE_BYTES = 60 * 1024 * 1024;
+const MAX_TOTAL_FILE_BYTES = 100 * 1024 * 1024;
 
 function addFile(code, input, actor) {
   return serialise(() => {
@@ -757,6 +765,17 @@ function addFile(code, input, actor) {
     rec.files = Array.isArray(rec.files) ? rec.files : [];
     if (rec.files.length >= MAX_FILES) {
       return { error: 'at most ' + MAX_FILES + ' documents per record', status: 409 };
+
+      /* The total matters as much as the single file: five decks of fifty megabytes would be a
+         quarter of a gigabyte against one idea, and the record is a JSON file on a 128 GB disk. */
+      const already = rec.files.reduce((sum, f) => sum + (Number(f && f.bytes) || 0), 0);
+      const incoming = Number(input.bytes) || 0;
+      if (already + incoming > MAX_TOTAL_FILE_BYTES) {
+        return { error: 'too much attached to this record',
+          detail: 'Attachments total ' + Math.round((already + incoming) / (1024 * 1024)) +
+            'MB; the limit is ' + Math.round(MAX_TOTAL_FILE_BYTES / (1024 * 1024)) + 'MB across all of them.',
+          status: 413 };
+      }
     }
     const doc = {
       /* The id is the name of the file on disk, so the caller sets it: generating a second
@@ -953,7 +972,7 @@ module.exports = {
   addReading,
   addScore,
   startExperiment, addRun, closeExperiment, applyApproval,
-  addFile, removeFile, MAX_FILES, MAX_FILE_BYTES,
+  addFile, removeFile, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_FILE_BYTES,
   addPhoto,
   removePhoto,
   getPhoto,
