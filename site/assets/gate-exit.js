@@ -86,7 +86,18 @@
       { key: 'owner', label: 'An idea owner', ask: 'who owns the experiment',
         ok: (r) => !!text(r && r.owner_id) },
       { key: 'sponsor', label: 'A sponsor', ask: 'which business owner backs it',
-        ok: (r) => !!text(r && r.sponsor_id) }
+        ok: (r) => !!text(r && r.sponsor_id) },
+      /* The six pages, and only for an idea that needs money. The threshold is passed in because
+         it is a number that may change, and a number written twice - once in the page and once
+         here - is a number that will disagree with itself. */
+      { key: 'six_pager', label: 'The six pages',
+        ask: 'a written case, because this one needs CAPEX',
+        ok: (r, o) => {
+          const threshold = o && typeof o.capexThreshold === 'number' ? o.capexThreshold : 5000;
+          const capex = r && r.capex_usd != null ? Number(r.capex_usd) : null;
+          if (capex === null || !isFinite(capex) || capex < threshold) return true;
+          return !!text(r && r.six_pager);
+        } }
     ]
   };
 
@@ -94,13 +105,13 @@
      Items that fail carry `ask`, which is the sentence the interface shows. A gate with
      no exit list is open, because inventing conditions for a gate nobody specified would
      be worse than having none. */
-  function check(record, gate) {
+    function check(record, gate, options) {
     const list = ITEMS[gate];
     if (!list) return { ok: true, items: [] };
     const items = list.map((it) => ({
       key: it.key,
       label: it.label,
-      ok: !!it.ok(record || {}),
+        ok: !!it.ok(record || {}, options || {}),
       ask: it.ask
     }));
     return { ok: items.every((i) => i.ok), items };

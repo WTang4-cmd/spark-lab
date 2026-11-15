@@ -239,6 +239,10 @@
     host.innerHTML = parts.join('');
   }
 
+  /* The same number the server uses, sent with the record. Kept in one place on this page so a
+     change of mind about the figure is one edit, not three. */
+  var CAPEX_THRESHOLD = 5000;
+
   function renderSixPages(rec) {
     var host = document.getElementById('ib-sixpages');
     if (!host) return;
@@ -248,6 +252,19 @@
       '<section class="wb-panel">' +
         '<p class="wb-h">The six pages ' +
           '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
+        /* Whether they are needed at all depends on the money. The figure is the author's, the
+           threshold is the server's, and Gate 2 is what refuses the move - the page only says
+           which case this is. */
+        '<div class="ib-capex">' +
+          '<label for="ib-capex">Capital needed (USD)</label>' +
+          '<input class="wb-metric-input" id="ib-capex" type="number" min="0" step="100" ' +
+            'value="' + (rec && rec.capex_usd != null ? ui.esc(String(rec.capex_usd)) : '') + '" placeholder="0" />' +
+          '<span class="ib-capex-note" id="ib-capex-note">' + (
+            rec && rec.capex_usd != null && Number(rec.capex_usd) >= CAPEX_THRESHOLD
+              ? 'This needs the six pages before Gate 2 will admit it.'
+              : 'Below $' + CAPEX_THRESHOLD + ' the one-page card is enough.') + '</span>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-capex-save" style="margin-left:8px">Save</button>' +
+        '</div>' +
         '<p class="sbx-note">Ace writes all six sections. Paste what it returns, as text or as JSON; where it does ' +
           'not know a number it says so, and a missing number is better than an invented one.</p>' +
         '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +

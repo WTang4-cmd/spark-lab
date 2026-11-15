@@ -418,3 +418,19 @@
   color: var(--ink-500, #3d4555);
 }
 .ib-blind strong { color: #0014dc; display: block; margin-bottom: 3px; }
+
+/* The capital figure, which decides whether the six pages are needed at all. */
+.ib-capex {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 16, 32, 0.03);
+  border: 1px solid rgba(10, 16, 32, 0.08);
+}
+.ib-capex label { font-size: 9px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-400, #5a6272); }
+.ib-capex input { width: 130px; }
+.ib-capex-note { font-size: 11px; color: var(--ink-500, #3d4555); flex: 1 1 200px; }

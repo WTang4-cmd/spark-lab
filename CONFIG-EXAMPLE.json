@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy to data/config.json to change a server setting. Absent keys use the default in the code, so a missing file is not an error.",
+  "six_pager": {
+    "_comment": "An idea at or above this CAPEX needs the six pages before Gate 2 will admit it. Wei's estimate, not the DGM's; it will change.",
+    "capex_threshold_usd": 5000
+  }
+}

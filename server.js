@@ -19,6 +19,7 @@ const ASSIGNMENT = require('./assignment-matrix');
    refused request cannot disagree. */
 const GateExit = require('./site/assets/gate-exit.js');
 const GateVerdict = require('./site/assets/gate-verdict.js');
+const SETTINGS = require('./settings.js');
 /* The Gate 1 scoring engine, the same file the page renders from. The server recomputes the
    panel position rather than trusting anything the client sends, and refuses an approval that
    the scores do not support unless the DGM says why. */
@@ -998,7 +999,7 @@ const server = http.createServer((req, res) => {
           if (gate) {
             const before = store.getRecord(code);
             if (before) {
-              const exit = GateExit.check(before, gate);
+              const exit = GateExit.check(before, gate, { capexThreshold: SETTINGS.load(store.DATA_DIR).six_pager.capex_threshold_usd });
               if (!exit.ok) {
                 console.log(`${log} → 409 ${gate} exit not met for ${code}`);
                 return json(409, {

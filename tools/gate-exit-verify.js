@@ -21,7 +21,7 @@ const full = {
 
 const okAll = G.check(full, 'G2');
 check('a record with everything on it passes Gate 2', okAll.ok === true, JSON.stringify(okAll.items.filter((i) => !i.ok)));
-check('and every item is reported, not just the failures', okAll.items.length === 9, String(okAll.items.length));
+check('and every item is reported, not just the failures', okAll.items.length === 10, String(okAll.items.length));
 
 const bare = { code: 'X', stage: 'prioritised' };
 const none = G.check(bare, 'G2');
@@ -31,6 +31,17 @@ check('every failure is named', none.items.filter((i) => !i.ok).length === 9,
 check('each failure says what is missing', none.items.every((i) => !i.ok === false || !!i.ask));
 
 const noKpi = Object.assign({}, full, { kpis: [] });
+  /* The six pages, and only above the capital threshold. Below it the item passes without one,
+     which is what stops a cheap idea being asked for a case nobody needs. */
+  const dear = Object.assign({}, full, { capex_usd: 5000 });
+  check('an idea at or above the capital threshold needs the six pages',
+    G.check(dear, 'G2').ok === false, JSON.stringify(G.check(dear, 'G2').items.filter((x) => !x.ok).map((x) => x.key)));
+  check('and the missing item is named as the six pages',
+    G.check(dear, 'G2').items.filter((x) => !x.ok).map((x) => x.key).indexOf('six_pager') >= 0);
+  check('below the threshold it is not asked for',
+    G.check(Object.assign({}, full, { capex_usd: 4999 }), 'G2').ok === true);
+  check('and with the pages written it passes',
+    G.check(Object.assign({}, dear, { six_pager: 'text' }), 'G2').ok === true);
 check('no indicator fails the gate', G.check(noKpi, 'G2').ok === false);
 check('and it is the indicator item that failed',
   G.missing(noKpi, 'G2').map((i) => i.key).join(',') === 'kpi_defined,kpi_complete');
