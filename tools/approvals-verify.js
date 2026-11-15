@@ -103,7 +103,6 @@ async function boot() {
       kpis: [{ name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }],
       owner_id: 'OWNER', sponsor_id: 'SPONSOR' });
     await req('PATCH', '/api/v1/records/' + code, { stage: 'prioritised', gate: 'G1', reason: 'scored' }, 'TDGM');
-    await req('PATCH', '/api/v1/records/' + code, { stage: 'sandbox', gate: 'G2', reason: 'admitted' }, 'TBLM');
 
     /* Stopping a record is a decision, and it was the unguarded side: the decider check keyed
        on the target stage, and parked corresponds to no gate, so any panel member could stop a

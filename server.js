@@ -134,7 +134,7 @@ const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'OUPSD', 'TLM', 'OIC'];
 /* Finance does not assess - it verifies a number at Gate 6 - but it is still a panel seat,
    because Gate 6 is decided there. Being a panel seat is what allows a stage move; assessing is
    what the assignment matrix controls. */
-const PANEL_ROLES = SCORING_ROLES.concat(['COORD', 'CIC', 'DGM', 'OIC', 'FC']);
+const PANEL_ROLES = Array.from(new Set(SCORING_ROLES.concat(['COORD', 'CIC', 'DGM', 'FC'])));
 
 /* Which stage is reached through which gate. */
 const GATE_FOR_STAGE = {
@@ -978,14 +978,31 @@ const server = http.createServer((req, res) => {
         const leavingGate = body && body.stage
           ? (GATE_FOR_STAGE[body.stage] || null)
           : null;
-        const currentGate = (() => {
-          const before = store.getRecord(code);
-          if (!before) return null;
-          const next = { prioritised: 'G2', sandbox: 'G3', validated: 'G4',
-            productising: 'G5', deployed: 'G6' };
-          return next[before.stage] || null;
-        })();
-        const decidingGate = leavingGate || currentGate;
+        /* The gate a record is waiting on, given the stage it is in. `idea` is included: a
+           record at the start is waiting on Gate 1, and leaving that out was the same hole as
+           parking out of the sandbox - the check keyed on a gate that did not exist, so it never
+           fired and any panel member could reject somebody else's idea. */
+        const beforeMove = store.getRecord(code);
+        const STAGE_GATE = { idea: 'G1', prioritised: 'G2', sandbox: 'G3', validated: 'G4',
+          productising: 'G5', deployed: 'G6' };
+        const currentGate = beforeMove ? (STAGE_GATE[beforeMove.stage] || null) : null;
+        /* Only a stage change is a gate decision. An edit to a field is not, and treating it as
+           one meant a plain update to an idea was refused because the author does not hold the
+           seat that decides Gate 1. */
+        const decidingGate = body && body.stage ? (leavingGate || currentGate) : null;
+
+        /* Who may stop a record. For most stages it is the gate's own deciders. Productising is
+           the exception: the two who authorised building it can withdraw that authorisation, so
+           Gate 4's roles count alongside Gate 5's. Approving something in and being unable to
+           stop it again is not a decision right, it is a trap. */
+        const STOP_DECIDERS = {
+          idea: ['DGM'],
+          prioritised: GATE_DECIDERS.G2,
+          sandbox: GATE_DECIDERS.G3,
+          validated: GATE_DECIDERS.G4,
+          productising: (GATE_DECIDERS.G4 || []).concat(GATE_DECIDERS.G5 || []),
+          deployed: GATE_DECIDERS.G6
+        };
 
         /* The transition records the gate that decided it, derived here. A move that stops a
            record from the sandbox was recorded with no gate at all, so the audit said nothing
@@ -1034,7 +1051,19 @@ const server = http.createServer((req, res) => {
           }
           escalated = true;
         } else {
-          const required = decidingGate && GATE_DECIDERS[decidingGate];
+          /* A move that stops a record uses the stopping rights for its stage, which for
+
+             productising includes the two who authorised building it. Every other move uses the
+
+             gate's own deciders. */
+
+          const stopping = body.stage === 'parked' || body.stage === 'rejected';
+
+          const required = stopping
+
+            ? ((beforeMove && STOP_DECIDERS[beforeMove.stage]) || (decidingGate && GATE_DECIDERS[decidingGate]))
+
+            : (decidingGate && GATE_DECIDERS[decidingGate]);
           if (required && actor && !required.some(holds)) {
             console.log(`${log} → 403 ${actor} cannot decide ${decidingGate}`);
             return json(403, {
@@ -1079,7 +1108,7 @@ const server = http.createServer((req, res) => {
 
                'we proved it and are not proceeding' is exactly the case worth writing down. */
 
-            if (decidingGate === 'G3' && (body.stage === 'parked' || body.stage === 'rejected')) {
+            if (body.stage === 'parked' || body.stage === 'rejected') {
 
               if (!body.reason || !String(body.reason).trim()) {
 
