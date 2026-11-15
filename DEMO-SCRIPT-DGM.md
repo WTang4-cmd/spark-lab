@@ -180,11 +180,18 @@
 
 **Action**: **Studio** → **Gate 4**
 
-> Validated concepts move into Cognitive Studio for productisation. Gate 4 requires a **six-pager**:
-> approach, alternatives, risks, cost, timeline.
+> Validated concepts move into Cognitive Studio for productisation. Gate 4 is where building is
+> authorised: two signatures, the technical owner and the D&A Lead, because "can we build it" and
+> "should we build it" are different questions.
 >
-> Of the six sections, **alternatives are mandatory**. Why? Because "we only thought of one way"
-> usually means nobody thought hard yet.
+> The six pages are **not** here. You decided they belong at the Foundry end: an idea that needs
+> CAPEX of 5,000 dollars or more writes them **after Gate 1**, and Gate 2 will not admit it until
+> they exist. Gate 4 does not ask for a second one — writing it twice would mean the second version
+> is written to justify a decision rather than to inform one.
+>
+> Not built yet, and say so if asked: the field that records the CAPEX figure, the prompt the
+> system shows when no AI is connected, and the paste-back box. The rule is decided; the screens
+> are the next piece of work.
 
 **Action**: **Studio** → **Delivery**
 
