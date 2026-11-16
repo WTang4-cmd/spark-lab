@@ -71,13 +71,9 @@ let SRV=null, DD=null;
     await val("document.getElementById('foundry-record-title').textContent"));
   await shot('fix-brief-title.png');
 
-  // ---- the bottom "Back to brief" in the six-pager
-  await val("(function(){var b=document.querySelector('[data-action=\"detailed-brief\"]');if(!b)return 'NO DETAILED';b.click();return 'ok';})()");
-  await sleep(2500);
-  const actions = await val("(function(){var a=document.querySelectorAll('#foundry-sixpager .foundry-actions button, #foundry-sixpager ~ * .foundry-actions button');var o=[];for(var i=0;i<a.length;i++){o.push(a[i].getAttribute('data-action'));}return o.join(',');})()");
-  chk('the six-pager has a Back to brief at the bottom', /back-to-brief/.test(actions||''), actions);
-  chk('the six-pager no longer has a Close at the bottom', !/close-modal/.test(actions||''), actions);
-  await shot('fix-sixpager.png');
+  /* The six-pager step is gone from the intake. It previewed six sections from the form, and the
+     record page now carries the six pages that are actually submitted - two things called 'the
+     six pages' was the confusion. Its checks went with it rather than being pointed at nothing. */
 
   chk('no console errors', errs.length===0, errs.slice(0,2).join(' ; '));
   c.kill('SIGKILL'); if(SRV)SRV.kill('SIGKILL');

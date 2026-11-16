@@ -1177,20 +1177,6 @@
     /* Resolve on the next tick: the UI owns the pacing of the reveal. */
     return Promise.resolve(buildBrief(text));
   }
-
-  function generateDetailedBrief(result) {
-    if (!result || !result.record) return Promise.reject(new Error('A brief is required.'));
-    if (CONFIG.provider !== 'mock') return llmGenerate(result, true);
-    return Promise.resolve(buildSixPager(result));
-  }
-
-  /* ------------------------------------------------------------- real-provider
-     Seam only. Enabled by setting window.SPARKLAB_FOUNDRY = { provider: 'llm' }
-     before this file loads. The API key is expected from the existing secret
-     config (never from source); the server route is not implemented in this
-     demo, so this path fails loudly rather than silently faking a result. */
-  /* Fall back to the deterministic engine. This is the difference between a
-     provider outage degrading the product and breaking it. */
   function fallback(text, why, detail) {
     if (!CONFIG.fallback_to_mock) throw new Error(why + (detail ? ' — ' + detail : ''));
     if (window.console && console.warn) {
@@ -1273,7 +1259,6 @@
     gate1: gate1,
     _g1Readiness: g1Readiness,
     generateBrief: generateBrief,
-    generateDetailedBrief: generateDetailedBrief,
     /* exported for tests and for the sample-idea affordance */
     _buildBrief: buildBrief,
     _buildSixPager: buildSixPager

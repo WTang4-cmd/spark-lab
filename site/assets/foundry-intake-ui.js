@@ -18,7 +18,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var state = { brief: null, sixpager: null, timers: [] };
+  var state = { brief: null, timers: [] };
 
   /* ------------------------------------------------------------------ submit
      POST the structured record. The server is authoritative: it assigns the code,
@@ -286,7 +286,7 @@
     state.timers = [];
   }
   function step(id) {
-    ['#foundry-intake', '#foundry-progress', '#foundry-result', '#foundry-sparkcard-view', '#foundry-sixpager'].forEach(function (sel) {
+    ['#foundry-intake', '#foundry-progress', '#foundry-result', '#foundry-sparkcard-view'].forEach(function (sel) {
       var el = $(sel);
       if (el) el.hidden = (sel !== id);
     });
@@ -597,7 +597,6 @@
         b.record.photos = out.j.record.photos;
         draft.remove();
         renderPhotos();
-        renderSixPagerCode();     /* header count only; the document is built on demand */
       })
       .catch(function (e) {
         btn.disabled = false;
@@ -621,7 +620,6 @@
   }
 
   /* no-op placeholder: the document header is recomputed when it is opened */
-  function renderSixPagerCode() {}
 
   function currentTenets() {
     var b = state.brief;
@@ -744,97 +742,6 @@
   /* Six factors, each a question. A factor the engine could not finish is shown
      with its state and a line saying what the author must add - an empty section
      reads as an omission, and a filled-in guess reads as a finding. */
-  var FACTOR_STATE = {
-    answered:     { label: 'Answered',      cls: 'is-answered' },
-    needs_author: { label: 'Needs author',  cls: 'is-needs' },
-    not_answered: { label: 'Not answered',  cls: 'is-empty' }
-  };
-
-  function renderSixPager(sp) {
-    state.sixpager = sp;
-    var list = sp.factors || sp.sections || [];
-    var outstanding = typeof sp.outstanding === 'number'
-      ? sp.outstanding
-      : list.filter(function (f) { return f.state === 'needs_author' || f.state === 'not_answered'; }).length;
-
-    $('#sixpager-code').textContent = sp.code + ' · ' +
-      (outstanding ? 'draft, ' + outstanding + ' of ' + list.length + ' need the author' : 'complete');
-    $('#sixpager-title').textContent = sp.title;
-    var pcode = document.getElementById('sixpager-print-code');
-    if (pcode) pcode.textContent = sp.code;
-    var photo = (sp.photos || []);
-    var evidenceHtml = function () {
-      /* Fixed slot, always present, whether or not there is anything in it. A
-         document that silently omits its evidence looks like a document that has
-         none; the empty state says when the photographs are expected instead. */
-      var body = photo.length
-        ? '<div class="sixpager-photos">' + photo.map(function (ph) {
-            return '<figure class="sixpager-photo">' +
-              '<img src="' + ph.url + '" alt="' + ui.esc(ph.caption) + '" />' +
-              '<figcaption>' + ui.esc(ph.caption) + '</figcaption>' +
-            '</figure>';
-          }).join('') + '</div>'
-        : '<p class="sixpager-photos-empty">No evidence photographs attached. ' +
-          'Photographs of the change belong here, taken during the sandbox experiment.</p>';
-      return '<section class="sixpager-section sixpager-evidence" data-evidence="1">' +
-        '<h3 class="sixpager-h"><span class="sixpager-num">&#9670;</span>Evidence photographs</h3>' +
-        '<p class="sixpager-q">What does the change look like where it happens?</p>' +
-        body +
-      '</section>';
-    };
-
-    $('#sixpager-body').innerHTML = list.map(function (sec, i) {
-      var st = FACTOR_STATE[sec.state] || null;
-      return '<section class="sixpager-section' + (st ? ' ' + st.cls : '') + '">' +
-        '<h3 class="sixpager-h"><span class="sixpager-num">' + (i + 1) + '</span>' + ui.esc(sec.title) +
-          (st ? '<span class="sixpager-state ' + st.cls + '">' + ui.esc(st.label) + '</span>' : '') +
-        '</h3>' +
-        (sec.question ? '<p class="sixpager-q">' + ui.esc(sec.question) + '</p>' : '') +
-        (sec.body || []).map(function (para) { return '<p class="sixpager-p">' + ui.esc(para) + '</p>'; }).join('') +
-        (sec.list ? '<ul class="sixpager-list">' + sec.list.map(function (li) {
-          return '<li>' + ui.esc(li) + '</li>';
-        }).join('') + '</ul>' : '') +
-        (sec.needs ? '<p class="sixpager-needs"><b>Still to write.</b> ' + ui.esc(sec.needs) + '</p>' : '') +
-      '</section>' +
-      (i === 0 ? evidenceHtml() : '');
-    }).join('');
-    step('#foundry-sixpager');
-  }
-
-  /* ------------------------------------------------------- persist the brief
-     The detailed brief used to live only in `state.sixpager`. Closing the dialog
-     destroyed it, which meant the one document a build decision is supposed to rest
-     on could not be reopened by anyone — including the person who generated it. It
-     is written onto the record now, under derived.sixpager, so it travels with the
-     record and survives the browser. */
-  function saveSixPager(brief, sp) {
-    var code = brief && brief.record && brief.record.code;
-    if (!code || !brief.record.persisted) {
-      ui.toast('Detailed brief generated',
-        'This record has not reached the server, so the brief stays in this browser only.');
-      return;
-    }
-    /* PATCH replaces the whole object, so merge rather than send sixpager alone. */
-    var derived = Object.assign({}, brief.record.derived || {}, { sixpager: sp });
-    fetch('./api/v1/records/' + encodeURIComponent(code), {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ derived: derived })
-    }).then(function (res) {
-      if (!res.ok) throw new Error('server responded ' + res.status);
-      return res.json();
-    }).then(function (out) {
-      if (out && out.record) brief.record.derived = out.record.derived;
-      brief.record.sixpager = sp;
-      ui.toast('Detailed brief saved', 'Stored on ' + code + ' and can be reopened from there.');
-    }).catch(function (err) {
-      ui.toast('Could not save the detailed brief',
-        (err && err.message ? err.message : 'The server did not respond.') +
-        ' The brief is still on screen but is not stored.');
-    });
-  }
-
-  /* -------------------------------------------------------------------- events */
   function init() {
     var modal = $('#idea-modal');
     if (!modal) return;
@@ -1164,18 +1071,9 @@
           brief.record.code + ' remains in Foundry for further validation. No experiment is committed.');
         return;
       }
-      if (action === 'detailed-brief') {
-        if (brief) commitOpenEdits(brief);
-        if (!brief) return;
-        btn.disabled = true;
-        F.generateDetailedBrief(brief).then(function (sp) {
-          renderSixPager(sp);
-          saveSixPager(brief, sp);
-        }).catch(function () {
-          ui.toast('Detailed brief unavailable', 'The provider did not return a six-pager.');
-        }).then(function () { btn.disabled = false; });
-        return;
-      }
+      /* The Detailed Brief is gone from the intake. It was a preview rendered from the form, and
+         the six pages are now written in a tool the author chooses and pasted onto the record -
+         so two things called 'the six pages' existed, one of them a mock. */
 
       if (action === 'back-to-intake') {
         /* The textarea was never cleared, so returning to the step gives them their own
