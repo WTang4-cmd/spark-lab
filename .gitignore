@@ -60,3 +60,7 @@ data/roles.json
 
 # backups stay off the repository
 backups/
+
+# Backup bundles are artefacts, not source: they carry a copy of this repository inside them.
+backups/dsh-backup-*/
+backups/dsh-conversations/
