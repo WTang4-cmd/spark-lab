@@ -1,0 +1,31 @@
+[Unit]
+Description=Spark Lab - innovation intake and review portal
+Documentation=file:/data/spark-lab/app/deploy/RUNBOOK.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sparklab
+Group=sparklab
+WorkingDirectory=/data/spark-lab/app
+EnvironmentFile=/data/spark-lab/sparklab.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+# The application only writes under its data directory; everything else is read-only
+# to it. This is the list of things it must be able to reach, nothing more.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/spark-lab/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

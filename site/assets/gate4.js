@@ -77,7 +77,14 @@
   function daysBetween(iso, now) {
     var t = new Date(iso).getTime();
     if (isNaN(t)) return null;
-    return Math.floor(((now || Date.now()) - t) / 86400000);
+    /* `now` arrives as an ISO string from assess() and as a number elsewhere. A
+       string minus a number is NaN, and NaN fails every comparison - so a card
+       three hundred days old graded as "not stale", which meant I6 never fired.
+       Coerced here rather than at each call site, because this is the one place
+       that knows both shapes reach it. */
+    var ref = now === undefined || now === null ? Date.now() : new Date(now).getTime();
+    if (isNaN(ref)) ref = Date.now();
+    return Math.floor((ref - t) / 86400000);
   }
 
   /* ------------------------------------------------------------ model card -- */

@@ -171,9 +171,25 @@
           return;
         }
         draft = null;
-        ui.toast('Configuration saved',
-          res.applied.length + ' change' + (res.applied.length === 1 ? '' : 's') + ' applied and attributed to ' + by.trim() + '.');
         renderWeights(); renderGate2(); renderTaxonomy(); renderAudit();
+        /* The engines read this from the server. Saying "saved" before the server
+           has accepted would be the same lie the page told when it wrote to
+           session storage. */
+        var summary = res.applied.length + ' change' + (res.applied.length === 1 ? '' : 's') +
+          ' applied and attributed to ' + by.trim() + '.';
+        if (res.save && res.save.then) {
+          res.save.then(function () { ui.toast('Configuration saved', summary); })
+            .catch(function (err) {
+              /* Nothing is in force if the server refused it, so the tab stops
+                 showing it. A page that keeps displaying a rejected rule is the
+                 reason this change exists. */
+              if (A.discardLocal) A.discardLocal();
+              renderWeights(); renderGate2(); renderTaxonomy(); renderAudit();
+              ui.toast('Not applied', 'The server refused it: ' + err.message);
+            });
+        } else {
+          ui.toast('Configuration saved', summary);
+        }
         return;
       }
       if (a === 'ad-reset') {
@@ -182,10 +198,19 @@
           ui.toast('Cannot restore', 'Restoring defaults must also name who made the change.');
           return;
         }
-        A.reset(String(who).trim());
+        var restored = A.reset(String(who).trim());
         draft = null;
-        ui.toast('Defaults restored', 'The engines are back on the published Gate definitions.');
         renderWeights(); renderGate2(); renderTaxonomy(); renderAudit();
+        if (restored && restored.save && restored.save.then) {
+          restored.save.then(function () { ui.toast('Defaults restored', 'The engines are back on the published Gate definitions.'); })
+            .catch(function (err) {
+              if (A.discardLocal) A.discardLocal();
+              renderWeights(); renderGate2(); renderTaxonomy(); renderAudit();
+              ui.toast('Not restored', 'The server refused it: ' + err.message);
+            });
+        } else {
+          ui.toast('Defaults restored', 'The engines are back on the published Gate definitions.');
+        }
         return;
       }
     });

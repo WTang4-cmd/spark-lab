@@ -55,7 +55,7 @@ internal innovation portfolio management.
 
 HOSTING
 An SLB-managed virtual machine in Azure North Europe. The hostname is
-chg.sparklab.wec.slb.com and is reachable only within the SLB network.
+chg.portal.wec.slb.com and is reachable only within the SLB network.
 
 STATUS
 The application is built, tested and packaged. Hosting allocation is in progress, so

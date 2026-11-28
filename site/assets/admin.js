@@ -73,16 +73,63 @@
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  /* The server is the source. Every page is served `window.__SPARKLAB_SETTINGS__`
+     by the same code that enforces the rule, so a weight shown here is a weight in
+     force - not a browser copy that may be a version behind. Session storage is
+     kept only as a fallback for opening the files off disk, where nothing served
+     them. */
+  function serverSettings() {
+    var injected = window.__SPARKLAB_SETTINGS__;
+    return injected && injected.gate ? injected.gate : null;
+  }
+
   function readConfig() {
     var base = defaults();
-    var stored = null;
-    try {
-      var raw = window.sessionStorage.getItem(CONFIG_KEY);
-      stored = raw ? JSON.parse(raw) : null;
-    } catch (e) { stored = null; }
-    if (!stored) return base;
 
-    /* merge, so a config written by an older version still loads */
+    /* A change made in this tab wins until the server confirms or refuses it: the
+       engines on this page read synchronously, and making them wait for a network
+       round trip would mean either a flash of the old rule or a second render.
+       `discardLocal()` is what happens when the server refuses. */
+    var local = null;
+    try {
+      var rawLocal = window.sessionStorage.getItem(CONFIG_KEY);
+      local = rawLocal ? JSON.parse(rawLocal) : null;
+    } catch (e) { local = null; }
+    if (local) return merge(base, local);
+
+    var fromServer = serverSettings();
+    if (fromServer) {
+      var merged = clone(base);
+      if (fromServer.gate1_weights && fromServer.gate1_weights.length) {
+        merged.gate1_weights = base.gate1_weights.map(function (d) {
+          var s = fromServer.gate1_weights.filter(function (x) { return x && x.key === d.key; })[0];
+          return s && isFinite(Number(s.weight))
+            ? { key: d.key, label: d.label, question: d.question, weight: Number(s.weight) }
+            : d;
+        });
+      }
+      if (fromServer.gate1_review) {
+        var rsS = Number(fromServer.gate1_review.required_scores);
+        if (isFinite(rsS) && rsS >= 1) merged.gate1_review.required_scores = rsS;
+        if (fromServer.gate1_review.require_sme !== undefined) {
+          merged.gate1_review.require_sme = !!fromServer.gate1_review.require_sme;
+        }
+      }
+      if (fromServer.gate2) {
+        ['sla_days', 'admission_window_weeks', 'marginal_overrun_weeks'].forEach(function (k) {
+          var v = Number(fromServer.gate2[k]);
+          if (isFinite(v) && v > 0) merged.gate2[k] = v;
+        });
+      }
+      return merged;
+    }
+
+    return base;
+
+  }
+
+  /* merge, so a config written by an older version still loads */
+  function merge(base, stored) {
     var out = clone(base);
     if (stored.gate1_weights && stored.gate1_weights.length) {
       out.gate1_weights = base.gate1_weights.map(function (d) {
@@ -115,8 +162,48 @@
     return out;
   }
 
+  /* The tab's overlay is removed when the server refuses: leaving it would show a
+     rule that is not in force, which is the bug this whole change is about. */
+  function discardLocal() {
+    try { window.sessionStorage.removeItem(CONFIG_KEY); } catch (e) {}
+  }
+
   function writeConfig(cfg) {
     try { window.sessionStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  /* Writing to the server, and the one place that knows how. Called by apply()
+     and reset() after they have computed what the new configuration is. The
+     injected object is updated on success, so the same tab renders the new rule
+     without a reload - and any other page it navigates to is served fresh anyway. */
+  var pendingSave = null;
+  function persist(config) {
+    var body = {
+      settings: {
+        gate: {
+          gate1_weights: config.gate1_weights,
+          gate1_review: config.gate1_review,
+          gate2: config.gate2
+        }
+      }
+    };
+    pendingSave = fetch('./api/v1/settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (!res.ok) {
+          var err = new Error((json && (json.detail || (json.problems || []).join(' · '))) || ('HTTP ' + res.status));
+          err.status = res.status;
+          throw err;
+        }
+        window.__SPARKLAB_SETTINGS__ = { gate: json.settings.gate, six_pager: json.settings.six_pager };
+        writeConfig(config);
+        return json;
+      });
+    });
+    return pendingSave;
   }
 
   /* ------------------------------------------------------------- audit ----- */
@@ -250,15 +337,23 @@
       return { ok: false, problems: v1.problems.concat(vR.problems).concat(v2.problems), applied: [] };
     }
 
+    /* Local first, server second. The local write is what the caller reads back
+       from inside this call; the server write is what makes the rule real. If the
+       server refuses, the caller is told through the returned promise. */
     writeConfig(next);
     appendAudit(entries);
-    return { ok: true, problems: [], applied: entries };
+    return { ok: true, problems: [], applied: entries, save: persist(next) };
   }
 
   function reset(changedBy) {
     try { window.sessionStorage.removeItem(CONFIG_KEY); } catch (e) {}
     appendAudit([{ area: 'all', field: 'configuration', from: 'custom', to: 'defaults', changed_by: changedBy }]);
-    return readConfig();
+    var restored = defaults();
+    return {
+      config: restored,
+      applied: [{ area: 'all', field: 'configuration', from: 'custom', to: 'defaults', changed_by: changedBy }],
+      save: persist(restored)
+    };
   }
 
   /* ----------------------------------------------------- engine readers ---- */
@@ -278,6 +373,7 @@
     validateGate1: validateGate1, validateGate2: validateGate2,
     readAudit: readAudit,
     gate1Weights: gate1Weights, gate2Config: gate2Config, gate1ReviewConfig: gate1ReviewConfig,
+    persist: persist, serverSettings: serverSettings, discardLocal: discardLocal,
     validateGate1Review: validateGate1Review,
     alignmentLabelFor: alignmentLabelFor, businessLines: businessLines
   };

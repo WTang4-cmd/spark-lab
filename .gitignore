@@ -26,6 +26,10 @@ tools/.chrome-home/
 # ---------------------------------------------------------------------------
 design/shots/
 design/handover/
+# ad-hoc verification screenshots from a session; not deliverables
+design/verify-*.png
+# sample exports produced by the application itself; regenerable
+design/exports/
 
 # ---------------------------------------------------------------------------
 # Node / OS / editor
@@ -60,7 +64,3 @@ data/roles.json
 
 # backups stay off the repository
 backups/
-
-# Backup bundles are artefacts, not source: they carry a copy of this repository inside them.
-backups/dsh-backup-*/
-backups/dsh-conversations/

@@ -140,7 +140,7 @@ TCC       数据驻留 = EU
 
 ```
 ① VM(Hybrid Hosting)
-② 内部 DNS 记录:chg.sparklab.wec.slb.com
+② 内部 DNS 记录:chg.portal.wec.slb.com
 ③ 证书
 ④ 完
 ```
@@ -157,7 +157,7 @@ TCC       数据驻留 = EU
 
 **VM 申请里的 `Domain Name` 是 `DIR.SLB.COM` —— 那是服务器加域的域,不是网站的域名。**
 
-**`chg.sparklab.wec.slb.com` 是 `slb.com` 下的一个子域。** **这个记录要单独要。**
+**`chg.portal.wec.slb.com` 是 `slb.com` 下的一个子域。** **这个记录要单独要。**
 
 **② 证书**
 

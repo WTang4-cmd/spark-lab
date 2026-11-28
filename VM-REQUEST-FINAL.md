@@ -169,3 +169,52 @@ Miscellaneous Resources     空着
 ```
 
 **两件都做完,机器到手才真的进得去。**
+
+---
+
+# 2026-11-20 —— 授权死锁,以及它怎么解开的
+
+**这不是预案,是实际发生过的。下次谁接到这台机器,照这条链走。**
+
+## 死锁长什么样
+
+```
+云运维(Samritha)说:无法看到订阅 CN101830-P-WCD-BSYS-30907
+  → 原因:运维组在订阅上没有任何角色
+  → 要修就得给订阅加 RBAC 角色
+  → 但订阅 Owner 是 adm-wtang4@slb.com(特权 ADM 账号)
+  → 业务侧 WTang4 只有 Reader,且 PIM 里无 Eligible 角色
+  → 谁也加不了
+```
+
+**一句话:Owner 挂在一个 PAM 托管的账号上,而业务侧的日常账号只有只读。**
+
+## 解开的三步
+
+1. **CyberArk 里把账号弄可用**:`adm-WTang4` 当时状态 `Not compliant` → 点 **Reconcile**
+   → 变 `Compliant` → 再 **Copy** 取密码。
+   **顺序不能反:先 Reconcile 再 Copy**,否则拿到的是旧密码(第一次登录失败就是这个原因)。
+2. **用 `adm-wtang4@slb.com` 登录门户**。该账号在这个订阅上是 **Owner(Active permanent)**,
+   **不需要 PIM 激活**。
+3. **加三条角色分配**(Role assignments,scope 是订阅本身):
+
+| 角色 | 成员 |
+|---|---|
+| `Contributor` | `ITCloudPrivileged-OperationAdmins` · `Other - ITCloudPrivileged-OperationAdmins` · `Other - itops-azure-enterprise-network-admins` · `CloudOps-Terraform-Prod-4032` · `Commvault` |
+| `Backup Contributor` | `Other - ITCloudBackup_admin 1000019122` |
+| `Monitoring Contributor` | `Other - ITCloudMonitoring_Admin 1000024494` |
+
+## 五个容易踩的坑
+
+1. **`Other - X` 是组的真实名字,不是"跨租户"标记。**
+   `ITCloudPrivileged-OperationAdmins` 和 `Other - ITCloudPrivileged-OperationAdmins`
+   是两个独立组,各有一个 Object ID。七行全部都能加。
+2. **`Contributor` 不在 `Job function roles` 页签**,在 **`Privileged administrator roles`**。
+3. **备份组和监控组不要给 Contributor**,各给 Backup / Monitoring Contributor——否则是超权。
+4. **一次分配可以选多个成员**,五组合成一条,不用分五次。
+5. **Description 填工单号**(`SCTASK1844011`),半年后被问"谁为什么加的"时有据可查。
+
+## 之后的状态
+
+加完角色 → 运维能看到订阅 → VM 可以开始建。
+密码 **每 24 小时轮换**,所以每次用 ADM 账号都要重新从 CyberArk 签出。

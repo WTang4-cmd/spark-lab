@@ -39,6 +39,7 @@
         <a href="./gate4.html">Studio<span class="nav-caret" aria-hidden="true"></span></a>
         <div class="nav-menu">
           <a href="./gate4.html">Gate 4 · Productise</a>
+          <a href="./models.html">Model registry</a>
           <a href="./delivery.html">Delivery · Gates 5–6</a>
         </div>
       </div>
@@ -53,6 +54,7 @@
 </header>
 
 <main id="main">
+  <div class="print-head" id="print-head" aria-hidden="true"><!-- filled at print time --></div>
   <section class="wrap mp-hero" aria-labelledby="im-title">
     <div class="mp-hero-grid">
       <div class="reveal">
@@ -65,6 +67,15 @@
           discipline behind it. Every figure states what it measures — two totals that measure
           different things are explained, never merged.
         </p>
+        <div class="impact-actions" aria-label="Export">
+          <button class="btn btn-primary btn-sm" type="button" data-action="impact-xlsx">
+            Export workbook
+          </button>
+          <button class="btn btn-ghost btn-sm" type="button" data-action="impact-print">
+            Print / save as PDF
+          </button>
+          <span class="impact-actions-note">The workbook carries the same figures and their basis.</span>
+        </div>
       </div>
       <aside class="glass sbx-loop reveal" data-delay="1" aria-label="What this cockpit answers">
         <p class="reuse-loop-title">Always answerable</p>
@@ -179,5 +190,7 @@
 <script src="./assets/impact.js?v=a3189f8"></script>
 <script src="./assets/app.js?v=a3189f8"></script>
 <script src="./assets/impact-ui.js?v=a3189f8"></script>
+<script src="./assets/xlsx.js?v=a3189f8"></script>
+<script src="./assets/impact-export.js?v=a3189f8"></script>
 </body>
 </html>

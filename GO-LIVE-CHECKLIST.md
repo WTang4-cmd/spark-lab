@@ -79,7 +79,7 @@ node -v
 ## 3. 证书和域名对得上吗
 
 ```bash
-curl -sSI https://chg.sparklab.wec.slb.com/health | head -3
+curl -sSI https://chg.portal.wec.slb.com/health | head -3
 ```
 
 **要看到 `HTTP/2 200`,而且 `curl` 不报证书错误。**
@@ -89,8 +89,8 @@ curl -sSI https://chg.sparklab.wec.slb.com/health | head -3
 **然后最关键的一条:回调地址必须和 Entra 里登记的完全一致。**
 
 ```
-Entra 里登记:  https://chg.sparklab.wec.slb.com/auth/callback
-环境变量里:    SPARKLAB_OIDC_REDIRECT_URI=https://chg.sparklab.wec.slb.com/auth/callback
+Entra 里登记:  https://chg.portal.wec.slb.com/auth/callback
+环境变量里:    SPARKLAB_OIDC_REDIRECT_URI=https://chg.portal.wec.slb.com/auth/callback
 ```
 
 **少一个斜杠、`http` 写成 `https`、域名多一个 `-`,都会失败。** **而失败信息是 `AADSTS50011: redirect URI mismatch`** —— 至少它会说清。
@@ -164,7 +164,7 @@ ss -ltnp 2>/dev/null | grep 3002 || netstat -an | grep 3002
 
 ```bash
 # 从外面用浏览器访问
-https://chg.sparklab.wec.slb.com/auth/login
+https://chg.portal.wec.slb.com/auth/login
 ```
 
 **应该看到的顺序:**
@@ -179,9 +179,9 @@ https://chg.sparklab.wec.slb.com/auth/login
 **然后:**
 
 ```bash
-curl -sS https://chg.sparklab.wec.slb.com/whoami
+curl -sS https://chg.portal.wec.slb.com/whoami
 # 需要带浏览器里的 cookie,所以这一步在浏览器里做:
-# 打开 https://chg.sparklab.wec.slb.com/whoami
+# 打开 https://chg.portal.wec.slb.com/whoami
 ```
 
 **要看到:**

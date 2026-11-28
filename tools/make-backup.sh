@@ -45,8 +45,8 @@ else
   echo "       none found"
 fi
 
-# The README lives in the repository so it is versioned and survives the folder being deleted.
-cp "$ROOT/backups/BACKUP-README.md" "$OUT/README.md" 2>/dev/null || true
+# The README lives in the repository so it is versioned; copy it in.
+cp "$ROOT/backups/dsh-backup-20261118/README.md" "$OUT/README.md" 2>/dev/null || true
 
 echo
 echo "  done: $OUT"

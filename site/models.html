@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Model registry · Spark Lab — what the AI models are, and whether their cards are current</title>
+<meta name="description" content="The Spark Lab model registry: the approved value contract, the portfolio by priority, business line and stage, the funnel, kill discipline and the reuse multiplier." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d99'/%3E%3Cpath d='M16 5l2.6 7.4L26 15l-7.4 2.6L16 25l-2.6-7.4L6 15l7.4-2.6z' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/base.css?v=a3189f8" />
+<link rel="stylesheet" href="./assets/style.css?v=a3189f8" />
+<link rel="stylesheet" href="./assets/product-components.css?v=a3189f8" />
+<link rel="stylesheet" href="./assets/catalog.css?v=a3189f8" />
+<link rel="stylesheet" href="./assets/sandbox.css?v=a3189f8" />
+<link rel="stylesheet" href="./assets/models.css?v=a3189f8" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" id="top">
+  <div class="wrap head-inner">
+    <a class="brand" href="./index.html" aria-label="SLB Spark Lab home">
+      <img class="brand-slblogo" src="./assets/slb-logo-positive.png" alt="SLB" />
+      <span class="brand-rule" aria-hidden="true"></span>
+      <img class="brand-star" src="./assets/spark-star.png" alt="" />
+      <span class="brand-divider">Spark Lab</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./index.html">Overview</a>
+      <a href="./inbox.html">Foundry</a>
+      <div class="nav-group">
+        <a href="./gate2.html">Sandbox<span class="nav-caret" aria-hidden="true"></span></a>
+        <div class="nav-menu">
+          <a href="./gate2.html">Gate 2 · Admission</a>
+          <a href="./sandbox.html">Experiment Workbench</a>
+          <a href="./gate3.html">Gate 3 · Validate</a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="./gate4.html">Studio<span class="nav-caret" aria-hidden="true"></span></a>
+        <div class="nav-menu">
+          <a href="./gate4.html">Gate 4 · Productise</a>
+          <a href="./models.html">Model registry</a>
+          <a href="./delivery.html">Delivery · Gates 5–6</a>
+        </div>
+      </div>
+      <a href="./dashboard.html">Dashboard</a>
+      <a href="./catalog.html">Catalog</a>
+      <a href="./pipeline.html">Pipeline</a>
+        <a href="./rules.html">Rules</a>
+      <a href="./impact.html">Impact</a>
+      <a href="./admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap mp-hero" aria-labelledby="mdl-title">
+    <div class="mp-hero-grid">
+      <div class="reveal">
+        <p class="eyebrow">Cognitive Studio</p>
+        <h1 class="mp-title" id="mdl-title">
+          <span class="grad">Every model, and whether its card is current.</span>
+        </h1>
+        <p class="mp-lead">
+          Invariant I6: an AI model carries a model card, reviewed within
+          <b id="mdl-max-age">180</b> days. The gate refuses an approval without one — this page
+          is where you see it coming, instead of finding out at the gate.
+        </p>
+      </div>
+      <aside class="glass sbx-loop reveal" data-delay="1" aria-label="What this registry answers">
+        <p class="reuse-loop-title">Always answerable</p>
+        <div class="reuse-steps">
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"/></svg></i><span>Registered<em>Which records are AI models</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clock"/></svg></i><span>Ageing<em>Days since the last review</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg></i><span>Egress<em>Running outside the estate</em></span></div>
+          <div class="reuse-step"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-doc"/></svg></i><span>Completeness<em>The four fields I6 requires</em></span></div>
+        </div>
+      </aside>
+    </div>
+    <div class="kpi-strip" id="mdl-kpis" aria-label="Model governance at a glance"><!-- rendered --></div>
+  </section>
+
+  <section class="section wrap" id="registry" aria-labelledby="mdl-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Registry</p>
+        <h2 class="mp-title" id="mdl-h" style="font-size:30px">Model cards</h2>
+      </div>
+      <div class="mdl-filter" role="group" aria-label="Filter">
+        <button class="btn btn-ghost btn-sm is-on" type="button" data-mdl-filter="attention">Needs attention</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-mdl-filter="all">All</button>
+      </div>
+    </div>
+    <div class="ad-panel" id="mdl-list"><!-- rendered --></div>
+    <p class="sbx-note" id="mdl-note"><!-- rendered --></p>
+  </section>
+</main>
+
+<footer class="site-footer" id="about">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-col">
+        <p class="foot-eyebrow">Value</p>
+        <p class="foot-title">Value</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Discipline</p>
+        <p class="foot-title">Discipline</p>
+      </div>
+      <div class="foot-col">
+        <p class="foot-eyebrow">Reuse</p>
+        <p class="foot-title">Reuse</p>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <span>Spark Lab · Model registry — every AI model, and whether its card is current</span>
+      <nav aria-label="Footer">
+        <a href="./gate4.html">Gate 4</a>
+        <a href="./catalog.html">Catalog</a>
+        <a href="./admin.html">Admin</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+<script src="./assets/data.js?v=a3189f8"></script>
+<script src="./assets/catalog-data.js?v=a3189f8"></script>
+<script src="./assets/catalog-art.js?v=a3189f8"></script>
+<script src="./assets/admin.js?v=a3189f8"></script>
+
+
+
+<script src="./assets/gate4.js?v=a3189f8"></script>
+<script src="./assets/app.js?v=a3189f8"></script>
+<script src="./assets/models.js?v=a3189f8"></script>
+
+
+
+</body>
+</html>

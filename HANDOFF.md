@@ -1,0 +1,222 @@
+# Spark Lab — handoff
+
+**Written 28 November 2026.** For whoever picks this up next — a person or an assistant.
+Read §1–§4 to understand what exists, §7–§8 to know what is blocking it, and §10 if you
+are about to touch Azure, CyberArk or the FQDN validator, because those are the four
+places where time gets lost.
+
+---
+
+## 1. What this is
+
+An innovation operating system for **CHG Well Construction** at SLB. An idea enters as
+one paragraph, is structured, scored, tested, validated, productised, deployed, and its
+benefit is measured — with the decision rights and the evidence recorded at every step.
+
+The operating model is `Foundry → Sandbox → Cognitive Studio → Deployment`, with six
+gates between the stages. It is deliberately **not** a project-management portal and not
+a SharePoint site; the distinguishing claim is that the governance is executable — nine
+invariants (I1–I9) are enforced in code, each with a test that proves the gate closes.
+
+- 17 static pages, one Node.js process, **zero runtime dependencies**, no build step.
+- State lives in JSON files on the VM's data disk. No database.
+- Sign-in is Microsoft Entra (OIDC, authorization code + PKCE).
+
+## 2. Run it locally
+
+```bash
+cd spark-lab
+node server.js                 # http://127.0.0.1:3002, zero install
+PORT=3010 node server.js       # a second instance, no sign-in required
+./tools/run-oidc-local.sh      # with real Entra sign-in (reads data/.oidc-secret)
+node tools/smoke.js            # 15 checks, ~4 s
+./tools/regression.sh          # 791 checks, ~3 min, starts its own server
+./tools/package.sh             # builds dist/*.zip AND runs it from a temp dir
+```
+
+Node 18+. Nothing to `npm install`. The suites are discovered by filename
+(`tools/*-verify.js`), so a new suite is picked up by `regression.sh` automatically.
+
+Environment variables that matter:
+
+| Variable | Meaning |
+|---|---|
+| `PORT`, `HOST` | listen address; `HOST=127.0.0.1` behind nginx |
+| `SPARKLAB_DATA_DIR` | where the JSON state lives (default `./data`) |
+| `SPARKLAB_REQUIRE_AUTH=1` | every read and write needs an identity |
+| `SPARKLAB_OIDC*` | issuer, client id, secret, redirect URI, scopes |
+| `SPARKLAB_DEMO_IDENTITY=1` | **never in a deployment** — `/demo-as?actor=X` becomes anyone |
+| `SPARKLAB_TRUSTED_PROXY` | IPs allowed to assert an identity header |
+
+## 3. Repository map
+
+```
+server.js              HTTP service: static pages, record API, gates, roles, settings,
+                       tray, model registry, exports, OIDC callbacks
+store.js               the record spine (atomic writes, serialised), audit, photos, files
+settings.js            gate configuration; merged from data/config.json, injected into HTML
+oidc.js                discovery, PKCE, token exchange, JWKS verification, signed cookies
+assignment-matrix.js   who assesses what (role → gate)
+site/                  17 pages + assets; no external requests, self-hosted fonts
+  assets/gate-exit.js  dual-mode: exit rules, required by server.js and by the browser
+  assets/gate-verdict.js, gate1-review.js, gate4.js   same pattern — one implementation
+deploy/                install.sh, sparklab.service, sparklab.env.example, nginx, RUNBOOK
+tools/                 suites (*-verify.js), smoke, package, regression, backup, healthcheck
+design/                screenshots, DGM deck, approved homepage reference
+```
+
+## 4. How the pieces relate
+
+- **The record is the spine.** Everything (idea, scores, decisions, model cards, benefit
+  cases) hangs off a record in `records.json`. Read models are derived, never stored twice.
+- **`store.js` is the only writer.** Writes are serialised and atomic (temp file + rename).
+- **Gate rules live in shared modules**, loaded by both the server and the browser. The
+  server recomputes a position rather than trusting the client. When a rule changes, it
+  changes in one file.
+- **Settings are injected, not fetched.** Every HTML response carries
+  `window.__SPARKLAB_SETTINGS__` from `settings.js`, so a page renders against the rule the
+  server enforces.
+- **Every write is attributed.** A write with no identity is refused when sign-in is on;
+  a decision with no named decider and no reason is refused by the store.
+
+## 5. What is built
+
+| Area | State |
+|---|---|
+| Foundry intake | One text box → 13 fields, all editable, corrections marked |
+| Gate 1 prioritise | Panel scoring, quorum, DGM decision, override may not alter scores (I9) |
+| Gate 2 admission | BLM decision, evidence grading, parked ≠ rejected |
+| Experiment workbench | Runs, readings with who/when, reproducibility artefact |
+| Gate 3 validate | Independent reviewer (refuses the owner), HSE for ops-facing work |
+| Gate 4 productise | Two signatures, model card (I6), TCC classification before export (I7) |
+| Model registry `/models` | Card age against 180 days, missing fields, egress flag |
+| Delivery, Gates 5–6 | Release + rollback + named ops owner (I4); finance-validated benefit (I5) |
+| Impact cockpit | Two value bases, kept apart; **Excel export + print view** |
+| Solution Catalog | 8 listed, 3 in pipeline, adoption and reuse |
+| Administration | Roles editable (DGM only), gate settings persisted, audit CSV export |
+| Tray | "What is waiting on you", computed from the store, seat-based |
+| Deployment | `deploy/` + `tools/package.sh` which builds and then runs the archive |
+
+791 automated checks pass (`./tools/regression.sh`), 22 suites.
+
+## 6. What changed recently, and why
+
+- **Impact export** — a real `.xlsx` built in the browser from the same modules the page
+  renders from, plus a print view. Numbers are numeric cells; every sheet carries its basis.
+- **Roles administration** — the roster was a hand-edited file; now editable in Admin,
+  DGM-only, audited per change, with a "last DGM cannot stand down" invariant.
+- **Gate settings persisted** — they used to write to `sessionStorage`: the page showed a
+  weight the engines never saw. Now they live in `data/config.json`, are validated on the
+  server, and are injected into every page.
+- **Tray** — decisions waiting on the signed-in person, derived from the store; the DGM
+  does not see Gate 2 because the DGM does not sign Gate 2.
+- **Model registry** — and it exposed a real defect: `daysBetween()` subtracted an ISO
+  string from a number, so `stale` was never true and I6 never fired. Fixed.
+- **Deployment package** — `deploy/` added; `package.sh` was shipping without
+  `settings.js` and `assignment-matrix.js`, so the archive built, reported its size and
+  died on start. The script's own verify step caught it.
+
+## 7. Where the infrastructure stands
+
+| Step | State | Reference |
+|---|---|---|
+| Subscription RBAC | Done — Contributor / Network Contributor for the ops groups | `REQ1459949` |
+| Resource group | Done — `RG-30907-PROD-CX` (note: DPM **number**, not `EAR-AA-30907`) | — |
+| VNet + subnet | Done by the network team — `VNET-SINetlaaS-PROD-EAR-AA-30907-IE0001`, `subnet01-…` `10.194.40.176/28` | — |
+| VM | Built — `azr30907prdap01`, private IP `10.194.40.180`, no public IP | `SCTASK1844011` |
+| Domain join | **Blocked** — Linux team; standard tooling depends on it | — |
+| DNS record | Submitted — `chg.portal.wec.slb.com → 10.194.40.180`, SINet visibility | `REQ1486077` |
+| Vulnerability scan | Ran, `NO REPORT` / pass-fail queued — the host could not be reached | job `F2894F5E…45C0D` |
+| Firewall | **Not submitted** — needs a passing scan first | draft in FireFlow |
+| TLS certificate | **Blocked** — AppViewX offers only the DigiCert group | `INC014758502` |
+| HHO onboarding | Submitted — infrastructure support only, not app support | — |
+
+## 8. What is blocking, and precisely what is needed
+
+1. **Domain join** (Samritha / Linux team). Nothing downstream is meaningful until the
+   machine is a managed host. Do not chase scan diagnostics before this lands.
+2. **Qualys scan must pass.** FireFlow rejects a request whose target has no scan data.
+   A host with no inbound rule cannot be scanned — either the scanner scope must include
+   `10.194.40.176/28`, or a temporary scanner rule is needed. Ask the network team.
+3. **AppViewX SSL Admin membership.** The group exists; the account is not in it. AppViewX
+   reads a specific group — creating one is not the same as being in the right one.
+4. **DNS approval** (`REQ1486077`), 2–5 working days, self-service queue.
+
+## 9. Conventions
+
+- **Sentence case** everywhere; no marketing vocabulary; a number or a comparison instead
+  of an adjective.
+- **Never invent a figure.** If something is not measured, say "not instrumented" — the
+  cockpit does exactly that about cycle time.
+- **Say what a number measures.** Two value totals exist and are never merged.
+- **A refusal must explain itself** — naming the roles the caller does hold, for example.
+- **A new capability gets a `tools/<area>-verify.js`** with the failure it prevents written
+  at the top. `regression.sh` picks it up by filename.
+- **Shared modules stay dual-mode**: they assign to `window` in the browser and export via
+  `module.exports` under Node. The server installs a `window` shim before requiring them.
+
+## 10. Gotchas, in the order they cost time
+
+1. **The ADM password rotates daily, around 02:00.** CyberArk's `Copy` can return a stale
+   version; read the value from **Versions → Show** on the newest row instead. **Never click
+   `Change` to fix a failed login** — it rotates the password and invalidates what you just
+   copied. After a `Reconcile`, wait ~10 minutes for AD → Entra sync before trying.
+   Azure shows "account or password is incorrect" for a wrong password, a locked account
+   *and* a disabled one — the message tells you nothing. Stop after two attempts.
+2. **A created group is not a membership.** Also: the app-registration redirect URI, the DNS
+   record and the certificate all carry the hostname — change it in all four places or none.
+3. **The FQDN validator rejects product names.** `sparklab` was flagged; the hostname is now
+   `chg.portal.wec.slb.com`. Hostname ≠ product name.
+4. **Azure resource group naming for the network automation is
+   `RG-<DPM number>-<ZONE>-CX`** → `RG-30907-PROD-CX`. `RG-EAR-AA-30907-PROD-CX` fails.
+5. **A new VM cannot be scanned before it has a firewall rule.** The Qualys record then says
+   `FINISHED / NO REPORT / queued`, which reads like a failure but is an empty scan.
+6. **The Sandbox page shows seeded examples**, flagged `Example`. That is why walking the
+   live flow feels wrong: no record has been admitted yet.
+7. **This Mac mini has no SINet path.** Intranet tools (forms, portals) work on the VPN Mac
+   only; the CLI on this machine cannot resolve `*.slb.com` internal names.
+8. **`data/` never goes to git.** It holds colleagues' ideas, the audit trail, the roster,
+   the OIDC secret and the session secret.
+
+## 11. Next steps, in order
+
+1. Wait for the domain join; then have the scan re-run against `10.194.40.180`, and once it
+   passes, submit FireFlow with the four rules (below).
+2. Chase `REQ1486077` (DNS) and `INC014758502` (AppViewX membership) in parallel.
+3. When DNS + certificate + firewall 22/443 exist: unpack the release on the VM,
+   `sudo ./deploy/install.sh`, install `deploy/nginx-sparklab.conf`, open
+   `https://chg.portal.wec.slb.com/welcome`.
+4. The demonstration does **not** depend on any of the above: the application runs from a
+   laptop. Say that plainly rather than moving the date.
+
+The four firewall rules, for when the scan passes:
+
+| Direction | Source | Destination | Port |
+|---|---|---|---|
+| Inbound | employee LDAP group | `10.194.40.180` | TCP 443 |
+| Inbound | jump host | `10.194.40.180` | TCP 22 |
+| Outbound | `10.194.40.180` | `login.microsoftonline.com` | TCP 443 |
+| Outbound | `10.194.40.180` | internal DNS | TCP/UDP 53 |
+
+## 12. Secrets and data
+
+| Item | Where | Committed? |
+|---|---|---|
+| Entra client secret | `data/.oidc-secret` (local) / `SPARKLAB_OIDC_CLIENT_SECRET` on the VM | never |
+| Session signing key | `data/session-secret`, generated on first start | never |
+| Records, audit, roster | `data/*.json` | never |
+| Certificate key | `/etc/pki/tls/private/…` on the VM | never |
+
+`deploy/sparklab.env.example` documents every variable with a placeholder secret;
+`install.sh` refuses to proceed while the placeholder is still there.
+
+## 13. Who is who
+
+| Person / queue | Owns |
+|---|---|
+| Samritha Nagarajan | VM provisioning, handover |
+| Sandra Milena Ovallos Gaona, Heredia Sudarsyah | VNet, subnets, network infrastructure |
+| PKI-L3 (`icrm@slb.com`) | Internal CA, AppViewX group membership |
+| DNS team (`dns-changes@slb.com`) | DNS records, naming guidance |
+| HHO OpsInfrastructure | Infrastructure onboarding, standard tooling, CommVault |
+| Wei Tang (WTang4) | The application, its deployment, and this document |

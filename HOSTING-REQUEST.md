@@ -8,7 +8,7 @@
 
 ```
 ① 一台能跑 Node.js 的主机(或一个已有的应用托管位)
-② 一个 DNS 记录:chg.sparklab.wec.slb.com
+② 一个 DNS 记录:chg.portal.wec.slb.com
 ③ 这个域名的 HTTPS 证书
 ```
 
@@ -34,7 +34,7 @@ CPU            几乎空闲(内部工具,几十个用户)
 | **DPM 登记** | ✅ `EAR-AA-30907`,Tier-3,Internal (Private),Homegrown,Web Based,无客户数据 |
 | **Entra 应用注册** | ✅ `Spark Lab Portal`,client ID `4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2` |
 | **管理员同意** | ✅ 已授予(`INC014521938`) |
-| **回调地址** | ✅ **已经按 `https://chg.sparklab.wec.slb.com/auth/callback` 登记好了** |
+| **回调地址** | ✅ **已经按 `https://chg.portal.wec.slb.com/auth/callback` 登记好了** |
 | **单点登录** | ✅ 代码写完并对着真租户验证通过 |
 
 **最后一行是关键:域名一到位,登录就能用,不用改任何配置。**
@@ -68,7 +68,7 @@ SPARKLAB_TRUSTED_PROXY=<代理的 IP>
 > our own host. **If it does not, or if that is not your team, could you tell me who owns it?**
 >
 > The application itself is small: one Node.js process with no external dependencies, a local JSON file
-> for data, and one hostname - `chg.sparklab.wec.slb.com` - already registered as the redirect URI in
+> for data, and one hostname - `chg.portal.wec.slb.com` - already registered as the redirect URI in
 > Entra, with admin consent granted.
 
 ## 六、我不知道该问谁 —— 但这件事不该靠猜人名
@@ -111,7 +111,7 @@ State          ./data/records.json, ./data/roles.json, ./data/uploads/ (local di
 Outbound       HTTPS to login.microsoftonline.com only (OIDC token exchange)
 Identity       OIDC authorization code + PKCE; session in a signed HttpOnly cookie
 Access         Reads open; writes require a signed-in SLB identity
-Hostname       chg.sparklab.wec.slb.com
+Hostname       chg.portal.wec.slb.com
 DPM            EAR-AA-30907 (Tier-3, Internal (Private), no customer data)
 ```
 

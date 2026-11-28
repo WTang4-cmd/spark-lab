@@ -87,3 +87,92 @@
   .impact-recon-val { font-size: 22px; }
   .impact-prio-head { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+/* --------------------------------------------------------------- export --- */
+/* The buttons sit under the lead, not in the header: the header is a nav and
+   printing it would put a menu on a management report. */
+.impact-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.impact-actions .btn { display: inline-flex; align-items: center; gap: 7px; }
+.impact-actions .btn[disabled] { opacity: 0.62; cursor: progress; transform: none; }
+.impact-actions-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-300);
+}
+
+/* Shown only when printing; filled at print time with the date and the basis. */
+.print-head { display: none; }
+
+/* ----------------------------------------------------------------- print --- */
+/* A management report is printed or saved as PDF, so the screen's dark chrome,
+   glass shadows and scroll animations are removed rather than fought with.
+   Nothing here changes what a figure says — only how it is rendered. */
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+
+  html, body { background: #fff !important; }
+  body { color: #101828 !important; }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .toast-wrap,
+  .impact-actions,
+  .signin-banner { display: none !important; }
+
+  /* Reveal animations leave un-scrolled sections at opacity 0. On paper there is
+     no scrolling, so every section starts visible. */
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+
+  .print-head {
+    display: block !important;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #14286e;
+  }
+  .print-eyebrow {
+    margin: 0 0 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #4a5d80;
+  }
+  .print-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #14286e; }
+  .print-meta { margin: 0; font-size: 10px; line-height: 1.5; color: #4a5d80; }
+
+  .wrap, .mp-hero { max-width: none !important; padding: 0 !important; }
+  .mp-hero { margin: 0 0 14px !important; }
+  .mp-hero-grid { display: block !important; }
+  .mp-title { font-size: 21px !important; }
+  .mp-lead { font-size: 11px !important; line-height: 1.55 !important; }
+  .section { margin: 0 0 16px !important; padding: 0 !important; }
+
+  /* Glass becomes a hairline box: shadows cost ink and read as grey smudges. */
+  .glass, .impact-prio, .impact-panel, .impact-recon, .kpi-card, .layer, .sbx-loop {
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 1px solid #cfdcef !important;
+  }
+  .kpi-strip { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .impact-prio { padding: 10px 12px !important; }
+  .impact-panel, .impact-recon { padding: 12px 14px !important; }
+  .impact-split { gap: 10px !important; }
+
+  .impact-prio, .impact-panel, .impact-recon, .kpi-card, .impact-stat {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .sec-head { break-after: avoid; page-break-after: avoid; }
+  h1, h2 { break-after: avoid; page-break-after: avoid; }
+
+  /* Printed links are dead ends; the address is not worth the ink. */
+  a { color: #14286e !important; text-decoration: none !important; }
+  a[href]::after { content: none !important; }
+}

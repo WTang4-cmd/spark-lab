@@ -20,10 +20,77 @@ const ASSIGNMENT = require('./assignment-matrix');
 const GateExit = require('./site/assets/gate-exit.js');
 const GateVerdict = require('./site/assets/gate-verdict.js');
 const SETTINGS = require('./settings.js');
+
+/* The Gate 1 engine below is the file the page renders from, and it reads its
+   configuration from `window.SPARKLAB_ADMIN` because in the browser that is who
+   owns it. On the server there is no window, so one is placed here before the
+   module loads: the same call returns the same settings object the pages are
+   served. Without this the server silently scored with the published defaults
+   while the administration page showed something else. */
+global.window = global.window || {};
+global.window.SPARKLAB_ADMIN = {
+  readConfig: () => {
+    const effective = SETTINGS.effective(store.DATA_DIR);
+    return {
+      gate1_weights: effective.gate.gate1_weights,
+      gate1_review: effective.gate.gate1_review,
+      gate2: effective.gate.gate2,
+      axes: { business_lines: [], alignments: [] }
+    };
+  },
+  gate1Weights: () => SETTINGS.effective(store.DATA_DIR).gate.gate1_weights,
+  gate2Config: () => SETTINGS.effective(store.DATA_DIR).gate.gate2,
+  gate1ReviewConfig: () => SETTINGS.effective(store.DATA_DIR).gate.gate1_review
+};
+
 /* The Gate 1 scoring engine, the same file the page renders from. The server recomputes the
    panel position rather than trusting anything the client sends, and refuses an approval that
    the scores do not support unless the DGM says why. */
 const Review = require('./site/assets/gate1-review.js');
+/* The I6 rule - what a model card must contain, and how old is too old - lives in
+   the Gate 4 module. Loading it here rather than restating "180 days" in the
+   registry means the registry and the gate that refuses an approval cannot drift:
+   the same function grades both. */
+require('./site/assets/gate4.js');
+const MODEL_CARD = global.window.SPARKLAB_GATE4;
+
+/* One derivation of a record's model-governance state, used by the registry and by
+   anything else that asks. `not_required` is not a state of a card; it is a fact
+   about the record, and keeping it distinct is what lets the page say "9 records,
+   none of them an AI model" instead of showing nine empty rows. */
+function modelGovernance(record, now) {
+  const card = (record.decision && typeof record.decision === 'object' && record.decision.model_card)
+    || record.model_card || null;
+  const grade = MODEL_CARD.gradeModelCard(card, record.type, now);
+  const ageDays = card && card.last_reviewed_at
+    ? Math.floor((new Date(now).getTime() - new Date(card.last_reviewed_at).getTime()) / 86400000)
+    : null;
+
+  let state = 'current';
+  if (!grade.required) state = 'not_required';
+  else if (!card) state = 'missing';
+  else if (grade.stale) state = 'stale';
+  else if (grade.missing && grade.missing.length) state = 'incomplete';
+  else if (ageDays !== null && ageDays > (MODEL_CARD.MODEL_CARD_MAX_AGE_DAYS - 30)) state = 'due_soon';
+
+  return {
+    code: record.code,
+    title: record.title || record.code,
+    type: record.type || null,
+    stage: record.stage || null,
+    state: state,
+    card: card,
+    age_days: ageDays,
+    max_age_days: MODEL_CARD.MODEL_CARD_MAX_AGE_DAYS,
+    missing: grade.missing || [],
+    note: grade.note || null,
+    approved_by: (card && card.approved_by) || null,
+    last_reviewed_at: (card && card.last_reviewed_at) || null,
+    outside_estate: !!(card && card.runs_outside_estate),
+    egress_recorded: !!(card && card.egress_assessment)
+  };
+}
+
 
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -99,6 +166,207 @@ const DEMO_COOKIE = 'sparklab_demo_actor';
    stores. Absent or unreadable, nobody holds a panel role - which fails closed,
    as it should. */
 const ROLES_FILE = path.join(store.DATA_DIR, 'roles.json');
+
+/* ---------------------------------------------------------------- roster -- */
+/* The role vocabulary lives in the roster file itself (`_roles`), so adding a
+   seat is a data change, not a code change. The order is the order the file
+   lists, because that is the order the panel renders in. */
+function readRoster() {
+  const raw = fs.readFileSync(ROLES_FILE, 'utf8');
+  return JSON.parse(raw);
+}
+
+function roleVocabulary(roster) {
+  const list = Array.isArray(roster._roles) ? roster._roles : [];
+  return list.map((r) => String(r));
+}
+
+function rosterPeople(roster) {
+  return Object.keys(roster)
+    .filter((k) => k.charAt(0) !== '_')
+    .map((alias) => {
+      const person = roster[alias] || {};
+      return {
+        alias,
+        name: person.name || '',
+        title: person.title || '',
+        roles: Array.isArray(person.roles) ? person.roles.slice() : []
+      };
+    })
+    .sort((a, b) => a.alias.toLowerCase().localeCompare(b.alias.toLowerCase()));
+}
+
+function rosterPayload() {
+  const roster = readRoster();
+  return { vocabulary: roleVocabulary(roster), people: rosterPeople(roster) };
+}
+
+function canAdministerRoles(actor) {
+  return rolesOf(actor).indexOf('DGM') >= 0;
+}
+
+/* Written whole and renamed into place: a half-written roster is a system where
+   nobody has the role they were given, or worse, everybody does. */
+function writeRoster(roster) {
+  const tmp = ROLES_FILE + '.tmp-' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(roster, null, 1) + '\n');
+  fs.renameSync(tmp, ROLES_FILE);
+}
+
+/* Field-level difference between two gate configurations, so the audit says what
+   changed rather than "the settings". */
+function diffSettings(before, after) {
+  const out = [];
+  const w1 = (before.gate1_weights || []).reduce((a, w) => { a[w.key] = w.weight; return a; }, {});
+  const w2 = (after.gate1_weights || []).reduce((a, w) => { a[w.key] = w.weight; return a; }, {});
+  Object.keys(w2).forEach((k) => {
+    if (w1[k] !== w2[k]) out.push({ field: 'gate1_weights.' + k, from: w1[k], to: w2[k] });
+  });
+  const flat = (g) => ({
+    'gate1_review.required_scores': g.gate1_review.required_scores,
+    'gate1_review.require_sme': g.gate1_review.require_sme,
+    'gate2.sla_days': g.gate2.sla_days,
+    'gate2.admission_window_weeks': g.gate2.admission_window_weeks,
+    'gate2.marginal_overrun_weeks': g.gate2.marginal_overrun_weeks
+  });
+  const b = flat(before);
+  const a = flat(after);
+  Object.keys(a).forEach((k) => {
+    if (b[k] !== a[k]) out.push({ field: k, from: b[k], to: a[k] });
+  });
+  return out;
+}
+
+const ALIAS_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{1,29}$/;
+
+function applyRoleChange(body, actor) {
+  const action = String(body.action || '').trim().toLowerCase();
+  const alias = String(body.alias || '').trim();
+  if (!alias) return { status: 400, error: 'bad_request', detail: 'an alias is required' };
+  if (!ALIAS_PATTERN.test(alias)) {
+    return { status: 400, error: 'bad_request', detail: 'an alias is letters, digits, dot, dash or underscore, 2-30 characters' };
+  }
+
+  let roster;
+  try { roster = readRoster(); } catch (e) {
+    return { status: 500, error: 'roster_unreadable', detail: 'the roster file could not be read: ' + e.message };
+  }
+  const vocab = roleVocabulary(roster);
+  const existing = Object.prototype.hasOwnProperty.call(roster, alias) ? roster[alias] : null;
+
+  const cleanRoles = (input) => {
+    if (!Array.isArray(input)) return { error: 'roles must be a list' };
+    const out = [];
+    for (const raw of input) {
+      const role = String(raw).trim();
+      if (vocab.indexOf(role) < 0) return { error: 'not a role in this roster: ' + role + ' (known: ' + vocab.join(', ') + ')' };
+      if (out.indexOf(role) < 0) out.push(role);
+    }
+    return { roles: out };
+  };
+
+  /* A roster with no DGM is a system nobody can administer - the same failure as
+     a gate that refuses everything. Refused here rather than discovered later. */
+  const dgmCountAfter = (next) => Object.keys(next)
+    .filter((k) => k.charAt(0) !== '_')
+    .filter((k) => (next[k].roles || []).indexOf('DGM') >= 0)
+    .length;
+
+  if (action === 'set') {
+    if (!existing) return { status: 404, error: 'not_found', detail: 'no one in the roster with the alias ' + alias };
+    const parsed = cleanRoles(body.roles);
+    if (parsed.error) return { status: 400, error: 'bad_request', detail: parsed.error };
+    const before = (existing.roles || []).slice();
+    if (JSON.stringify(before) === JSON.stringify(parsed.roles)) {
+      return { status: 400, error: 'no_change', detail: 'that person already holds exactly those roles' };
+    }
+    const next = Object.assign({}, roster, { [alias]: Object.assign({}, existing, {
+      roles: parsed.roles,
+      title: body.title !== undefined ? String(body.title) : existing.title
+    }) });
+    if (before.indexOf('DGM') >= 0 && parsed.roles.indexOf('DGM') < 0 && dgmCountAfter(next) === 0) {
+      return { status: 400, error: 'last_dgm', detail: 'this is the last DGM. Give the seat to somebody else first, or role changes can no longer be made.' };
+    }
+    writeRoster(next);
+    const change = { action: 'set', alias, from: before, to: parsed.roles, changed_by: actor };
+    auditRoleChange(change);
+    return { change };
+  }
+
+  if (action === 'add') {
+    if (existing) return { status: 409, error: 'already_exists', detail: alias + ' is already in the roster; use set to change their roles' };
+    const parsed = cleanRoles(body.roles);
+    if (parsed.error) return { status: 400, error: 'bad_request', detail: parsed.error };
+    const person = { name: String(body.name || alias), title: String(body.title || ''), roles: parsed.roles };
+    const next = Object.assign({}, roster, { [alias]: person });
+    writeRoster(next);
+    const change = { action: 'add', alias, from: [], to: parsed.roles, changed_by: actor };
+    auditRoleChange(change);
+    return { change };
+  }
+
+  if (action === 'remove') {
+    if (!existing) return { status: 404, error: 'not_found', detail: 'no one in the roster with the alias ' + alias };
+    const before = (existing.roles || []).slice();
+    const next = Object.assign({}, roster);
+    delete next[alias];
+    if (before.indexOf('DGM') >= 0 && dgmCountAfter(next) === 0) {
+      return { status: 400, error: 'last_dgm', detail: 'this is the last DGM. Give the seat to somebody else first.' };
+    }
+    writeRoster(next);
+    const change = { action: 'remove', alias, from: before, to: [], changed_by: actor };
+    auditRoleChange(change);
+    return { change };
+  }
+
+  return { status: 400, error: 'bad_request', detail: 'action must be set, add or remove' };
+}
+
+/* The audit entry is the provenance of the privilege: without it, a role can be
+   granted and nobody can say by whom. */
+function auditRoleChange(change) {
+  /* The store's entries are { at, action, code, seat, by } and the log is read by
+     several pages, so a role change uses the same shape rather than inventing a
+     second one: the action names it, `by` is the person, and the change itself
+     rides along as extra fields. */
+  store.appendAudit({
+    at: new Date().toISOString(),
+    action: 'role.' + change.action,
+    code: null,
+    by: change.changed_by,
+    alias: change.alias,
+    roles_from: change.from.join(', ') || 'none',
+    roles_to: change.to.join(', ') || 'none'
+  });
+}
+
+function csvCell(value) {
+  const s = value === null || value === undefined ? '' : String(value);
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function auditCsv(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  /* The trail is append-only and its entries are not uniform: a score entry has a
+     seat, a stage move has a from/to, a role change has an alias. Fixed columns
+     for what every entry has; everything else goes into one detail column as
+     key=value pairs, so nothing is silently dropped on export. */
+  const fixed = ['at', 'action', 'code', 'by'];
+  const extraOf = (row) => Object.keys(row)
+    .filter((k) => fixed.indexOf(k) < 0)
+    .sort()
+    .map((k) => k + '=' + row[k])
+    .join('; ');
+  const head = fixed.concat(['detail']);
+  const lines = [head.join(',')];
+  list.forEach((row) => {
+    lines.push(fixed.map((k) => csvCell(row[k])).concat([csvCell(extraOf(row) || '')]).join(','));
+  });
+  /* Excel on a Windows machine reads a UTF-8 CSV without a BOM as mojibake, and
+     this file contains people's names. The BOM is the difference between a
+     report and a complaint. */
+  return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
 let roleMap = {};
 function loadRoles() {
   try {
@@ -214,6 +482,11 @@ function isPanel(actor) {
 function isPublicPath(pathname) {
   if (pathname === '/welcome' || pathname === '/welcome.html') return true;
   if (pathname === '/health' || pathname === '/whoami') return true;
+  /* The tray is on every page, so it is asked for on every page. Answered 401 it
+     would put an error in every console for a signed-out reader; answered 200
+     with an empty list it says "sign in to see this", which is the truth. It
+     carries no data when nobody is signed in. */
+  if (pathname === '/api/v1/tray') return true;
   if (pathname === '/favicon.ico') return true;
   if (pathname.startsWith('/auth/')) return true;
   if (pathname.startsWith('/assets/')) return true;
@@ -307,9 +580,51 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
+/* A JSON body reader for the routes that sit outside the record handler. The
+   record routes have their own (it dates from before this one existed and is
+   inline there); this is deliberately small, because every use of it is a
+   server-generated form with a couple of fields, not an upload. */
+function readRequestJson(req, limitIn) {
+  return new Promise((resolve) => {
+    const limit = limitIn || 64 * 1024;
+    let raw = '';
+    let settled = false;
+    const finish = (value) => { if (!settled) { settled = true; resolve(value); } };
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > limit && !settled) finish({ error: 'payload too large', too_large: true });
+    });
+    req.on('end', () => {
+      if (settled) return;
+      if (!raw) return finish({});
+      try { finish(JSON.parse(raw)); } catch (e) { finish({ error: 'body was not valid JSON' }); }
+    });
+    req.on('error', (e) => finish({ error: e.message }));
+  });
+}
+
 function serveFile(res, filePath) {
   fs.readFile(filePath, (err, buf) => {
     if (err) return send(res, 404, 'Not found', { 'content-type': 'text/plain; charset=utf-8' });
+
+    /* Every page is handed the gate configuration in its own HTML. It costs one
+       read of a small file per page, and it buys something worth more: the page
+       and the server cannot disagree about a weight, because the page never asks
+       - it is told, by the same code that enforces it. */
+    if (path.extname(filePath).toLowerCase() === '.html') {
+      const effective = SETTINGS.effective(store.DATA_DIR);
+      const json = JSON.stringify({ gate: effective.gate, six_pager: effective.six_pager })
+        .replace(/</g, '\\u003c');
+      const tag = '<script>window.__SPARKLAB_SETTINGS__=' + json + ';</script>';
+      let html = buf.toString('utf8');
+      const at = html.indexOf('<head>');
+      html = at >= 0 ? html.slice(0, at + 6) + tag + html.slice(at + 6) : tag + html;
+      return send(res, 200, html, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-cache'
+      });
+    }
+
     send(res, 200, buf, {
       'content-type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
       'cache-control': 'no-cache'
@@ -1003,7 +1318,7 @@ const server = http.createServer((req, res) => {
           if (gate) {
             const before = store.getRecord(code);
             if (before) {
-              const exit = GateExit.check(before, gate, { capexThreshold: SETTINGS.load(store.DATA_DIR).six_pager.capex_threshold_usd });
+              const exit = GateExit.check(before, gate, { capexThreshold: SETTINGS.effective(store.DATA_DIR).six_pager.capex_threshold_usd });
               if (!exit.ok) {
                 console.log(`${log} → 409 ${gate} exit not met for ${code}`);
                 return json(409, {
@@ -1330,21 +1645,268 @@ const server = http.createServer((req, res) => {
     return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
   }
 
+  /* --------------------------------------------------------- model registry --
+     I6 is the invariant that says an AI model carries a model card current within
+     180 days. The gate refuses an approval without one, but refusal is only half a
+     rule: somebody has to be able to see which cards exist, which are ageing, and
+     which are missing - before a gate asks. That is this view. */
+  if (pathname === '/api/v1/models') {
+    const whoModels = resolveActor(req);
+    const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+    if (!whoModels.actor && REQUIRE_AUTH) {
+      return json(401, { error: 'sign in required', detail: 'The registry is read from the records, and reading them needs a name.', sign_in: '/auth/login' });
+    }
+
+    const now = new Date().toISOString();
+    const listed = store.listRecords() || {};
+    const records = Array.isArray(listed.records) ? listed.records : [];
+    /* listRecords() does not carry type or decision, so the registry reads the full
+       records through the store's own accessor rather than a second projection. */
+    const full = records.map((r) => store.getRecord(r.code) || r).filter(Boolean);
+    const all = full.map((r) => modelGovernance(r, now));
+
+    const summary = {
+      records: all.length,
+      not_required: all.filter((m) => m.state === 'not_required').length,
+      registered: all.filter((m) => m.state !== 'not_required').length,
+      current: all.filter((m) => m.state === 'current').length,
+      due_soon: all.filter((m) => m.state === 'due_soon').length,
+      stale: all.filter((m) => m.state === 'stale').length,
+      incomplete: all.filter((m) => m.state === 'incomplete').length,
+      missing: all.filter((m) => m.state === 'missing').length,
+      egress_missing: all.filter((m) => m.outside_estate && !m.egress_recorded).length,
+      max_age_days: MODEL_CARD.MODEL_CARD_MAX_AGE_DAYS
+    };
+
+    return json(200, {
+      summary: summary,
+      models: all.filter((m) => m.state !== 'not_required')
+    });
+  }
+
+  /* ------------------------------------------------------------ the tray ----
+     "What is waiting on me" is the one thing an operating system should be able
+     to answer without being asked twice. It is computed from the record store and
+     the roster, not from a notifications table: a notification that can disagree
+     with the records is a second source of truth, and it will.
+
+     Two seats have a decision that nothing else can make:
+       - an `idea` with no recorded decision waits on the DGM (Gate 1 panel);
+       - a `prioritised` record waits on the BLM (Gate 2 admission).
+     Everything else is work in progress, not a decision, and is deliberately not
+     in this list - a tray that lists everything is a tray nobody reads. */
+  if (pathname === '/api/v1/tray') {
+    const whoTray = resolveActor(req);
+    const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+    if (!whoTray.actor) return json(200, { signed_in: false, count: 0, items: [], sla_days: null });
+
+    const held = rolesOf(whoTray.actor);
+    const cfg = SETTINGS.effective(store.DATA_DIR).gate;
+    const slaDays = Number(cfg.gate2.sla_days) || 10;
+    const required = Number(cfg.gate1_review.required_scores) || 3;
+    const records = store.decisionQueue() || [];
+    const now = Date.now();
+    const daysSince = (iso) => {
+      const t = new Date(iso || 0).getTime();
+      return isFinite(t) && t > 0 ? Math.floor((now - t) / 86400000) : null;
+    };
+
+    const items = [];
+    records.forEach((r) => {
+      if (!r || !r.code) return;
+      const entered = daysSince(r.stage_entered_at || r.updated_at || r.created_at);
+
+      if (r.stage === 'idea') {
+        if (r.decided) return;
+        const scored = r.scored;
+        items.push({
+          kind: 'gate1',
+          seat: 'Gate 1 · prioritise',
+          waiting_on: 'DGM and the panel',
+          roles: PANEL_ROLES,
+          code: r.code,
+          title: r.title || r.code,
+          stage: r.stage,
+          days: entered,
+          overdue: entered !== null && entered > slaDays,
+          detail: scored >= required
+            ? 'scored by ' + scored + ' — ready for a decision'
+            : 'scored by ' + scored + ' of ' + required + ' — evidence still short',
+          href: './inbox.html'
+        });
+        return;
+      }
+
+      if (r.stage === 'prioritised') {
+        items.push({
+          kind: 'gate2',
+          seat: 'Gate 2 · admit to Sandbox',
+          waiting_on: 'BLM',
+          roles: ['BLM'],
+          code: r.code,
+          title: r.title || r.code,
+          stage: r.stage,
+          days: entered,
+          overdue: entered !== null && entered > slaDays,
+          detail: entered === null ? 'waiting for an admission decision'
+            : 'waiting ' + entered + ' day' + (entered === 1 ? '' : 's') + ' for an admission decision',
+          href: './gate2.html'
+        });
+      }
+    });
+
+    /* Visibility is by seat, not by seniority: a person sees the decisions they
+       can actually make. The DGM does not see Gate 2 items because the DGM does
+       not decide Gate 2 - being told about work you cannot act on is noise. */
+    const mine = items.filter((it) => it.roles.some((r) => held.indexOf(r) >= 0));
+    mine.sort((a, b) => (Number(b.overdue) - Number(a.overdue)) || ((b.days || 0) - (a.days || 0)));
+
+    return json(200, {
+      signed_in: true,
+      actor: whoTray.actor,
+      roles: held,
+      count: mine.length,
+      overdue: mine.filter((i) => i.overdue).length,
+      sla_days: slaDays,
+      items: mine
+    });
+  }
+
+  /* -------------------------------------------------- gate configuration ----
+     The administration page used to write these into the browser's session
+     storage: the page showed a weight, the engines never saw it, and a reload
+     reverted it while the audit trail said otherwise. The rule the gates read
+     lives on the server now, and every page is handed it in its own HTML.
+
+     Reading is open; writing is the DGM's, validated here rather than in the
+     form, and audited with the fields that actually changed. */
+  if (pathname === '/api/v1/settings') {
+    const whoSettings = resolveActor(req);
+    const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+
+    if (req.method === 'GET') {
+      const effective = SETTINGS.effective(store.DATA_DIR);
+      return json(200, {
+        settings: effective,
+        can_edit: !!(whoSettings.actor && canAdministerRoles(whoSettings.actor)),
+        edited_by: whoSettings.actor || null
+      });
+    }
+
+    if (req.method === 'POST') {
+      /* With a sign-in system, the seat is required. Without one - a local run,
+         a suite - there is no seat to check, and refusing everything would mean
+         a fresh install cannot be configured at all. The rule is: if we know who
+         you are, you must be the DGM; if the deployment has no identities, the
+         write is attributed to nobody and says so. */
+      if (!whoSettings.actor && REQUIRE_AUTH) {
+        return json(401, { error: 'sign in required', detail: 'A configuration change is attributed. Sign in to make one.', sign_in: '/auth/login' });
+      }
+      if (whoSettings.actor && !canAdministerRoles(whoSettings.actor)) {
+        const held = rolesOf(whoSettings.actor);
+        return json(403, {
+          error: 'forbidden',
+          detail: 'Configuration changes are made by the DGM (Foundry Lead). Roles held by ' + whoSettings.actor +
+                  ' are: ' + (held.length ? held.join(', ') : 'none') + '.'
+        });
+      }
+      return readRequestJson(req, 64 * 1024).then((body) => {
+        if (!body || body.error) return json(400, { error: 'bad_request', detail: (body && body.error) || 'no body' });
+
+        const before = SETTINGS.effective(store.DATA_DIR);
+        const result = SETTINGS.save(store.DATA_DIR, body.settings || body);
+        if (!result.ok) return json(400, { error: 'invalid_configuration', problems: result.problems });
+
+        /* Only what actually changed is written to the trail: a save that changed
+           nothing would otherwise look like a decision. */
+        const changes = diffSettings(before.gate, result.settings.gate);
+        changes.forEach((c) => {
+          store.appendAudit({
+            at: new Date().toISOString(),
+            action: 'settings.gate',
+            code: null,
+            by: whoSettings.actor,
+            field: c.field,
+            from: String(c.from),
+            to: String(c.to)
+          });
+        });
+
+        return json(200, { ok: true, settings: result.settings, applied: changes });
+      });
+    }
+
+    return json(405, { error: 'method not allowed' });
+  }
+
+  /* ---------------------------------------------------- roles, read/write --
+     GET is what the inbox and the admin page already call: who am I, is this a
+     panel seat, and who is on the panel. Two things were added without changing
+     that shape, because a page that breaks when a field is added is a page nobody
+     can extend:
+
+       people      every person in the roster, with their roles (the admin table)
+       vocabulary  the roles that exist, read from the roster file
+
+     POST changes the roster. Which panel role a person holds is the rule every
+     engine reads, and until now it could only be changed by editing a file on the
+     server - so the interface could show the rule and never fix it.
+
+     Two guards. Reading stays as open as it was: in an organisation that records
+     who decided what, who may decide is not a secret. Writing is the DGM's, and
+     every change is audited - a role grant with no record of who granted it is a
+     privilege nobody can revoke with confidence. */
   if (pathname === '/api/v1/roles') {
     const who = resolveActor(req);
-    return send(res, 200, JSON.stringify({
-      actor: who.actor,
-      roles: rolesOf(who.actor),
-      is_panel: isPanel(who.actor),
-      panel_roles: PANEL_ROLES,
-      /* who is on the panel, without email addresses */
-      panel: Object.keys(roleMap).map((k) => ({
-        actor: k,
-        name: roleMap[k].name || null,
-        roles: roleMap[k].roles,
-        placeholder: /^NEEDS_ALIAS/.test(k)
-      }))
-    }), { 'content-type': 'application/json' });
+    const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+
+    if (req.method === 'GET') {
+      let extra = { people: [], vocabulary: [] };
+      try {
+        const roster = readRoster();
+        extra = { people: rosterPeople(roster), vocabulary: roleVocabulary(roster) };
+      } catch (e) { /* no roster on disk: the panel list below still answers */ }
+      return json(200, Object.assign({
+        actor: who.actor,
+        roles: rolesOf(who.actor),
+        is_panel: isPanel(who.actor),
+        panel_roles: PANEL_ROLES,
+        can_administer: who.actor ? canAdministerRoles(who.actor) : false,
+        /* who is on the panel, without email addresses */
+        panel: Object.keys(roleMap).map((k) => ({
+          actor: k,
+          name: roleMap[k].name || null,
+          roles: roleMap[k].roles,
+          placeholder: /^NEEDS_ALIAS/.test(k)
+        }))
+      }, extra));
+    }
+
+    if (req.method === 'POST') {
+      if (!who.actor && REQUIRE_AUTH) {
+        return json(401, {
+          error: 'sign in required',
+          detail: 'Role changes are attributed. Sign in to make one.',
+          sign_in: '/auth/login'
+        });
+      }
+      if (who.actor && !canAdministerRoles(who.actor)) {
+        const held = rolesOf(who.actor);
+        return json(403, {
+          error: 'forbidden',
+          detail: 'Role changes are made by the DGM (Foundry Lead). Roles held by ' + who.actor +
+                  ' are: ' + (held.length ? held.join(', ') : 'none') + '.'
+        });
+      }
+      return readRequestJson(req, 64 * 1024).then((body) => {
+        if (!body || body.error) return json(400, { error: 'bad_request', detail: (body && body.error) || 'no body' });
+        const result = applyRoleChange(body, who.actor);
+        if (result.status) return json(result.status, { error: result.error, detail: result.detail });
+        return json(200, Object.assign({ ok: true, change: result.change }, rosterPayload()));
+      });
+    }
+
+    return json(405, { error: 'method not allowed' });
   }
 
 
@@ -1356,6 +1918,19 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/v1/audit') {
     return send(res, 200, JSON.stringify({ entries: store.listAudit(url.searchParams.get('limit')) }),
       { 'content-type': 'application/json' });
+  }
+
+  /* The audit trail is already visible in the interface; a CSV is what somebody
+     actually attaches to a review. Same rule as the JSON view: signed in. */
+  if (pathname === '/api/v1/audit.csv') {
+    const whoCsv = resolveActor(req);
+    if (!whoCsv.actor) return send(res, 401, 'sign in required', { 'content-type': 'text/plain; charset=utf-8' });
+    const rows = store.listAudit(url.searchParams.get('limit'));
+    const stamp = new Date().toISOString().slice(0, 10);
+    return send(res, 200, auditCsv(rows), {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="spark-lab-audit-' + stamp + '.csv"'
+    });
   }
 
   if (pathname.startsWith('/api/')) {
@@ -1377,6 +1952,10 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/gate3' || pathname === '/gate3/') {
     return serveFile(res, path.join(ROOT, 'gate3.html'));
+  }
+
+  if (pathname === '/models' || pathname === '/models/') {
+    return serveFile(res, path.join(ROOT, 'models.html'));
   }
 
   if (pathname === '/gate4' || pathname === '/gate4/') {

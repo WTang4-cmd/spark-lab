@@ -287,18 +287,46 @@ durations.
 
 ### 8.5 Administration depth
 
-Built: gate weights, Gate 2 thresholds, panel quorum, axis names, audit trail.
-Not built: roles and permissions, integrations and secrets, audit export, taxonomy beyond display
-names.
+Built: gate weights, Gate 2 thresholds, panel quorum, axis names, audit trail,
+**roles and permissions** (2026-11-23: the roster is editable in the product — DGM-only,
+audited, with a last-DGM invariant), **audit export** (CSV of the server's trail, not the
+browser's).
+Not built: integrations and secrets, taxonomy beyond display names.
+
+Gate weights and thresholds were the last thing still stored in the browser: the page showed a
+weight, the engines never saw it, and a reload reverted it while the audit trail said otherwise.
+**Fixed 2026-11-23**: the configuration lives in `data/config.json`, the administration page
+writes it through `POST /api/v1/settings` (DGM only, validated server-side, audited per field),
+and every page is served the effective configuration in its own HTML
+(`window.__SPARKLAB_SETTINGS__`) by the same code that enforces it. The server's own Gate 1
+review reads the same object, so the page and the engine cannot disagree.
 
 ### 8.6 Other
 
-- **Model registry** (`/app/studio/models`) — the architecture lists it; model cards exist on
-  records but there is no registry view.
+- **Model registry** (`/app/studio/models`) — **built 2026-11-23**: `/models`, linked from the
+  Studio menu. Lists every record that is an AI model or carries a card, with the card's age
+  against the 180-day limit, the four required fields it is missing, and whether it runs outside
+  the estate without an egress assessment. The grading is `gate4.js`'s own function, loaded on
+  the server, so the view and the gate cannot disagree.
+
+  Building it exposed a real defect: `daysBetween()` subtracted an ISO **string** from a number,
+  which is `NaN`, and every comparison against `NaN` is false — so a card three hundred days old
+  graded as not stale and **I6 never fired when the caller passed a string**. Fixed in
+  `gate4.js`; `tools/models-verify.js` covers the case.
 - **Marketplace operations** (curate listings, reuse requests, asset library) — the catalog exists;
   its administration does not.
+- **Packaging** — fixed 2026-11-28: `tools/package.sh` shipped without `settings.js` and
+  `assignment-matrix.js`, so the archive built, reported its size, and failed on start. The
+  verify step in the script is what caught it; the copy list now matches what `server.js`
+  requires at load time, and `deploy/` (unit, env template, nginx, runbook) travels in the
+  archive.
 - **Notifications** — no email or in-app notification when a decision is required.
-- **Reporting / board-ready export** — the Impact Cockpit displays; it does not export.
+- **Reporting / board-ready export** — built 2026-11-20. The cockpit exports a real `.xlsx`
+  (seven sheets: summary, by priority, by business line, by stage, flow, the live record store,
+  and a notes sheet that carries every basis and every "not instrumented" statement), plus a
+  print view for a PDF. The workbook is generated in the browser from `SPARKLAB_IMPACT`, so an
+  export cannot disagree with the screen it was taken from. No dependency was added: the XLSX
+  writer is `site/assets/xlsx.js`, and `tools/impact-export-verify.js` covers it (26 checks).
 
 ---
 
@@ -532,7 +560,7 @@ The VM request asks whether the TCC assessment was completed before requesting t
 TCC, then VM, then DNS and certificate. There is nothing to run in parallel: a certificate for a
 hostname that does not exist yet is meaningless.
 
-**A host and a hostname.** `chg.sparklab.wec.slb.com` does not exist. Everything else is done:
+**A host and a hostname.** `chg.portal.wec.slb.com` does not exist. Everything else is done:
 
 - **DPM**: registration exists (`EAR-AA-30907`); the questionnaire is being completed by Tang Wei
 - **Entra**: registered, admin consent granted (`INC014521938`), redirect URI already points at that hostname
@@ -700,7 +728,7 @@ Customer Service Team. Confirmed by the ESM notification, not inferred from the 
     RITM1459446  Cloud Work Area          submitted
     →            Provision Virtual Machine  needs the work area to exist (it is a documented
                                             pre-requisite on the request form)
-    →            internal DNS record        chg.sparklab.wec.slb.com
+    →            internal DNS record        chg.portal.wec.slb.com
     →            TLS certificate            Microsoft Private Internal
     →            deploy                     the package is built and verified
 
@@ -755,7 +783,7 @@ work area existed is its identifier, which the fulfilment email carries.
 
 **What is left after the VM:**
 
-    internal DNS record    chg.sparklab.wec.slb.com
+    internal DNS record    chg.portal.wec.slb.com
     TLS certificate        Microsoft Private Internal
     deploy                 dist/spark-lab-20261106-0221.zip
     tag the resources      EAR-AA-30907

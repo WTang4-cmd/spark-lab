@@ -158,7 +158,220 @@
     });
   }
 
+  /* ------------------------------------------------------------- the tray --
+     What is waiting on you, in the header. It is built here rather than in each
+     page's markup for the same reason the narrow-screen menu is: the header is
+     copied into sixteen files and the copies drift. One owner, one behaviour.
+
+     The list itself comes from the record store, so it cannot say something the
+     records do not - no notification table to fall out of step with them. */
+  var trayPanel = null;
+  var trayBtn = null;
+
+  function trayItem(row) {
+    var bits = [];
+    if (row.overdue) bits.push('<span class="tray-flag">past the ' + row.sla_days + '-day SLA</span>');
+    else if (row.days !== null && row.days !== undefined) bits.push(row.days + ' day' + (row.days === 1 ? '' : 's') + ' in this stage');
+    return '<a class="tray-item' + (row.overdue ? ' is-overdue' : '') + '" href="' + esc(row.href) + '">' +
+      '<span class="tray-item-seat">' + esc(row.seat) + '</span>' +
+      '<span class="tray-item-title">' + esc(row.title) + '</span>' +
+      '<span class="tray-item-code">' + esc(row.code) + '</span>' +
+      '<span class="tray-item-detail">' + esc(row.detail) + '</span>' +
+      (bits.length ? '<span class="tray-item-when">' + bits.join(' · ') + '</span>' : '') +
+    '</a>';
+  }
+
+  function renderTray(payload) {
+    if (!trayPanel || !trayBtn) return;
+    var items = (payload && payload.items) || [];
+    var overdue = (payload && payload.overdue) || 0;
+
+    var badge = trayBtn.querySelector('.tray-count');
+    if (badge) {
+      badge.textContent = String(items.length);
+      badge.hidden = items.length === 0;
+      badge.classList.toggle('is-overdue', overdue > 0);
+    }
+    trayBtn.setAttribute('aria-label', items.length
+      ? items.length + ' decision' + (items.length === 1 ? '' : 's') + ' waiting on you'
+      : 'Nothing is waiting on you');
+
+    if (!payload || payload.signed_in === false) {
+      trayPanel.innerHTML = '<p class="tray-empty">Sign in to see what is waiting on you. ' +
+        'The list is derived from the records, and the records need a name.</p>';
+      return;
+    }
+    if (!items.length) {
+      trayPanel.innerHTML = '<p class="tray-empty">Nothing is waiting on you. ' +
+        'Decisions appear here when a record reaches a gate you sign.</p>';
+      return;
+    }
+    trayPanel.innerHTML =
+      '<p class="tray-head">Waiting on you <span>' + items.length + '</span></p>' +
+      items.map(function (row) {
+        row.sla_days = payload.sla_days;
+        return trayItem(row);
+      }).join('');
+  }
+
+  function loadTray() {
+    if (!trayBtn) return;
+    fetch('./api/v1/tray', { headers: { accept: 'application/json' } })
+      .then(function (res) { return res.json(); })
+      .then(renderTray)
+      .catch(function () { /* a tray that cannot load is not an error the page should shout about */ });
+  }
+
+  function closeTray() {
+    if (!trayPanel) return;
+    trayPanel.classList.remove('is-open');
+    if (trayBtn) trayBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function buildTray() {
+    var inner = document.querySelector('.head-inner');
+    if (!inner || document.querySelector('[data-action="tray"]')) return;
+    var tools = inner.querySelector('.head-tools');
+    var header = document.querySelector('.site-header');
+    if (!header) return;
+
+    trayBtn = document.createElement('button');
+    trayBtn.className = 'icon-btn tray-btn';
+    trayBtn.type = 'button';
+    trayBtn.setAttribute('data-action', 'tray');
+    trayBtn.setAttribute('aria-expanded', 'false');
+    trayBtn.setAttribute('aria-label', 'What is waiting on you');
+    trayBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-hourglass"/></svg>' +
+      '<span class="tray-count" hidden>0</span>';
+    if (tools) tools.insertBefore(trayBtn, tools.firstChild);
+    else inner.appendChild(trayBtn);
+
+    trayPanel = document.createElement('div');
+    trayPanel.className = 'tray-panel';
+    trayPanel.id = 'tray-panel';
+    header.appendChild(trayPanel);
+
+    trayBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var open = trayPanel.classList.toggle('is-open');
+      trayBtn.setAttribute('aria-expanded', String(open));
+      if (open) loadTray();
+    });
+
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeTray(); });
+    document.addEventListener('click', function (ev) {
+      if (!trayPanel.classList.contains('is-open')) return;
+      if (trayPanel.contains(ev.target) || (trayBtn && trayBtn.contains(ev.target))) return;
+      closeTray();
+    });
+
+    loadTray();
+  }
+
   /* -------------------------------------------------------- chrome handlers */
+  /* ------------------------------------------------------------ narrow menu --
+     Below 1160px the header nav is hidden (base.css) and the menu button is the only
+     way to reach any page. It used to do nothing but scroll and toast, so on a narrow
+     window the site had no navigation at all.
+
+     The panel is built from the nav's own links rather than written into the markup,
+     because the header is duplicated across sixteen pages and sixteen copies would
+     drift. Cloning keeps one source of truth: the nav itself. */
+  var navPanel = null;
+
+  /* The header is copied into every page, and the copies have drifted: only six of the
+     sixteen pages carry the menu button. On the other ten, a narrow window hides the
+     nav (base.css) and leaves nothing in its place - the page has no navigation at
+     all. Adding the button here rather than editing sixteen files keeps one rule:
+     if a page has a nav, it gets a menu button. */
+  function ensureMenuButton() {
+    if (document.querySelector('[data-action="menu"]')) return;
+    var nav = document.querySelector('.nav');
+    var inner = document.querySelector('.head-inner');
+    if (!nav || !inner) return;
+
+    var btn = document.createElement('button');
+    btn.className = 'icon-btn menu-btn';
+    btn.type = 'button';
+    btn.setAttribute('data-action', 'menu');
+    btn.setAttribute('aria-label', 'Open navigation');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.9" stroke-linecap="round">' +
+      '<use href="#i-menu"/></svg>';
+
+    var tools = inner.querySelector('.head-tools');
+    if (tools) tools.appendChild(btn);
+    else inner.appendChild(btn);
+  }
+
+  function buildNavPanel() {
+    if (navPanel) return navPanel;
+    var nav = document.querySelector('.nav');
+    var header = document.querySelector('.site-header');
+    if (!nav || !header) return null;
+
+    navPanel = document.createElement('div');
+    navPanel.className = 'nav-panel';
+    navPanel.id = 'nav-panel';
+
+    /* The nav, then the text links that sit beside the icons ("About"). Without the
+       second group, "About" is unreachable on a phone: that link is hidden at 560px
+       and it is not part of the nav. */
+    [
+      nav.querySelectorAll('a'),
+      document.querySelectorAll('.head-tools .tool-link')
+    ].forEach(function (links) {
+      Array.prototype.forEach.call(links, function (link) {
+        var href = link.getAttribute('href');
+        if (!href) return;
+        var item = document.createElement('a');
+        item.href = href;
+        item.textContent = (link.textContent || '').trim() || href;
+        if (link.getAttribute('aria-current')) item.setAttribute('aria-current', link.getAttribute('aria-current'));
+        navPanel.appendChild(item);
+      });
+    });
+
+    /* A menu that stays open after the page under it has changed is a menu that is
+       still covering the page you just navigated to. */
+    navPanel.addEventListener('click', function (ev) {
+      if (ev.target.closest('a')) closeNavPanel();
+    });
+    header.appendChild(navPanel);
+    return navPanel;
+  }
+
+  function closeNavPanel() {
+    if (!navPanel) return;
+    navPanel.classList.remove('is-open');
+    var btn = document.querySelector('[data-action="menu"]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleNavPanel(btn) {
+    var panel = buildNavPanel();
+    if (!panel) return;
+    var open = panel.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(open));
+  }
+
+  function initNavPanelDismiss() {
+    ensureMenuButton();
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closeNavPanel();
+    });
+    document.addEventListener('click', function (ev) {
+      if (!navPanel || !navPanel.classList.contains('is-open')) return;
+      if (navPanel.contains(ev.target) || ev.target.closest('[data-action="menu"]')) return;
+      closeNavPanel();
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 1200) closeNavPanel();
+    });
+  }
+
   function initChrome() {
     document.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-action]');
@@ -184,14 +397,7 @@
           'Deployment and Catalog operations (SSO + MFA).');
         return;
       }
-      if (action === 'menu') {
-        var expanded = btn.getAttribute('aria-expanded') === 'true';
-        btn.setAttribute('aria-expanded', String(!expanded));
-        var target = document.getElementById('engines') || document.getElementById('featured');
-        if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-        toast('Navigation', 'Overview · Engines · Catalog · Priorities · Pipeline · Impact');
-        return;
-      }
+      if (action === 'menu') { toggleNavPanel(btn); return; }
       if (action === 'copy-link') {
         var url = btn.getAttribute('data-url') || window.location.href;
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -631,6 +837,8 @@
     initModal();
     initDictionary();
     initChrome();
+    initNavPanelDismiss();
+    buildTray();
     initHome();
     initSpy();
     observeReveal(document);

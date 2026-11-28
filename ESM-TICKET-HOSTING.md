@@ -23,7 +23,7 @@ Entra app: client ID 4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2 (registered, admin con
 
 WHAT IS NEEDED - three things:
   1. A host able to run one Node.js process
-  2. A DNS record: chg.sparklab.wec.slb.com
+  2. A DNS record: chg.portal.wec.slb.com
   3. A TLS certificate for that hostname
 
 WHY THIS IS BLOCKING, IN CONCRETE TERMS:
@@ -46,7 +46,7 @@ ALREADY DONE ON OUR SIDE:
   - DPM registration
   - Entra app registration, with admin consent granted
   - The redirect URI is ALREADY registered against
-    https://chg.sparklab.wec.slb.com/auth/callback
+    https://chg.portal.wec.slb.com/auth/callback
     - so once the hostname exists, sign-in works with no configuration change
   - The application is built, tested (585 automated checks) and packaged
 

@@ -25,7 +25,7 @@ SPARKLAB_OIDC=1
 SPARKLAB_OIDC_ISSUER=https://login.microsoftonline.com/41ff26dc-250f-4b13-8981-739be8610c21/v2.0
 SPARKLAB_OIDC_CLIENT_ID=4c3cadaf-5c7a-4fc9-8a06-500f86c7bcf2
 SPARKLAB_OIDC_CLIENT_SECRET=<在 Entra 门户生成,只显示一次>
-SPARKLAB_OIDC_REDIRECT_URI=https://chg.sparklab.wec.slb.com/auth/callback
+SPARKLAB_OIDC_REDIRECT_URI=https://chg.portal.wec.slb.com/auth/callback
 SPARKLAB_OIDC_SCOPES=openid profile
 ```
 

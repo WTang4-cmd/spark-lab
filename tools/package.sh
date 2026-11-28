@@ -28,7 +28,10 @@ mkdir -p "$STAGE/spark-lab/data"
 
 # Everything the server needs to start. Missing one of these is a package that
 # looks complete and cannot run.
-cp server.js store.js oidc.js "$STAGE/spark-lab/"
+# Every module server.js requires at load time. Two of these were missing once and
+# the package still built and reported its size - it just died on start. The verify
+# step below is what catches that; this list is what stops it recurring.
+cp server.js store.js oidc.js settings.js assignment-matrix.js "$STAGE/spark-lab/"
 cp -R site "$STAGE/spark-lab/site"
 cp ROLES-EXAMPLE.json "$STAGE/spark-lab/"
 
@@ -45,6 +48,9 @@ if [ "$CLEAN_DATA" -eq 0 ]; then
 fi
 
 [ -f tools/README-DEPLOY.md ] && cp tools/README-DEPLOY.md "$STAGE/spark-lab/README-DEPLOY.md"
+# The unit file, the env template, the nginx server and the runbook travel with the
+# package: deploying from a machine that only has the zip should not need this repo.
+[ -d deploy ] && cp -R deploy "$STAGE/spark-lab/deploy"
 
 mkdir -p dist
 ( cd "$STAGE" && zip -qr "$OLDPWD/dist/spark-lab-$VERSION.zip" spark-lab )

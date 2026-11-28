@@ -40,6 +40,7 @@
         <a href="./gate4.html">Studio<span class="nav-caret" aria-hidden="true"></span></a>
         <div class="nav-menu">
           <a href="./gate4.html">Gate 4 · Productise</a>
+          <a href="./models.html">Model registry</a>
           <a href="./delivery.html">Delivery · Gates 5–6</a>
         </div>
       </div>
@@ -135,6 +136,22 @@
     </div>
   </section>
 
+  <section class="section wrap" id="roles" aria-labelledby="adr-h">
+    <div class="sec-head reveal">
+      <div>
+        <p class="eyebrow">Access</p>
+        <h2 class="mp-title" id="adr-h" style="font-size:30px">Roles and permissions</h2>
+        <p class="mp-lead">
+          Who holds which panel role. This is the rule the gates read — a change takes effect on
+          the next request, not on the next restart, and it is written to the audit trail with who
+          made it.
+        </p>
+      </div>
+    </div>
+    <div class="ad-panel" id="ad-roles"><!-- rendered --></div>
+    <div class="ad-panel ad-panel--add" id="ad-roles-add"><!-- rendered --></div>
+  </section>
+
   <section class="section wrap" id="audit" aria-labelledby="adu-h">
     <div class="sec-head reveal">
       <div>
@@ -143,6 +160,18 @@
       </div>
     </div>
     <div class="ad-panel" id="ad-audit"><!-- rendered --></div>
+    <div class="ad-export">
+      <div>
+        <p class="ad-export-title">The governed audit trail is on the server</p>
+        <p class="ad-export-note">
+          The list above is configuration changed in this browser session. Every record, score,
+          decision and role change is in the server's trail — that is the one to attach to a review.
+        </p>
+      </div>
+      <a class="btn btn-ghost btn-sm" id="ad-audit-csv" href="./api/v1/audit.csv" download>
+        Export audit (CSV)
+      </a>
+    </div>
   </section>
 </main>
 
@@ -181,5 +210,6 @@
 <script src="./assets/admin.js?v=a3189f8"></script>
 <script src="./assets/app.js?v=a3189f8"></script>
 <script src="./assets/admin-ui.js?v=a3189f8"></script>
+<script src="./assets/admin-roles.js?v=a3189f8"></script>
 </body>
 </html>

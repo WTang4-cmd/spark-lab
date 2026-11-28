@@ -778,9 +778,13 @@
   line-height: 1.35;
   color: var(--ink-400, #5a6272);
 }
-@media (max-width: 1080px) {
-  /* Two columns once the third would be squeezed: the numbers drop under the stack rather than
-     becoming a column two characters wide. */
+/* Two columns once the third would be squeezed: the numbers drop under the stack rather than
+   becoming a column two characters wide. Moved up from 1080 - at 1100-1200 the three columns
+   still fitted the maths but read as a wall of small text, which is the width a browser window
+   actually has when it is not maximised.
+   An explicit range, not just max-width: this rule sits below the 1024 single-column rule in the
+   file, so a plain max-width here would win the cascade there and give a phone two columns. */
+@media (min-width: 1025px) and (max-width: 1240px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .hero-figures { grid-column: 1 / -1; }
   .hero-figures-grid { flex-direction: row; flex-wrap: wrap; }

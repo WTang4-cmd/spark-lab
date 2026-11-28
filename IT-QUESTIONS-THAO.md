@@ -67,7 +67,7 @@ Six things the page does not cover. Short answers are fine; each one blocks a sp
    applications?
 
 4. **What hostname should this application use?** I would propose something like
-   `chg.sparklab.wec.slb.com`, but I am guessing at the convention and would rather you told me what
+   `chg.portal.wec.slb.com`, but I am guessing at the convention and would rather you told me what
    it should be.
 
    I would like to register both `https://<that host>/auth/callback` and

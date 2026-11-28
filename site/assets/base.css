@@ -508,6 +508,66 @@ header[id], section[id] { scroll-margin-top: calc(var(--header-h) + 22px); }
 .reveal[data-delay="2"] { transition-delay: 0.12s; }
 .reveal[data-delay="3"] { transition-delay: 0.18s; }
 
+/* ---------- Header at mid widths ----------
+   The bar is a brand, eleven nav items in one row, and two tools. Their sum is
+   about 1210px, which is wider than the 1180 container, so between roughly 1300 and
+   940 the tools were pushed past the right edge of the page and `overflow-x: hidden`
+   on the body cut them off - the avatar and the help button simply disappeared, and
+   the numbers column on the home page looked clipped. Tightening the nav buys the
+   room back without removing anything. */
+@media (max-width: 1400px) {
+  .head-inner { gap: 12px; }
+  .nav { gap: 2px; }
+  .nav a { padding: 8px 9px; font-size: 12.8px; }
+}
+
+/* Below this even the tightened nav does not fit, so it collapses into a panel.
+   The button already existed and did nothing: clicking it scrolled to the Engines
+   section and showed a toast, which is not navigation. The panel is built from the
+   nav's own links by app.js, so the sixteen pages do not each need their own copy. */
+.nav-panel { display: none; }
+
+@media (max-width: 1200px) {
+  .nav { display: none; }
+  .menu-btn { display: grid; }
+  .head-inner { justify-content: space-between; }
+
+  .nav-panel {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    display: none;
+    max-height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px var(--gutter) 12px;
+    /* Opaque on purpose. At 0.98 the hero headline behind it was still legible, which
+       reads as a rendering fault rather than as a menu. */
+    background: #fbfcff;
+    border-bottom: 1px solid rgba(37, 99, 235, 0.12);
+    box-shadow: 0 28px 46px -32px rgba(11, 42, 109, 0.55);
+  }
+  .nav-panel.is-open { display: block; }
+  .nav-panel a {
+    display: block;
+    padding: 10px 6px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--ink-700);
+    border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+  }
+  .nav-panel a:last-child { border-bottom: 0; }
+  .nav-panel a[aria-current],
+  .nav-panel a[aria-current="page"] { color: var(--brand-600); font-weight: 600; }
+}
+
+/* On a phone the "About" text in the tools is the widest thing in the bar and it is
+   already the first item in the collapsed panel, so the text goes and the two icons
+   stay. Without this the bar overflowed a 375px screen by 8px - small, but it is the
+   kind of 8px that makes a page scroll sideways under a thumb. */
+@media (max-width: 560px) {
+  .head-tools .tool-link { display: none; }
+}
+
 /* ---------- Responsive (shared shell) ---------- */
 @media (max-width: 940px) {
   :root { --gutter: 22px; --sec-gap: 62px; }
@@ -556,3 +616,78 @@ header[id], section[id] { scroll-margin-top: calc(var(--header-h) + 22px); }
 }
 .signin-banner-link:hover { background: var(--brand-700); }
 @media print { .signin-banner { display: none !important; } }
+
+/* ============================================================================
+   The tray — what is waiting on you.
+   Sits in the header beside the account button, opens a sheet under the header
+   in the same shape as the narrow-screen menu.
+   ========================================================================== */
+.tray-btn { position: relative; }
+.tray-count {
+  position: absolute;
+  top: -2px; right: -2px;
+  min-width: 15px; height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-600);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tray-count.is-overdue { background: #b42318; }
+
+.tray-panel {
+  position: absolute;
+  top: 100%;
+  right: max(24px, calc((100vw - var(--maxw)) / 2));
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--header-h) - 24px);
+  overflow-y: auto;
+  display: none;
+  padding: 6px;
+  background: #fbfcff;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  border-radius: var(--r-md, 12px);
+  box-shadow: 0 30px 60px -34px rgba(11, 42, 109, 0.6);
+  z-index: 61;
+}
+.tray-panel.is-open { display: block; }
+.tray-head {
+  margin: 0;
+  padding: 8px 12px 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--brand-500);
+}
+.tray-head span { margin-left: 6px; color: var(--ink-300); }
+.tray-item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 2px solid transparent;
+}
+.tray-item + .tray-item { border-top: 1px solid rgba(37, 99, 235, 0.08); }
+.tray-item:hover { background: rgba(37, 99, 235, 0.05); }
+.tray-item.is-overdue { border-left-color: #b42318; }
+.tray-item-seat {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-500);
+}
+.tray-item-title { font-size: 12.5px; font-weight: 600; color: var(--ink-800); line-height: 1.35; }
+.tray-item-code { font-size: 10px; color: var(--ink-300); font-variant-numeric: tabular-nums; }
+.tray-item-detail { font-size: 10.5px; color: var(--ink-400); line-height: 1.45; }
+.tray-item-when { font-size: 10px; color: var(--ink-300); }
+.tray-item.is-overdue .tray-item-when { color: #b42318; font-weight: 600; }
+.tray-empty { margin: 0; padding: 14px 12px 16px; font-size: 11.5px; line-height: 1.55; color: var(--ink-400); }
+@media (max-width: 720px) {
+  .tray-panel { right: 8px; width: calc(100vw - 16px); }
+}

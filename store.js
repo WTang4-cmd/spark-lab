@@ -226,6 +226,25 @@ function createRecord(input, actor) {
   });
 }
 
+/* What the tray needs, and only that. listRecords() is a deliberate projection
+   (id, code, title, stage…) and does not carry the decision or the scores, so a
+   queue built from it cannot tell a decided record from an undecided one. Rather
+   than widen that projection - every reader would start receiving score data it
+   has no use for - the queue gets its own narrow answer. */
+function decisionQueue() {
+  const file = loadRecords();
+  return file.records
+    .filter((r) => r && r.code && (r.stage === 'idea' || r.stage === 'prioritised'))
+    .map((r) => ({
+      code: r.code,
+      title: r.title || r.code,
+      stage: r.stage,
+      stage_entered_at: r.stage_entered_at || r.updated_at || r.created_at || null,
+      scored: Array.isArray(r.scores) ? r.scores.length : 0,
+      decided: !!(r.decision && r.decision.outcome)
+    }));
+}
+
 function listRecords(filter) {
   const f = filter || {};
   const file = loadRecords();
@@ -980,5 +999,5 @@ module.exports = {
   MAX_PHOTOS,
   MAX_PHOTO_BYTES,
   MAX_CAPTION_LENGTH, listRecords, getRecord, updateRecord,
-  listAudit, appendAudit, stats, validateRecord
+  listAudit, appendAudit, stats, validateRecord, decisionQueue
 };

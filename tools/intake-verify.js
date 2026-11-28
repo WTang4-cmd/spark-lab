@@ -3,7 +3,9 @@ const os=require('os'), path=require('path');
 const fs=require('fs');
 const results=[];
 const CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const OUT='/Users/WTang4/Documents/deepseek-harness/default-workspace/spark-lab/design/shots';
+/* Relative to the project, so the check runs on whatever machine the project
+   was copied to. It used to be an absolute path under the old Mac's home. */
+const OUT=path.join(__dirname,'..','design','shots');
 const port=9950, prof=fs.mkdtempSync('/tmp/vf-');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const c=spawn(CHROME,['--headless=new','--no-sandbox','--disable-gpu','--disable-crash-reporter','--disable-breakpad','--no-first-run','--no-proxy-server','--proxy-bypass-list=*','--user-data-dir='+prof,'--remote-debugging-port='+port,'--window-size=1440,1900','about:blank'],{stdio:['ignore','ignore','pipe']});

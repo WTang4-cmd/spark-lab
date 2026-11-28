@@ -271,6 +271,8 @@ spark-lab/
 │       ├── admin-ui.js             Administration rendering
 │       ├── impact.js               Impact read model (value bases, funnel, discipline)
 │       ├── impact-ui.js            Impact Cockpit rendering
+│       ├── impact-export.js        Impact export: workbook sheets + print view
+│       ├── xlsx.js                 Minimal XLSX writer (no dependency, browser + Node)
 │       ├── gate2.js                Gate 2 evidence grading + decision recording
 │       ├── gate2-ui.js             Gate 2 queue + review workbench rendering
 │       ├── sandbox-pilot.js        Experiment validation engine (outcomes + dimensions)
@@ -292,6 +294,12 @@ spark-lab/
 │   ├── workbench-verify.js         Sandbox Experiment Workbench suite (39 checks)
 │   ├── gate2-verify.js             Gate 2 suite (39 checks)
 │   ├── impact-verify.js            Impact Cockpit suite (26 checks)
+│   ├── impact-export-verify.js     Impact export suite (26 checks: writer + download + print)
+│   ├── roles-admin-verify.js       Roster administration suite (27 checks)
+│   ├── settings-verify.js          Gate configuration suite (20 checks: does it reach the gates)
+│   ├── tray-verify.js              Waiting-on-you tray suite (15 checks)
+│   ├── models-verify.js            Model registry suite (17 checks: I6 states)
+│   └── (deploy/)                   systemd unit, env template, nginx server, runbook
 │   ├── admin-verify.js             Administration suite (23 checks)
 │   ├── gate3-verify.js             Gate 3 suite (38 checks)
 │   ├── store-verify.js             Record store / write path suite (45 checks)
@@ -318,6 +326,7 @@ node tools/sandbox-verify.js                  # Sandbox Admission suite (32 chec
 node tools/workbench-verify.js                # Experiment Workbench suite (39 checks)
 node tools/gate2-verify.js                    # Gate 2 suite (39 checks)
 node tools/impact-verify.js                   # Impact Cockpit suite (26 checks)
+node tools/impact-export-verify.js            # Impact export suite (26 checks)
 node tools/admin-verify.js                    # Administration suite (23 checks)
 node tools/gate3-verify.js                    # Gate 3 suite (38 checks)
 node tools/store-verify.js                    # Record store / API suite (45 checks)
@@ -487,6 +496,110 @@ A successful validation writes the §7.4 transition `sandbox → validated` with
 > **Example data.** The queue is seeded from the same Sandbox-stage experiments as the
 > workbench, flagged **Example** on every card.
 
+#### Deploying it
+
+`deploy/` holds everything the VM needs, and it travels inside the release archive:
+
+| File | What it is |
+|---|---|
+| `install.sh` | idempotent install/upgrade; `--check` reports without changing anything |
+| `sparklab.env.example` | the four OIDC values, the data path, and the two switches that must stay empty |
+| `sparklab.service` | systemd unit: `Restart=always`, runs as `sparklab`, writes only under `/data/spark-lab/data` |
+| `nginx-sparklab.conf` | TLS termination, `X-Forwarded-Proto`, 20 MB uploads |
+| `RUNBOOK.md` | start/stop, logs, backup, secret rotation, certificate renewal, what to do when the VM is rebuilt |
+
+`tools/package.sh` builds the archive **and runs it** from a temporary directory before
+reporting success. That check earned its place: the package once shipped without
+`settings.js` and `assignment-matrix.js`, built cleanly, reported its size, and died on
+start. It now copies every module `server.js` requires at load time.
+
+
+
+`/models` (in the Studio menu) answers one question: which AI models carry a card, and is it
+current. Invariant I6 allows 180 days; Gate 4 refuses an approval without a current card. A
+refusal is only half a rule — without a view, the first time anyone learns a card is stale is
+at the gate.
+
+| Shown | Meaning |
+|---|---|
+| **Current** | reviewed inside 180 days |
+| **Review due** | inside the limit, but within 30 days of it |
+| **Stale** | beyond 180 days, or never reviewed |
+| **Incomplete** | missing one of the four fields I6 requires |
+| **No card** | an AI model with no model card at all |
+
+A record that is not an AI model is **counted, not listed** — nine empty rows would read as nine
+problems. The state is produced by `gate4.js`'s own `gradeModelCard`, loaded server-side, so the
+registry and the gate cannot drift.
+
+#### The tray — what is waiting on you
+
+The header carries one number: how many decisions are waiting on the person signed in. It is
+computed from the record store and the roster, not from a notifications table — a notification
+that can disagree with the records is a second source of truth, and it will disagree.
+
+Two seats have a decision nothing else can make, so two things appear:
+
+| What | Waits on | Where it links |
+|---|---|---|
+| An `idea` with no recorded decision | DGM and the Gate 1 panel | `/inbox.html` |
+| A `prioritised` record with no admission decision | BLM (Gate 2) | `/gate2.html` |
+
+Deliberate omissions, because a tray that lists everything is a tray nobody reads:
+
+- **the DGM does not see Gate 2** — the DGM does not sign it, and being told about work you
+  cannot act on is noise;
+- **a decided record is not waiting on anyone**, whatever its stage says;
+- **"ready" means the evidence reached the configured quorum** (`gate1_review.required_scores`),
+  and a record short of it says so rather than pretending to be ready;
+- **the age is measured against the live SLA** from `data/config.json`, so tightening the SLA
+  changes the red flag on the next request.
+
+`tools/tray-verify.js` covers it (15 checks: who sees what, the decided-record exclusion, the
+quorum wording, and the SLA flag following the configuration).
+
+#### Administration — roles and the audit export
+
+The admin page used to show the roster and let you change weights and thresholds — but the
+weights were saved in the browser's session storage, so a reload lost them, and the roster
+could only be changed by editing `data/roles.json` on the server. Two things were added:
+
+**Roles and permissions (editable).** A table of people and panel roles, with add and remove.
+The rule the gates read is now visible and changeable in the product:
+
+- reading is open to anyone signed in — in a place that records who decided what, who *may*
+  decide is not a secret;
+- writing is the DGM's, enforced by the server (403 naming the roles you do hold, because
+  "forbidden" with no reason is a support ticket);
+- every change is audited with the roles before and after, and written to disk before the
+  response returns, so the roster cannot be half-applied;
+- **the last DGM cannot stand down.** A roster with no DGM is a system where the rule can no
+  longer be changed by anybody — the same failure as a gate that refuses everything.
+
+**Gate configuration (now real).** Weights, the panel quorum, the Gate 2 SLA and the two
+windows were previously written to the browser's session storage — a page that showed a
+changed weight the engines never used. They now live in `data/config.json`:
+
+- `GET /api/v1/settings` — the effective configuration, and whether you may change it;
+- `POST /api/v1/settings` — DGM only, validated on the server (weights must sum to 100%,
+  the marginal window cannot be shorter than the admission window), audited per field with
+  before and after;
+- every HTML page is served `window.__SPARKLAB_SETTINGS__` by the same module that enforces
+  it, so the browser never renders against a rule the server does not hold;
+- a hand-edited `config.json` whose weights do not sum to 1 falls back to the defaults rather
+  than producing a score nothing can be compared with.
+
+**Audit export (CSV).** `GET /api/v1/audit.csv` streams the server's trail — one row per
+event, with a fixed set of columns (`at, action, code, by`) and a `detail` column carrying
+whatever else that entry has. A UTF-8 BOM is prepended because the file contains people's
+names and Excel on Windows would otherwise read them as mojibake.
+
+The page says which is which: the list on screen is configuration changed in *this session*,
+the export is the governed trail.
+
+`tools/roles-admin-verify.js` covers it (27 checks: who may write, the last-DGM invariant, the
+audit rows, the CSV's headers and quoting).
+
 #### Impact Cockpit
 
 §2.2 `/app/impact` — portfolio by priority / domain / stage, value, and reporting.
@@ -519,6 +632,22 @@ What it answers:
 
 The portfolio is also **not presented as a funnel**: Sandbox and Cognitive Studio are parallel
 engines, not sequential steps, so their counts are shown as a mix with no implied conversion.
+
+**Taking the numbers somewhere.** The cockpit exports a real `.xlsx` and a print-to-PDF view.
+Two rules made this worth building rather than screenshotting the page:
+
+- **One source.** The workbook is built in the browser from `SPARKLAB_IMPACT` — the same module
+  the page renders from — so an export cannot disagree with the screen it came from.
+- **The basis travels with the figure.** Every sheet carries which reading it belongs to
+  (approved contract / attributed per listing / live record store / this session), the two
+  totals stay apart, and the notes sheet repeats what is *not* measured — including that cycle
+  time is not instrumented. A spreadsheet with no provenance is the artefact that gets
+  forwarded and misquoted.
+
+Seven sheets: Summary · By priority · By business line · By stage · Flow · Record store · Notes.
+Numbers are stored as numbers, so a reader can re-total them. The writer is
+`site/assets/xlsx.js` — no dependency, no build step, consistent with everything else here;
+`tools/impact-export-verify.js` proves the file opens as a workbook and carries the page's figures.
 
 #### Gate 2 — Admit to Sandbox
 
