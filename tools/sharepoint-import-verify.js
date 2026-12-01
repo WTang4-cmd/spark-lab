@@ -46,6 +46,39 @@ check('the importer validates the same thirteen fields as the manual paste path'
   theirs.length === 13 && theirs.join(',') === sp.STRUCTURE_FIELDS.join(','),
   'intake: ' + theirs.join(',') + ' | import: ' + sp.STRUCTURE_FIELDS.join(','));
 
+/* ---- the same rule, expressed twice, must behave the same ---------- */
+/* foundry-intake.js runs in the browser; load it with the window shim the server uses, so the
+   two doors into the record store are compared rather than assumed to match. */
+global.window = global.window || {};
+require(path.join(__dirname, '..', 'site', 'assets', 'catalog-data.js'));
+require(path.join(__dirname, '..', 'site', 'assets', 'foundry-intake.js'));
+const intakeApi = global.window.SPARKLAB_FOUNDRY_INTAKE;
+
+const chinese = Object.assign({}, FULL, {
+  problem_statement: '每次固井结束后，现场工程师要把泵注数据复制到 Word 模板里。'
+});
+check('the manual paste path refuses a field written in Chinese',
+  intakeApi.validateStructured(chinese).ok === false &&
+  intakeApi.validateStructured(chinese).problems.join(' ').indexOf('not in English') >= 0,
+  JSON.stringify(intakeApi.validateStructured(chinese).problems));
+check('the import path refuses it too',
+  sp.validate(chinese).ok === false &&
+  sp.validate(chinese).problems.join(' ').indexOf('not in English') >= 0,
+  JSON.stringify(sp.validate(chinese).problems));
+check('and both name the field, so the author knows which one to redo',
+  intakeApi.validateStructured(chinese).problems.join(' ').indexOf('problem_statement') >= 0 &&
+  sp.validate(chinese).problems.join(' ').indexOf('problem_statement') >= 0);
+/* The rule is blunt on purpose: a Chinese company or person name inside an otherwise English
+   field is refused too. That is a real cost, and it is recorded here rather than hidden, so
+   that if it turns out to be too strict the change is made knowingly rather than by accident. */
+const properNoun = Object.assign({}, FULL, { current_state: 'Owned by 中海油 today' });
+check('a Chinese proper noun in an English field is refused, and the author transliterates',
+  intakeApi.validateStructured(properNoun).ok === false &&
+  intakeApi.validateStructured(properNoun).problems.join(' ').indexOf('current_state') >= 0,
+  JSON.stringify(intakeApi.validateStructured(properNoun).problems));
+check('the English record still passes both', intakeApi.validateStructured(FULL).ok === true &&
+  sp.validate(FULL).ok === true);
+
 /* ---- validation ---------------------------------------------------- */
 check('a complete record passes validation', sp.validate(FULL).ok === true, JSON.stringify(sp.validate(FULL).problems));
 const half = Object.assign({}, FULL); delete half.risk;

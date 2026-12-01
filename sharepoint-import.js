@@ -27,6 +27,11 @@ const STRUCTURE_FIELDS = [
   'strategic_alignment', 'suggested_business_line', 'suggested_stage', 'complexity', 'risk'
 ];
 
+/* Same rule as the manual paste path: a structured field is what the panel scores, so it
+   has to be in the language the panel reads. Kept here as well because this module is the
+   other door into the same record store. */
+const NON_ENGLISH = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/;
+
 const GRADES = {
   cost_reduction_potential: ['High', 'Medium', 'Low', 'Unknown'],
   revenue_potential: ['High', 'Medium', 'Low', 'Unknown'],
@@ -49,6 +54,12 @@ function validate(structured) {
   }
   const missing = STRUCTURE_FIELDS.filter((k) => !(k in payload) || payload[k] === null || String(payload[k]).trim() === '');
   if (missing.length) problems.push('missing or empty fields: ' + missing.join(', '));
+  STRUCTURE_FIELDS.forEach((k) => {
+    const v = payload[k];
+    if (typeof v === 'string' && NON_ENGLISH.test(v)) {
+      problems.push(k + ' is not in English - regenerate it or retype it in English');
+    }
+  });
   Object.keys(GRADES).forEach((k) => {
     if (k in payload && GRADES[k].indexOf(String(payload[k])) < 0) {
       problems.push(k + ' must be ' + GRADES[k].join(', ') + ' - got "' + payload[k] + '"');

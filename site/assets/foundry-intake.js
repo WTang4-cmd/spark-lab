@@ -77,6 +77,13 @@
   /* Every value the extraction is allowed to keep is a qualitative grade or a
      short label. Numeric bounds cannot be expressed in a strict JSON schema
      (research §2), so the checks that matter run here in application code. */
+  /* The record is read by people who work in English, and a structured field is not free
+     text: whatever the agent wrote there is what the panel scores. A field that arrives in
+     Chinese is refused rather than translated here, because translating it silently would
+     make the record say something the submitter did not read and approve. The submitter is
+     asked to regenerate or retype, which is the step where a human actually looks at it. */
+  var NON_ENGLISH = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/;
+
   function validateStructured(payload) {
     var problems = [];
     if (!payload || typeof payload !== 'object') return { ok: false, problems: ['response was not an object'] };
@@ -84,6 +91,12 @@
       return !(k in payload) || payload[k] === null || String(payload[k]).trim() === '';
     });
     if (missing.length) problems.push('missing or empty fields: ' + missing.join(', '));
+    STRUCTURE_FIELDS.forEach(function (k) {
+      var v = payload[k];
+      if (typeof v === 'string' && NON_ENGLISH.test(v)) {
+        problems.push(k + ' is not in English — regenerate it or retype it in English');
+      }
+    });
     var grades = ['cost_reduction_potential', 'revenue_potential', 'complexity', 'risk'];
     grades.forEach(function (k) {
       if (k in payload && ['High', 'Medium', 'Low', 'Unknown'].indexOf(payload[k]) < 0) {
