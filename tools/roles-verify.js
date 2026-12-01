@@ -127,7 +127,15 @@ async function boot(port, env) {
      is about - that a deciding seat may move a stage - is checked at Gate 4, where the D&A
 
      Lead is one of the two required signatures. */
-  const daStage = await req(3931, 'PATCH', '/api/v1/records/' + code, { stage: 'productising' }, as('DA1'));
+  /* Gate 4 checks its evidence on the server now. This test is about who may sign, not about
+     what the gate requires, so the evidence travels with the request. */
+  const daStage = await req(3931, 'PATCH', '/api/v1/records/' + code, {
+    stage: 'productising',
+    productisation: { type: 'digital_product',
+      business_case: { value_thesis: 't', baseline_value: '8', target_value: '2', unit: 'h' },
+      components: ['a'], interfaces: ['b'], architecture_note: 'n',
+      tcc: { classification: 'unrestricted' } }
+  }, as('DA1'));
   /* Gate 4 needs two signatures, so one seat is accepted as a signature rather than as a move:
      202 means the request was allowed and is waiting, 403 would mean the seat has no say. */
   check('the D&A Lead can sign Gate 4', daStage.status === 202 || daStage.status === 200,

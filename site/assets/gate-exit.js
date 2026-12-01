@@ -98,6 +98,122 @@
           if (capex === null || !isFinite(capex) || capex < threshold) return true;
           return !!text(r && r.six_pager);
         } }
+    ],
+
+    /* Gates 4, 5 and 6 were checked only in the browser until now: the pages computed a
+       level and greyed the button, while the API moved the record regardless. A walk-through
+       with an empty record reached "benefit realised" through all three. These items read
+       what the page writes onto the record, so the server refuses what the page would have
+       refused. */
+
+    G4: [
+      /* Productising needs a case someone can fund, not a sentence. The unit matters
+         because Gate 6 compares an actual against a target, and a target with no unit
+         cannot be compared with anything. */
+      { key: 'business_case', label: 'A stated business case',
+        ask: 'what the value is and why it is worth building',
+        ok: (r) => {
+          const bc = (r && r.productisation && r.productisation.business_case) || {};
+          return !!text(bc.value_thesis) || !!text(bc.summary);
+        } },
+      { key: 'business_case_measurable', label: 'A baseline, a target and a unit',
+        ask: 'numbers Gate 6 can hold the result against',
+        ok: (r) => {
+          const bc = (r && r.productisation && r.productisation.business_case) || {};
+          return !!text(bc.baseline_value) && !!text(bc.target_value) && !!text(bc.unit);
+        } },
+      { key: 'architecture', label: 'The design',
+        ask: 'components, interfaces, and a note on how they fit',
+        ok: (r) => {
+          const p4 = (r && r.productisation) || {};
+          const components = Array.isArray(p4.components) ? p4.components : [];
+          const interfaces = Array.isArray(p4.interfaces) ? p4.interfaces : [];
+          return (components.length > 0 || interfaces.length > 0) && !!text(p4.architecture_note);
+        } },
+      /* I6. An AI model needs a card, the card needs its fields, and a stale card is not a
+         card: the review date is the whole point of keeping one. */
+      { key: 'model_card', label: 'A current model card',
+        ask: 'purpose, limits, oversight and a review date inside 180 days',
+        ok: (r) => {
+          const p4 = (r && r.productisation) || {};
+          const type = text(p4.type) || text(r && r.type) || 'digital_product';
+          if (type !== 'ai_model') return true;
+          const mc = p4.model_card || {};
+          const required = ['purpose', 'limits', 'oversight', 'review_date'];
+          if (!required.every((k) => !!text(mc[k]))) return false;
+          const when = Date.parse(text(mc.review_date));
+          if (!isFinite(when)) return false;
+          return (Date.now() - when) / 86400000 <= 180;
+        } },
+      /* I7: no export activity of any kind before a classification is registered. */
+      { key: 'trade_compliance', label: 'A trade compliance classification',
+        ask: 'registered in DPM before anything is released (I7)',
+        ok: (r) => {
+          const tcc = (r && r.productisation && r.productisation.tcc) || {};
+          return text(tcc.classification) !== '' && text(tcc.classification) !== 'unregistered';
+        } }
+    ],
+
+    G5: [
+      /* I4: software nobody owns is nobody's responsibility. */
+      { key: 'ops_owner', label: 'A named operational owner',
+        ask: 'who is accountable for running it (I4)',
+        ok: (r) => {
+          const d = (r && r.deployment) || {};
+          const rel = (r && r.release) || {};
+          return !!text(d.ops_owner) || !!text(rel.operations_owner_id);
+        } },
+      { key: 'rollback', label: 'A rollback plan',
+        ask: 'how it is taken back out if it goes wrong',
+        ok: (r) => {
+          const d = (r && r.deployment) || {};
+          return !!text(d.rollback_plan) || !!text(d.rollback_ref) || !!text((r && r.release || {}).rollback_plan);
+        } },
+      /* The checklist is six booleans with an owner. An empty checklist must not pass as a
+         completed one, which is why this counts the ticks rather than testing the object. */
+      { key: 'readiness', label: 'A completed readiness checklist',
+        ask: 'monitoring, access, data, support, training and decommissioning all answered',
+        ok: (r) => {
+          const c = (r && r.deployment && r.deployment.checklist) || {};
+          const needed = ['monitoring', 'access', 'data', 'support', 'training', 'decommission'];
+          return needed.every((k) => c[k] === true);
+        } },
+      { key: 'release_version', label: 'A released version',
+        ask: 'what was released, so the version can be named later',
+        ok: (r) => {
+          const rel = (r && r.release) || {};
+          return !!text(rel.version);
+        } }
+    ],
+
+    G6: [
+      /* I5: the number is a result only when Finance has validated it against the target
+         set at Gate 4. */
+      /* The field names are the ones Gate 6's own module writes, not names invented here:
+         `measurement_method` and `validated_by` are what a benefit case carries, and a rule
+         that read different names would refuse every record the page produced. */
+      { key: 'benefit_case', label: 'A benefit case with a measured actual',
+        ask: 'the baseline, the actual, and the method that produced it',
+        ok: (r) => {
+          const b = (r && r.benefit_case) || {};
+          return b.baseline_value != null && text(b.baseline_value) !== '' &&
+                 b.actual_value != null && text(b.actual_value) !== '' &&
+                 !!(text(b.measurement_method) || text(b.method));
+        } },
+      { key: 'finance_validated', label: 'Finance validation',
+        ask: 'the Finance partner who verified the number (I5)',
+        ok: (r) => {
+          const b = (r && r.benefit_case) || {};
+          return !!(text(b.validated_by) || text(b.finance_validated_by));
+        } },
+      { key: 'adoption', label: 'Measured adoption',
+        ask: 'who actually uses it, not who could',
+        ok: (r) => {
+          const b = (r && r.benefit_case) || {};
+          const a = b.adoption;
+          if (a && typeof a === 'object') return Object.keys(a).length > 0;
+          return !!text(a);
+        } }
     ]
   };
 

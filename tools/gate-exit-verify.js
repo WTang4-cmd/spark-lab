@@ -46,6 +46,62 @@ check('no indicator fails the gate', G.check(noKpi, 'G2').ok === false);
 check('and it is the indicator item that failed',
   G.missing(noKpi, 'G2').map((i) => i.key).join(',') === 'kpi_defined,kpi_complete');
 
+/* Gates 4, 5 and 6 were checked only in the browser until the API walk-through found a bare
+   record reaching "benefit realised". These assertions hold the server-side rules in place:
+   a record with the evidence passes, and the item that is missing is named. */
+const g4bare = G.check({ code: 'X' }, 'G4');
+check('a record with no productisation evidence fails Gate 4', g4bare.ok === false);
+check('and Gate 4 names the business case', G.missing({ code: 'X' }, 'G4').map((i) => i.key).indexOf('business_case') >= 0);
+
+const staleCard = {
+  code: 'X',
+  productisation: {
+    type: 'ai_model',
+    business_case: { value_thesis: 't', baseline_value: '8', target_value: '2', unit: 'h' },
+    components: ['a'], interfaces: ['b'], architecture_note: 'n',
+    model_card: { purpose: 'p', limits: 'l', oversight: 'o',
+                  review_date: new Date(Date.now() - 200 * 86400000).toISOString() },
+    tcc: { classification: 'unrestricted' }
+  }
+};
+check('a model card older than 180 days fails Gate 4', G.check(staleCard, 'G4').ok === false);
+check('and it is the model card that is named',
+  G.missing(staleCard, 'G4').map((i) => i.key).indexOf('model_card') >= 0);
+
+const g4full = JSON.parse(JSON.stringify(staleCard));
+g4full.productisation.model_card.review_date = new Date().toISOString();
+check('a current model card passes Gate 4', G.check(g4full, 'G4').ok === true,
+  JSON.stringify(G.missing(g4full, 'G4').map((i) => i.key)));
+
+const g4noTcc = JSON.parse(JSON.stringify(g4full));
+g4noTcc.productisation.tcc = { classification: 'unregistered' };
+check('an unregistered trade classification fails Gate 4', G.check(g4noTcc, 'G4').ok === false);
+check('and I7 is named as the reason',
+  G.missing(g4noTcc, 'G4').map((i) => i.key).indexOf('trade_compliance') >= 0);
+
+const g5full = {
+  code: 'X',
+  deployment: { ops_owner: 'WTang4', rollback_plan: 'r',
+                checklist: { monitoring: true, access: true, data: true, support: true, training: true, decommission: true } },
+  release: { version: '1.0.0' }
+};
+check('a deployment record with an owner, a rollback and a completed checklist passes Gate 5',
+  G.check(g5full, 'G5').ok === true, JSON.stringify(G.missing(g5full, 'G5').map((i) => i.key)));
+const g5half = JSON.parse(JSON.stringify(g5full));
+g5half.deployment.checklist = { monitoring: true, access: true };
+check('a half-ticked checklist fails Gate 5', G.check(g5half, 'G5').ok === false);
+check('and the checklist is what is named',
+  G.missing(g5half, 'G5').map((i) => i.key).indexOf('readiness') >= 0);
+
+const g6full = { code: 'X', benefit_case: { baseline_value: '8', actual_value: '2',
+  measurement_method: 'timed on 12 runs', validated_by: 'TFC', adoption: { users: 12 } } };
+check('a finance-validated case passes Gate 6', G.check(g6full, 'G6').ok === true,
+  JSON.stringify(G.missing(g6full, 'G6').map((i) => i.key)));
+const g6noFin = JSON.parse(JSON.stringify(g6full));
+delete g6noFin.benefit_case.validated_by;
+check('a case with no Finance validation fails Gate 6', G.check(g6noFin, 'G6').ok === false,
+  'I5 requires the finance partner');
+
 const halfKpi = Object.assign({}, full, { kpis: [{ id: 'k1', unit: 'h', baseline: 8 }] });
 const halfMissing = G.missing(halfKpi, 'G2').map((i) => i.key);
 check('an indicator without a target fails', halfMissing.includes('kpi_complete'), halfMissing.join(','));

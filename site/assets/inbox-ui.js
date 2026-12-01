@@ -849,9 +849,9 @@
     }
     /* Sixty megabytes for one file, because a deck with images is routinely twenty to thirty and
        sometimes fifty. Refusing the artefact people actually have is not a control. */
-    if (file.size > 60 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       ui.toast('That file is too large',
-        Math.round(file.size / (1024 * 1024)) + 'MB; the limit is 60MB for one file.');
+        Math.round(file.size / (1024 * 1024)) + 'MB; the limit is 20MB for one file.');
       return;
     }
     var reader = new FileReader();

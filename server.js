@@ -1318,7 +1318,17 @@ const server = http.createServer((req, res) => {
           if (gate) {
             const before = store.getRecord(code);
             if (before) {
-              const exit = GateExit.check(before, gate, { capexThreshold: SETTINGS.effective(store.DATA_DIR).six_pager.capex_threshold_usd });
+              /* Gate 4, 5 and 6 evidence may arrive in the same request as the move: a
+                 business case, a deployment record or a benefit case written by the page on
+                 the way to the gate. The check reads the record as it will be after this
+                 request, not as it was before it, so evidence sent with the move counts and
+                 the caller does not have to know to send two requests. */
+              const EVIDENCE_KEYS = ['productisation', 'deployment', 'benefit_case', 'release'];
+              const candidate = Object.assign({}, before);
+              for (const k of EVIDENCE_KEYS) {
+                if (body && body[k] != null) candidate[k] = body[k];
+              }
+              const exit = GateExit.check(candidate, gate, { capexThreshold: SETTINGS.effective(store.DATA_DIR).six_pager.capex_threshold_usd });
               if (!exit.ok) {
                 console.log(`${log} → 409 ${gate} exit not met for ${code}`);
                 return json(409, {

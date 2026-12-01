@@ -175,7 +175,14 @@ design/                screenshots, DGM deck, approved homepage reference
    live flow feels wrong: no record has been admitted yet.
 7. **This Mac mini has no SINet path.** Intranet tools (forms, portals) work on the VPN Mac
    only; the CLI on this machine cannot resolve `*.slb.com` internal names.
-8. **`data/` never goes to git.** It holds colleagues' ideas, the audit trail, the roster,
+8. **The "AD Admin Group" field on the VM request is a picker, not free text.** It searches
+   existing AD groups and answers `no matching group` on a fresh subscription whose admin
+   account is in no group - there is nothing to type, so the request ends up naming an ADM
+   account instead. Create the group *before* raising a VM request if the server will need
+   administrative access.
+9. **The effort scale tops out at two months.** There is no "programme" tier: a piece of
+   work that needs longer is not one this table funds.
+10. **`data/` never goes to git.** It holds colleagues' ideas, the audit trail, the roster,
    the OIDC secret and the session secret.
 
 ## 11. Next steps, in order

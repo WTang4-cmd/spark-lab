@@ -55,13 +55,13 @@
         [1, 'Cannot be built yet']
       ] },
     { key: 'effort', label: 'Effort', kind: 'scale', min: 1, max: 5,
-      ask: 'How small the work is: 5 is days for one person, 1 is a programme.',
+      ask: 'How small the work is: 5 is days for one person, 1 is beyond two months.',
       levels: [
         [5, 'Days, one person'],
-        [4, 'Weeks, one or two people'],
-        [3, 'Weeks, a small team'],
-        [2, 'Months, a team and a sponsor'],
-        [1, 'A programme, and a decision above this table']
+        [4, 'Under two weeks, one or two people'],
+        [3, 'Two to four weeks, a small team'],
+        [2, 'Four to eight weeks, a team'],
+        [1, 'Beyond two months — not something this table funds']
       ] },
     { key: 'risk', label: 'Risk', kind: 'scale', min: 1, max: 5, inverted: true,
       ask: '5 is low risk, 1 is severe. Higher is always better on every scale here.',

@@ -96,6 +96,29 @@ async function boot() {
     };
 
 
+
+    /* Gates 4, 5 and 6 check their evidence on the server now, so a suite that wants to
+       exercise their signature rules has to put the evidence on the record first. These
+       helpers do exactly that and nothing else. */
+    const g4ev = {
+      productisation: {
+        type: 'digital_product',
+        business_case: { value_thesis: 't', baseline_value: '8', target_value: '2', unit: 'h' },
+        components: ['a'], interfaces: ['b'], architecture_note: 'n',
+        tcc: { classification: 'unrestricted' }
+      }
+    };
+    const g5ev = {
+      deployment: { ops_owner: 'WTang4', rollback_plan: 'r',
+        checklist: { monitoring: true, access: true, data: true, support: true, training: true, decommission: true } },
+      release: { version: '1.0.0' }
+    };
+    const g6ev = {
+      benefit_case: { baseline_value: '8', actual_value: '2', measurement_method: 'm',
+        validated_by: 'TFC', adoption: { users: 12 } }
+    };
+    const withEv = (body, ev) => Object.assign({}, body, ev);
+
     /* Walk a record to the point where a two-signature gate applies. The sandbox exit is
        enforced, so the proposal has to be on the record first. */
     const created = (await req('POST', '/api/v1/records', {
@@ -148,7 +171,7 @@ async function boot() {
        two-signature check asked "needs two AND not escalated", so the client decided it.
        The record could then claim a DGM override that never happened. */
     const forged = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'trust me', escalated: true }, 'TTDM');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'trust me', escalated: true }, g4ev), 'TTDM');
     check('a forged escalation still waits for the second signature', forged.status === 202,
       'status ' + forged.status);
     if (forged.status !== 202) console.log('    debug:', JSON.stringify(forged.json).slice(0, 300));
@@ -162,11 +185,11 @@ async function boot() {
        recorded it. Clear it, or the next signer would complete the gate by accident, which
        is how this test failed the first time it was written. */
     await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged signature' }, 'TTDM');
+      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged signature' }, g4ev), 'TTDM');
 
     /* 2. Claim a different gate than the one the target stage belongs to. */
     const wrongGate = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'deployed', gate: 'G6', reason: 'x' }, 'TFC');
+      withEv(withEv({ stage: 'deployed', gate: 'G6', reason: 'x' }, g6ev), g5ev), 'TFC');
     check('the gate is taken from the target stage, not from the request',
       wrongGate.status === 403, 'status ' + wrongGate.status);
     check('and the refusal names the gate the server derived',
@@ -174,7 +197,7 @@ async function boot() {
 
     /* 3. Name somebody else as the decider. */
     const forgedDecider = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'x', decided_by: 'The DGM' }, 'TDA');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'x', decided_by: 'The DGM' }, g4ev), 'TDA');
     const decT = (((forgedDecider.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
     check('the decider is the session, not the request',
       !/The DGM/.test(String(decT.decided_by || '')), String(decT.decided_by));
@@ -183,27 +206,27 @@ async function boot() {
        completes the gate on somebody else's next one, which is exactly what the two-signature
        rule is supposed to prevent - so the test has to clean up after itself. */
     await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged decider' }, 'TDA');
+      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged decider' }, g4ev), 'TDA');
 
 
     /* One person holding both required roles is still one vote: they sign once, the gate
        says DA is still needed, and signing again as themselves is refused. */
     const bothSign = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'both hats' }, 'TBOTH');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'both hats' }, g4ev), 'TBOTH');
     check('someone holding both required roles casts one vote, not two',
       bothSign.status === 202 && bothSign.json.awaiting.indexOf('DA') >= 0,
       JSON.stringify({ s: bothSign.status, a: bothSign.json && bothSign.json.awaiting }));
 
     const bothAgain = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'second hat' }, 'TBOTH');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'second hat' }, g4ev), 'TBOTH');
     check('and cannot sign twice', bothAgain.status === 409, 'status ' + bothAgain.status);
 
     const withdrawNoWhy = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', approval_action: 'withdraw' }, 'TBOTH');
+      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw' }, g4ev), 'TBOTH');
     check('a withdrawal without a reason is refused', withdrawNoWhy.status === 422, 'status ' + withdrawNoWhy.status);
 
     const withdraw = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'The case changed.' }, 'TBOTH');
+      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'The case changed.' }, g4ev), 'TBOTH');
     check('a withdrawal with a reason is accepted', withdraw.status === 200, 'status ' + withdraw.status);
     const afterWithdraw = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
     check('and the record has not moved',
@@ -213,7 +236,7 @@ async function boot() {
 
     /* Now two different people, one role each. */
     const sig1 = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'technical case' }, 'TTDM');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'technical case' }, g4ev), 'TTDM');
     check('one signature does not move a two-signature gate',
       sig1.status === 202 && sig1.json.record.stage === 'validated',
       JSON.stringify({ s: sig1.status, st: sig1.json && sig1.json.record && sig1.json.record.stage }));
@@ -222,7 +245,7 @@ async function boot() {
       JSON.stringify(sig1.json.awaiting));
 
     const sig2 = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'productising', gate: 'G4', reason: 'digital case' }, 'TDA');
+      withEv({ stage: 'productising', gate: 'G4', reason: 'digital case' }, g4ev), 'TDA');
     check('the second signature moves the record',
       !!(sig2.json && sig2.json.record && sig2.json.record.stage === 'productising'), 'status ' + sig2.status);
     const trans = (((sig2.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
@@ -232,11 +255,11 @@ async function boot() {
 
     /* The DGM may decide any gate, with a reason, and the record says it was escalated. */
     const noWhy = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'deployed', gate: 'G5', reason: '' }, 'TDGM');
+      withEv({ stage: 'deployed', gate: 'G5', reason: '' }, g5ev), 'TDGM');
     check('an escalation without a reason is refused', noWhy.status === 422, 'status ' + noWhy.status);
 
     const esc = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'deployed', gate: 'G5', reason: 'Reviewed with the team; proceed.' }, 'TDGM');
+      withEv({ stage: 'deployed', gate: 'G5', reason: 'Reviewed with the team; proceed.' }, g5ev), 'TDGM');
 
     check('the DGM may decide a gate with a reason',
       !!(esc.json && esc.json.record && esc.json.record.stage === 'deployed'), 'status ' + esc.status);
@@ -248,7 +271,7 @@ async function boot() {
        disappears and the record shows a gate that was satisfied by the person who was
        supposed to sign last. */
     const g6dgmFirst = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'realised', gate: 'G6', reason: 'benefit confirmed' }, 'TDGM');
+      withEv({ stage: 'realised', gate: 'G6', reason: 'benefit confirmed' }, g6ev), 'TDGM');
     check('the DGM signing Gate 6 first still waits for finance', g6dgmFirst.status === 202,
       'status ' + g6dgmFirst.status);
     const stillDeployed = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
@@ -256,7 +279,7 @@ async function boot() {
       stillDeployed.json.record.stage);
 
     const g6fc = await req('PATCH', '/api/v1/records/' + code,
-      { stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
+      withEv({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, g6ev), 'TFC');
     check('finance signing completes Gate 6', !!(g6fc.json && g6fc.json.record
       && g6fc.json.record.stage === 'realised'), 'status ' + g6fc.status);
     const g6t = (((g6fc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};

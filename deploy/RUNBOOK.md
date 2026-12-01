@@ -93,6 +93,27 @@ that date**, create a new secret in the Entra portal, put the new value in
 `sparklab.env`, `systemctl restart sparklab`, confirm sign-in, then delete the old secret.
 Creating before deleting avoids a window where nobody can sign in.
 
+## If the network inspects TLS
+
+Some corporate networks terminate and re-sign TLS. If so, Node's token request to
+`login.microsoftonline.com` fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE` or
+`self-signed certificate in certificate chain`, and every sign-in fails while everything
+else looks healthy.
+
+Fix, without touching code:
+
+```bash
+# export the corporate root from the browser (or ask IT for the bundle)
+sudo mkdir -p /data/spark-lab/certs
+sudo cp slb-root.pem /data/spark-lab/certs/
+sudo chown -R sparklab:sparklab /data/spark-lab/certs
+# then uncomment in sparklab.env:
+#   NODE_EXTRA_CA_CERTS=/data/spark-lab/certs/slb-root.pem
+sudo systemctl restart sparklab
+```
+
+Symptom to look for in the log: `journalctl -u sparklab | grep -i certificate`.
+
 ## Certificate
 
 Installed at `/etc/pki/tls/certs/chg.portal.wec.slb.com.fullchain.pem`, key beside it.
@@ -107,6 +128,17 @@ After replacing it: `sudo systemctl reload nginx`. Check with
 `curl -sI https://chg.portal.wec.slb.com/health` — no certificate warning.
 
 ---
+
+## First start on a new deployment
+
+Start with an **empty** data directory. Test records, test rosters and seeded figures are
+the one thing that makes a new deployment look finished when it is not.
+
+1. `SPARKLAB_DATA_DIR=/data/spark-lab/data`, empty.
+2. Open every page once. Any number that is not zero is a sample: either remove it or label
+   it as an example. The Sandbox and Catalog pages deliberately carry flagged examples.
+3. Confirm the roster: who is DGM, who signs which gate. A temporary seat left in from a
+   test is a permission nobody meant to grant.
 
 ## When the VM is rebuilt
 

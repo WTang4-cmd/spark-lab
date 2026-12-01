@@ -356,7 +356,21 @@
     var body = {
       gate: entry.transition.gate,
       reason: entry.transition.reason,
-      decision: entry
+      decision: entry,
+      /* The evidence travels with the decision. It used to stay in sessionStorage, so the
+         record could be moved through Gate 4 without a business case, a model card or a
+         trade-compliance classification ever reaching the server - which is exactly what a
+         walk-through with an empty record did. The server now refuses that move. */
+      productisation: {
+        type: entry.type,
+        business_case: entry.business_case,
+        components: entry.components,
+        interfaces: entry.interfaces,
+        architecture_note: entry.architecture_note,
+        guardrails: entry.guardrails,
+        model_card: entry.model_card,
+        tcc: entry.tcc
+      }
     };
     /* Only a real stage change is sent as a stage change; a refusal leaves the
        record where it was and is still recorded as a decision. */

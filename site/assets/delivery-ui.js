@@ -384,6 +384,49 @@
       }
       if (act === 'dl-g5-deploy') {
         var draft = G5.save(code, readG5());
+        /* The server refuses a Gate 5 move without rollback, a named owner and a completed
+           readiness checklist, and it reads them from the record - not from this tab. So the
+           evidence is written first and the move second; a failure to write stops the move
+           rather than producing a record that moved without its evidence. */
+        patchRecord(code, { deployment: draft }).then(function (saved) {
+          if (!saved || !saved.ok) {
+            ui.toast('Could not save the readiness evidence', (saved && (saved.body && (saved.body.detail || saved.body.error))) || 'nothing was moved');
+            return;
+          }
+          decideG5(code, draft);
+        });
+        return;
+      }
+      if (act === 'dl-g5-reopen') {
+        G5.reopen(code); renderG5Workbench(code); renderKpis();
+        ui.toast('Release reopened', 'The previous record is cleared for this session.');
+        return;
+      }
+      if (act === 'dl-g6-save') {
+        G6.save(code, readG6()); renderG6Workbench(code);
+        ui.toast('Case saved', 'Gate 6 evidence recorded for ' + code + '.');
+        return;
+      }
+      if (act === 'dl-g6-realise') {
+        var cd = G6.save(code, readG6());
+        /* Same order as Gate 5: the case goes onto the record first, because the server
+           refuses a Gate 6 move without a baseline, an actual, a method, adoption and the
+           Finance validation, and it reads the record rather than this tab. */
+        decideG6(code, cd);
+        return;
+      }
+      if (act === 'dl-g6-reopen') {
+        G6.reopen(code); renderG6Workbench(code); renderKpis();
+        ui.toast('Case reopened', 'The previous record is cleared for this session.');
+        return;
+      }
+    });
+  }
+
+
+  /* Gate 5's move, after its evidence has been written. Kept separate so the decision
+     cannot run before the record carries what the server checks. */
+  function decideG5(code, draft) {
         var res = G5.decide(code, draft, {
           key: 'deploy', platform_ops: ($('#dl-ops') || {}).value || '',
           hse_approver: ($('#dl-hse') || {}).value || '',
@@ -409,52 +452,40 @@
                 ' · operations owner ' + (res.release.operations_owner_id || '—') +
                 ' · written to the record store');
             });
+
+  }
+
+
+  /* Gate 6's move, after the case is on the record. */
+  function decideG6(code, cd) {
+    var r6 = G6.decide(code, cd, {
+      key: 'realise', finance_partner: ($('#dl-finance') || {}).value || '',
+      reason: ($('#dl-bereason') || {}).value || ''
+    });
+    if (r6 && r6.error) { ui.toast('Cannot record that', r6.error); return; }
+    patchRecord(code, { benefit_case: r6.benefit_case }).then(function (stored) {
+      if (!stored || !stored.ok) {
+        ui.toast('Could not save the benefit case', 'nothing was moved');
         return;
       }
-      if (act === 'dl-g5-reopen') {
-        G5.reopen(code); renderG5Workbench(code); renderKpis();
-        ui.toast('Release reopened', 'The previous record is cleared for this session.');
-        return;
-      }
-      if (act === 'dl-g6-save') {
-        G6.save(code, readG6()); renderG6Workbench(code);
-        ui.toast('Case saved', 'Gate 6 evidence recorded for ' + code + '.');
-        return;
-      }
-      if (act === 'dl-g6-realise') {
-        var cd = G6.save(code, readG6());
-        var r6 = G6.decide(code, cd, {
-          key: 'realise', finance_partner: ($('#dl-finance') || {}).value || '',
-          reason: ($('#dl-bereason') || {}).value || ''
+      patchRecord(code, { stage: 'realised', benefit_case: r6.benefit_case, reason: r6.reason, gate: 'G6' })
+        .then(function (out) {
+          var body6 = (out && out.body) || {};
+          if (out && out.status === 202) {
+            ui.toast('Waiting for the second signature',
+              'Recorded. Still needed: ' + (body6.awaiting || []).join(' and ') +
+              '. The record has not moved yet - finance verifies the number, the DGM signs it.');
+            return;
+          }
+          if (!out || !out.ok) {
+            ui.toast('The record refused this', body6.detail || body6.error || 'it did not move');
+            return;
+          }
+          renderG6Workbench(code); renderKpis();
+          ui.toast('Benefit realised', r6.finance_partner + ' validated it \u00b7 ' +
+            (r6.benefit_case.met_target ? 'target met' : 'below target') +
+            ' \u00b7 stored as a real observation');
         });
-        if (r6 && r6.error) { ui.toast('Cannot record that', r6.error); return; }
-        /* I5's payoff: the validated case becomes a real observation, so the
-           homepage contract reads it instead of the seeded figure. */
-        patchRecord(code, { stage: 'realised', benefit_case: r6.benefit_case, reason: r6.reason, gate: 'G6' })
-            .then(function (out) {
-              var body6 = (out && out.body) || {};
-              if (out && out.status === 202) {
-                ui.toast('Waiting for the second signature',
-                  'Recorded. Still needed: ' + (body6.awaiting || []).join(' and ') +
-                  '. The record has not moved yet - finance verifies the number, the DGM signs it.');
-                return;
-              }
-              if (!out || !out.ok) {
-                ui.toast('The record refused this', body6.detail || body6.error || 'it did not move');
-                return;
-              }
-              renderG6Workbench(code); renderKpis();
-              ui.toast('Benefit realised', r6.finance_partner + ' validated it · ' +
-                (r6.benefit_case.met_target ? 'target met' : 'below target') +
-                ' · stored as a real observation');
-            });
-        return;
-      }
-      if (act === 'dl-g6-reopen') {
-        G6.reopen(code); renderG6Workbench(code); renderKpis();
-        ui.toast('Case reopened', 'The previous record is cleared for this session.');
-        return;
-      }
     });
   }
 

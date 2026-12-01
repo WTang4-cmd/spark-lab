@@ -773,8 +773,11 @@ function applyApproval(code, input, actor) {
    five decks of fifty would be a quarter of a gigabyte against one idea, and the record store is a
    JSON file on a 128 GB disk. */
 const MAX_FILES = 5;
-const MAX_FILE_BYTES = 60 * 1024 * 1024;
-const MAX_TOTAL_FILE_BYTES = 100 * 1024 * 1024;
+/* One file is 20 MB and a record holds 60 MB. The nginx server in deploy/ allows 25 MB,
+   which is deliberately larger: if the proxy refused first the user would see nginx's
+   HTML error page instead of the application's own message about which file was too big. */
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_TOTAL_FILE_BYTES = 60 * 1024 * 1024;
 
 function addFile(code, input, actor) {
   return serialise(() => {
