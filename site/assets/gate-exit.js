@@ -33,6 +33,11 @@
     return list.filter((x) => x && x.id && !superseded.has(x.id));
   }
 
+  /* A note for whoever adds the next gate: any item whose answer comes from a field that
+     names a person's act (`validated_by`, `decided_by`, `recorded_by`) is only as trustworthy
+     as the writer of that field. Those fields are set in server.js from the session or from
+     the signature, never accepted from the request. An exit rule that reads a client-writable
+     "who" field is a gate that anybody can walk through by typing a name. */
   const ITEMS = {
     G3: [
       { key: 'experiment_closed', label: 'A closed experiment',

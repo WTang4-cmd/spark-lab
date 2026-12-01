@@ -149,6 +149,15 @@ design/                screenshots, DGM deck, approved homepage reference
 - **Never invent a figure.** If something is not measured, say "not instrumented" — the
   cockpit does exactly that about cycle time.
 - **Say what a number measures.** Two value totals exist and are never merged.
+- **A field that names a person's act is written by the server, never by the client.** The
+  session writes it when the act is a request (`prepared_by`, `tcc.recorded_by`); the gate
+  writes it when the act is a decision (`validated_by` on Gate 6, `decided_by` on any gate).
+  A client-supplied value is dropped and replaced, not merged in. Two defects came from
+  breaking this rule: Gate 4–6 evidence that the browser kept in `sessionStorage` never
+  reached the server at all, and a benefit case could claim `validated_by: "someone"` before
+  Finance had looked at it — which also put the number on the DGM's Impact page. If a new
+  field answers "who did this?", it goes in the server's write path, and the projection that
+  reads it asks the record's stage before it asks the field.
 - **A refusal must explain itself** — naming the roles the caller does hold, for example.
 - **A new capability gets a `tools/<area>-verify.js`** with the failure it prevents written
   at the top. `regression.sh` picks it up by filename.
