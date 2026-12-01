@@ -421,6 +421,10 @@
         '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-add">Add an indicator</button>' +
         '<button class="btn btn-primary btn-sm" type="button" data-action="g2-save-proposal">Save to the record</button>' +
       '</div>' +
+      /* Directly under the button that writes to the record: save, and this tells you what is
+         still missing. Collapsed to its count, because nine lines of "needs ..." read as a
+         form somebody has to study before they can start. */
+      exitPanelHTML(exit) +
     '</section>';
   }
 
@@ -467,9 +471,6 @@
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-revise">Revise The Decision</button>' +
           '</div>' +
-          /* The same block in both states: after a decision it records what the gate had
-             required at the time, which is part of how the decision reads a year later. */
-          exitPanelHTML(window.GateExit.check(state.item || {}, 'G2')) +
         '</section>';
     } else {
       decisionPanel =
@@ -532,7 +533,6 @@
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
             '<button class="btn btn-primary btn-sm" type="button" data-action="g2-record">Record Decision</button>' +
           '</div>' +
-          exitPanelHTML(window.GateExit.check(state.item || {}, 'G2')) +
           '<p class="wb-disclaimer">Recording a decision does not deploy anything. Parked ideas keep their record ' +
             'and can return to prioritisation with new evidence.</p>' +
         '</section>';

@@ -193,6 +193,10 @@
 .g2-kpi-table td { padding: 6px 8px; border-bottom: 1px solid rgba(10, 16, 32, 0.06); }
 .g2-kpi-table input, .g2-kpi-table select { width: 100%; }
 .g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+/* The direction select clipped "↓ lower is better" to "↓ lower". A control that has to be
+   opened to be understood is not a label. */
+#g2-body .g2-kpi-table select[data-k="direction"] { min-width: 148px; }
+
 /* The two columns end where their content ends, which left one card visibly shorter than the
    other and the page looking unfinished. Stretching them makes the two cards the same height,
    so the eye sees one row rather than two columns that stop at different places. */
