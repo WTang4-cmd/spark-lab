@@ -233,6 +233,13 @@
      free text: a baseline written as "2 h/day" cannot be compared with a reading. */
   var PROPOSAL_FIELDS = [
     { key: 'hypothesis',  label: 'Hypothesis',        top: true,  placeholder: 'What would prove this wrong?', rows: 3 },
+    /* The header block says "smallest proving experiment", and until now only the seeded
+       examples carried one - a real record showed a dash there. The BLM is deciding exactly
+       this question, so the field belongs on the form that decides it. */
+    /* Not `top`: that flag routes a field into the record's hypothesis. This one belongs in
+       derived, where the header block reads it. */
+    { key: 'smallest_experiment', label: 'Smallest proving experiment',
+      placeholder: 'e.g. one bay, one tool, one cycle', rows: 2 },
     { key: 'data_access', label: 'Data access',       placeholder: 'Where the data comes from, and that it is reachable' },
     { key: 'environment', label: 'Experiment environment', placeholder: 'Somewhere reversible to run it' },
     { key: 'effort',      label: 'Effort estimate',   placeholder: 'e.g. two weeks of one engineer' },
@@ -296,7 +303,9 @@
         ui.esc(val == null ? '' : String(val)) + '" ' + (extra || '') + ' /></td>';
     };
     return '<tr data-g2-kpi-row data-id="' + ui.esc(kk.id || '') + '">' +
-      cell('name', kk.name, 'placeholder="What is measured" maxlength="80"') +
+      /* Short placeholders: the column headers already say what each cell is, and a long hint
+     was clipped to "What is measu" - unreadable, and it pushed the columns apart. */
+      cell('name', kk.name, 'placeholder="what" maxlength="80" title="What is measured"') +
       cell('unit', kk.unit, 'placeholder="unit" maxlength="20"') +
       cell('baseline', kk.baseline, 'type="number" step="any" placeholder="baseline"') +
       cell('target', kk.target, 'type="number" step="any" placeholder="target"') +
@@ -480,7 +489,9 @@
             '<p class="wb-h">What is being proposed</p>' +
             '<p class="wb-hyp">' + ui.esc(state.source.hypothesis || '—') + '</p>' +
             '<p class="wb-sub">Smallest proving experiment</p>' +
-            '<p class="wb-smallest">' + ui.esc(state.source.smallest_experiment || '—') + '</p>' +
+            '<p class="wb-smallest">' + ui.esc(
+              (recordOf().derived && recordOf().derived.smallest_experiment) ||
+              state.source.smallest_experiment || '—') + '</p>' +
             '<div class="assessment-rows">' +
               '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
               '<div class="assessment-row"><span class="assessment-key">Alignment</span><span class="assessment-value">' + ui.esc(alignmentLabel(it.alignment)) + '</span></div>' +

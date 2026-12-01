@@ -154,6 +154,10 @@
   padding: 3px 9px; border-radius: var(--r-pill);
   border: 1px solid rgba(37, 99, 235, 0.2);
 }
+/* In the workbench view the hero keeps its intro but the KPI band belongs to the queue: the
+   cards were left in the DOM at opacity 0, so they took their height and painted nothing -
+   about 200px of blank between the intro and the record. Hidden rather than left invisible. */
+.is-workbench .mp-hero .kpi-strip { display: none; }
 .is-workbench #queue { padding-top: 8px; }
 .is-workbench #queue > .wb-head { margin-bottom: 4px; }
 
