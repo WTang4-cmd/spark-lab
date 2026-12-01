@@ -236,6 +236,29 @@
      by default; the state survives a re-render so a save does not close it under the operator. */
   var exitOpen = false;
 
+  /* The checklist answers "can I record this?", so it sits under the button that records it -
+     not at the bottom of the proposal column, where it read as a footnote to the form. */
+  function exitPanelHTML(exit) {
+    var list = exit.items.map(function (i) {
+      return '<li class="' + (i.ok ? 'g2-x-ok' : 'g2-x-missing') + '">' +
+        '<span class="g2-x-mark">' + (i.ok ? '✓' : '—') + '</span>' +
+        '<span>' + ui.esc(i.label) + (i.ok ? '' : '<em> needs ' + ui.esc(i.ask) + '</em>') + '</span></li>';
+    }).join('');
+    var missing = exit.items.filter(function (i) { return !i.ok; }).length;
+    return '<div class="g2-exit-block">' +
+      '<p class="wb-h">Before this can be admitted</p>' +
+      '<details class="g2-exit" id="g2-exit"' + (exitOpen ? ' open' : '') + '>' +
+        '<summary class="g2-exit-sum">' +
+          (exit.ok
+            ? '<span class="g2-exit-ok">Everything the gate needs is on the record</span>'
+            : '<span class="g2-exit-count">' + missing + ' item(s) still missing</span>' +
+              '<span class="g2-exit-hint">the record will refuse the admission</span>') +
+        '</summary>' +
+        '<ul class="g2-exit-list">' + list + '</ul>' +
+      '</details>' +
+    '</div>';
+  }
+
   var PROPOSAL_FIELDS = [
     { key: 'hypothesis',  label: 'Hypothesis',        top: true,  placeholder: 'What would prove this wrong?', rows: 3 },
     /* The header block says "smallest proving experiment", and until now only the seeded
@@ -364,17 +387,6 @@
         '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-add">Add an indicator</button>' +
         '<button class="btn btn-primary btn-sm" type="button" data-action="g2-save-proposal">Save to the record</button>' +
       '</div>' +
-      '<p class="wb-h" style="margin-top:18px">Before this can be admitted</p>' +
-      '<details class="g2-exit" id="g2-exit" data-open="' + (exitOpen ? '1' : '0') + '"' +
-        (exitOpen ? ' open' : '') + '>' +
-        '<summary class="g2-exit-sum">' +
-          (exit.ok
-            ? '<span class="g2-exit-ok">Everything the gate needs is on the record</span>'
-            : '<span class="g2-exit-count">' + exit.items.filter(function (i) { return !i.ok; }).length +
-              ' item(s) still missing</span><span class="g2-exit-hint">the record will refuse the admission</span>') +
-        '</summary>' +
-        '<ul class="g2-exit-list">' + checklist + '</ul>' +
-      '</details>' +
     '</section>';
   }
 
@@ -421,6 +433,9 @@
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-revise">Revise The Decision</button>' +
           '</div>' +
+          /* The same block in both states: after a decision it records what the gate had
+             required at the time, which is part of how the decision reads a year later. */
+          exitPanelHTML(window.GateExit.check(state.item || {}, 'G2')) +
         '</section>';
     } else {
       decisionPanel =
@@ -483,6 +498,7 @@
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
             '<button class="btn btn-primary btn-sm" type="button" data-action="g2-record">Record Decision</button>' +
           '</div>' +
+          exitPanelHTML(window.GateExit.check(state.item || {}, 'G2')) +
           '<p class="wb-disclaimer">Recording a decision does not deploy anything. Parked ideas keep their record ' +
             'and can return to prioritisation with new evidence.</p>' +
         '</section>';
@@ -513,13 +529,17 @@
             '</div>' +
           '</section>' +
           renderProposal() +
-
-          '<section class="wb-panel">' +
+        '</div>' +
+        '<div>' + decisionPanel +
+          /* The readiness statement says "Needs Domain Review" and this list is the reason:
+             one row per evidence item with the level it reached. It sat at the bottom of the
+             proposal column, where it read as an appendix to a form, and left the two columns
+             ending at different heights. Beside the decision it explains it. */
+          '<section class="wb-panel" style="margin-top:20px">' +
             '<p class="wb-h">Evidence required at Gate 2</p>' +
             '<div class="gate2-ev-list">' + evRows + '</div>' +
           '</section>' +
         '</div>' +
-        '<div>' + decisionPanel + '</div>' +
       '</div>';
   }
 
