@@ -193,6 +193,19 @@
 .g2-kpi-table td { padding: 6px 8px; border-bottom: 1px solid rgba(10, 16, 32, 0.06); }
 .g2-kpi-table input, .g2-kpi-table select { width: 100%; }
 .g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+/* The proposal summary card is stretched to its column, so the five rows ended well above the
+   card's bottom edge and left a strip of nothing under the last row. The rows take the space
+   instead: same content, spread over the card, so the card ends where its border says it does. */
+#g2-body .wb-grid > div:first-child > .wb-panel:first-child { display: flex; flex-direction: column; }
+#g2-body .wb-grid > div:first-child > .wb-panel:first-child .assessment-rows {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+#g2-body .wb-grid > div:first-child > .wb-panel:first-child .assessment-row { padding: 9px 0; }
+#g2-body .wb-grid > div:first-child > .wb-panel:first-child .assessment-row + .assessment-row {
+  border-top: 1px solid rgba(37, 99, 235, 0.08);
+}
+
 /* The direction select clipped "↓ lower is better" to "↓ lower". A control that has to be
    opened to be understood is not a label. */
 #g2-body .g2-kpi-table select[data-k="direction"] { min-width: 148px; }
