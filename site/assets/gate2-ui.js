@@ -231,6 +231,11 @@
      inputs are what the record is missing, so they are written to the record before the
      decision, not held in the browser beside it. Indicators are numbers with a unit, not
      free text: a baseline written as "2 h/day" cannot be compared with a reading. */
+  /* The nine-item checklist is the reason the gate exists, but nine lines of "needs ..." make
+     the page look like a form somebody has to read before they can think. Collapsed to a count
+     by default; the state survives a re-render so a save does not close it under the operator. */
+  var exitOpen = false;
+
   var PROPOSAL_FIELDS = [
     { key: 'hypothesis',  label: 'Hypothesis',        top: true,  placeholder: 'What would prove this wrong?', rows: 3 },
     /* The header block says "smallest proving experiment", and until now only the seeded
@@ -334,6 +339,9 @@
       return '<div class="g2-p-field"><label for="' + id + '">' + ui.esc(f.label) + '</label>' + input + '</div>';
     }).join('');
 
+    var prevExit = document.getElementById('g2-exit');
+    if (prevExit) exitOpen = prevExit.open === true;
+
     var checklist = exit.items.map(function (i) {
       return '<li class="' + (i.ok ? 'g2-x-ok' : 'g2-x-missing') + '">' +
         '<span class="g2-x-mark">' + (i.ok ? '✓' : '—') + '</span>' +
@@ -357,12 +365,16 @@
         '<button class="btn btn-primary btn-sm" type="button" data-action="g2-save-proposal">Save to the record</button>' +
       '</div>' +
       '<p class="wb-h" style="margin-top:18px">Before this can be admitted</p>' +
-      '<ul class="g2-exit-list">' + checklist + '</ul>' +
-      '<p class="sbx-note" id="g2-exit-verdict">' +
-        (exit.ok ? 'Everything the gate needs is on the record.'
-                 : exit.items.filter(function (i) { return !i.ok; }).length +
-                   ' item(s) still missing. The record will refuse the admission until they are on it.') +
-      '</p>' +
+      '<details class="g2-exit" id="g2-exit" data-open="' + (exitOpen ? '1' : '0') + '"' +
+        (exitOpen ? ' open' : '') + '>' +
+        '<summary class="g2-exit-sum">' +
+          (exit.ok
+            ? '<span class="g2-exit-ok">Everything the gate needs is on the record</span>'
+            : '<span class="g2-exit-count">' + exit.items.filter(function (i) { return !i.ok; }).length +
+              ' item(s) still missing</span><span class="g2-exit-hint">the record will refuse the admission</span>') +
+        '</summary>' +
+        '<ul class="g2-exit-list">' + checklist + '</ul>' +
+      '</details>' +
     '</section>';
   }
 

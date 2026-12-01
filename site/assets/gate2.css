@@ -193,6 +193,24 @@
 .g2-kpi-table td { padding: 6px 8px; border-bottom: 1px solid rgba(10, 16, 32, 0.06); }
 .g2-kpi-table input, .g2-kpi-table select { width: 100%; }
 .g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+/* The checklist collapsed to one line. Open it and it is the same list as before: the count
+   is the headline, the detail is on demand. */
+.g2-exit { margin-top: 14px; border-top: 1px solid var(--rule, #e3e8ef); }
+.g2-exit-sum {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 12px 0 2px; cursor: pointer; list-style: none;
+  font-size: 12px; color: var(--ink-500, #5a6272);
+}
+.g2-exit-sum::-webkit-details-marker { display: none; }
+.g2-exit-sum::before {
+  content: '▸'; font-size: 10px; color: var(--brand-500, #2563eb);
+  transition: transform .15s ease; display: inline-block;
+}
+.g2-exit[open] .g2-exit-sum::before { transform: rotate(90deg); }
+.g2-exit-count { font-weight: 700; color: var(--brand-700, #0b2f6b); font-size: 12.5px; }
+.g2-exit-ok { font-weight: 700; color: #15803d; font-size: 12.5px; }
+.g2-exit-hint { color: var(--ink-400, #6b7580); }
+
 .g2-exit-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .g2-exit-list li {
   display: flex;
