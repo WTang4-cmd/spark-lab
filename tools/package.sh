@@ -31,7 +31,7 @@ mkdir -p "$STAGE/spark-lab/data"
 # Every module server.js requires at load time. Two of these were missing once and
 # the package still built and reported its size - it just died on start. The verify
 # step below is what catches that; this list is what stops it recurring.
-cp server.js store.js oidc.js settings.js assignment-matrix.js "$STAGE/spark-lab/"
+cp server.js store.js oidc.js settings.js assignment-matrix.js sharepoint-import.js "$STAGE/spark-lab/"
 cp -R site "$STAGE/spark-lab/site"
 cp ROLES-EXAMPLE.json "$STAGE/spark-lab/"
 
