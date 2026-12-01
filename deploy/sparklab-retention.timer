@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily retention run for Spark Lab
+
+[Timer]
+# 02:30 local, a quiet hour. Persistent: a missed run (VM down) executes at the next boot
+# rather than being skipped, which matters because a skipped retention run is an
+# unretained record.
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

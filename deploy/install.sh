@@ -71,6 +71,11 @@ else
 fi
 
 if [ "$CHECK_ONLY" -eq 1 ]; then
+  if systemctl list-timers --all 2>/dev/null | grep -q sparklab-retention; then
+    say "retention timer is installed"
+  else
+    say "WARN the retention timer is not installed"
+  fi
   echo
   say "check only - nothing changed"
   exit 0
@@ -103,6 +108,15 @@ systemctl daemon-reload
 systemctl enable sparklab >/dev/null
 systemctl restart sparklab
 say "service started"
+
+# 6b. Retention. A policy with no timer is a sentence in a policy document; the DPQP
+# remediation task asks for a process that deletes. Installing the timer is part of installing
+# the application, not an optional extra.
+install -m 644 "$APP_DIR/deploy/sparklab-retention.service" /etc/systemd/system/sparklab-retention.service
+install -m 644 "$APP_DIR/deploy/sparklab-retention.timer" /etc/systemd/system/sparklab-retention.timer
+systemctl daemon-reload
+systemctl enable --now sparklab-retention.timer >/dev/null
+say "retention timer enabled (daily 02:30)"
 
 # 7. Ask it whether it works, rather than assuming the request above succeeded.
 for _ in $(seq 1 30); do

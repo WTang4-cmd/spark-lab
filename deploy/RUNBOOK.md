@@ -80,6 +80,29 @@ sudo systemctl start sparklab
 
 ---
 
+## Retention
+
+The DPQP remediation task requires a defined retention period with a process that enforces
+it. `tools/retention.js` is that process; `sparklab-retention.timer` runs it daily at 02:30
+and catches up after a missed run.
+
+| Data | Period | Enforced by |
+|---|---|---|
+| Unsubmitted drafts (SharePoint import) | 90 days | `retention.js`, one log line each |
+| Records, with names, email addresses and evidence photographs | 3 years after the last change | `retention.js`, record and its attachment directory |
+| Audit trail | 5 years | `retention.js`, one summary line per run |
+| Backups | 5 years | CommVault policy, aligned to the longest period |
+
+```bash
+node tools/retention.js             # dry run: says what it would remove, removes nothing
+sudo -u sparklab node tools/retention.js --apply
+journalctl -u sparklab-retention    # what the last run did
+tail /data/spark-lab/data/retention.log   # one JSON line per deletion
+```
+
+Dry by default on purpose: a person typing the command sees the list before it goes. The
+timer passes `--apply`.
+
 ## Secrets
 
 | Secret | Where | What happens if it is wrong |

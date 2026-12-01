@@ -1,0 +1,12 @@
+[Unit]
+Description=Spark Lab retention - delete personal data past its period
+Documentation=file:/data/spark-lab/app/deploy/RUNBOOK.md
+
+[Service]
+Type=oneshot
+User=sparklab
+Group=sparklab
+WorkingDirectory=/data/spark-lab/app
+EnvironmentFile=/data/spark-lab/sparklab.env
+ExecStart=/usr/bin/node tools/retention.js --apply
+Nice=10

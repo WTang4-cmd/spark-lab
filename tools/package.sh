@@ -51,6 +51,10 @@ fi
 # The unit file, the env template, the nginx server and the runbook travel with the
 # package: deploying from a machine that only has the zip should not need this repo.
 [ -d deploy ] && cp -R deploy "$STAGE/spark-lab/deploy"
+# The retention job runs from the deployment (the timer calls it), so it travels with the
+# package rather than staying in the repository.
+mkdir -p "$STAGE/spark-lab/tools"
+cp tools/retention.js "$STAGE/spark-lab/tools/"
 
 mkdir -p dist
 ( cd "$STAGE" && zip -qr "$OLDPWD/dist/spark-lab-$VERSION.zip" spark-lab )
