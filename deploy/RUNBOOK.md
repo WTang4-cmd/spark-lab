@@ -152,6 +152,18 @@ After replacing it: `sudo systemctl reload nginx`. Check with
 
 ---
 
+## Port 80 is deliberately not open
+
+The nginx server block answers port 80 with a redirect to https, but no firewall rule admits
+80. A user who types `http://chg.portal.wec.slb.com` will wait until the browser gives up.
+
+This is a known and accepted behaviour, not a fault: every path into the application uses
+the certificate, and a plaintext port on a SINet service is one more thing to explain.
+If somebody reports a page that "just spins" with no error, this is why.
+
+If it ever needs to work: one inbound rule for TCP 80 from the same LDAP group, and nothing
+else changes - the redirect is already configured.
+
 ## First start on a new deployment
 
 Start with an **empty** data directory. Test records, test rosters and seeded figures are

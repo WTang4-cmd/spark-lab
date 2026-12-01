@@ -270,6 +270,10 @@ async function boot() {
        arriving first must be one vote, not an override - otherwise the finance check
        disappears and the record shows a gate that was satisfied by the person who was
        supposed to sign last. */
+    /* Gate 6 refuses the move without a finance validation on the record, so the case is
+       recorded by the finance controller before anyone signs. The DGM still signs first,
+       which is what this test is about. */
+    await req('PATCH', '/api/v1/records/' + code, g6ev, 'TFC');
     const g6dgmFirst = await req('PATCH', '/api/v1/records/' + code,
       withEv({ stage: 'realised', gate: 'G6', reason: 'benefit confirmed' }, g6ev), 'TDGM');
     check('the DGM signing Gate 6 first still waits for finance', g6dgmFirst.status === 202,

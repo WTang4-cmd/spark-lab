@@ -801,7 +801,12 @@ const server = http.createServer((req, res) => {
        rather than silently reporting zero. */
     const all = store.listRecords({});
     const full = all.records.map((r) => store.getRecord(r.code)).filter(Boolean);
-    const withBenefit = full.filter((r) => r.benefit_case && r.benefit_case.validated_by);
+    /* A validated benefit counts toward the glass only when the record has passed Gate 6.
+       The condition used to be `benefit_case.validated_by` alone, so a case still sitting at
+       "deployed" - or one whose author had simply typed a name into that field - was added to
+       the DGM's number before anyone signed it. */
+    const withBenefit = full.filter((r) => r.stage === 'realised' &&
+      r.benefit_case && r.benefit_case.validated_by);
     const sumBy = (type) => withBenefit
       .filter((r) => r.benefit_case.value_type === type)
       .reduce((a, r) => a + (Number(r.benefit_case.actual_value) || 0), 0);
@@ -1280,6 +1285,33 @@ const server = http.createServer((req, res) => {
             delete body.escalated;
             delete body.decided_by_roles;
             if (actor) delete body.decided_by;
+
+            /* Who validated the number is the same class of field as who decided: it names a
+               person's act, so the client does not get to write it. A benefit case posted by
+               anyone other than the finance controller keeps its figures but loses the
+               attribution - and says who prepared it instead, so the difference between
+               "claimed" and "checked" stays visible. */
+            /* Only enforced when there is an identity to attribute to. With sign-in off
+               there is no "who", and refusing every value would make the gate unusable in the
+               one configuration where nobody can be named - the projection's stage check is
+               what protects the number there. */
+            if (actor && body.benefit_case && typeof body.benefit_case === 'object') {
+              const holdsFinance = rolesOf(actor).indexOf('FC') >= 0;
+              delete body.benefit_case.validated_at;
+              if (holdsFinance) {
+                body.benefit_case.validated_by = actor;
+                body.benefit_case.validated_at = new Date().toISOString();
+              } else {
+                delete body.benefit_case.validated_by;
+                body.benefit_case.prepared_by = actor;
+              }
+            }
+            /* The trade compliance classification is a statement someone made; record who.
+               The value is theirs to set, the attribution is not. */
+            if (body.productisation && typeof body.productisation === 'object' &&
+                body.productisation.tcc && typeof body.productisation.tcc === 'object' && actor) {
+              body.productisation.tcc.recorded_by = actor;
+            }
             /* The gate recorded on a transition is the one the server derived. A client that
                writes `gate: 'G3'` on a move that stops a record was putting a gate's name on a
                decision no gate made. */
@@ -1323,10 +1355,27 @@ const server = http.createServer((req, res) => {
                  the way to the gate. The check reads the record as it will be after this
                  request, not as it was before it, so evidence sent with the move counts and
                  the caller does not have to know to send two requests. */
+              /* The finance controller signing Gate 6 is the act that validates the number,
+                 so the attribution is written here rather than trusted from the request. A
+                 second signer (the DGM, arriving first) does not write it, and their request
+                 does not carry it either. */
+              if (gate === 'G6' && actor && rolesOf(actor).indexOf('FC') >= 0 && before) {
+                const prior = (before.benefit_case && typeof before.benefit_case === 'object') ? before.benefit_case : {};
+                const sent = (body.benefit_case && typeof body.benefit_case === 'object') ? body.benefit_case : {};
+                body.benefit_case = Object.assign({}, prior, sent, {
+                  validated_by: actor, validated_at: new Date().toISOString()
+                });
+              }
               const EVIDENCE_KEYS = ['productisation', 'deployment', 'benefit_case', 'release'];
               const candidate = Object.assign({}, before);
               for (const k of EVIDENCE_KEYS) {
-                if (body && body[k] != null) candidate[k] = body[k];
+                if (!body || body[k] == null) continue;
+                /* Merged, not replaced: a second signer sends the case again without the
+                   attribution the first signer wrote, and replacing would erase it. */
+                candidate[k] = (typeof body[k] === 'object' && !Array.isArray(body[k]) &&
+                                before[k] && typeof before[k] === 'object')
+                  ? Object.assign({}, before[k], body[k])
+                  : body[k];
               }
               const exit = GateExit.check(candidate, gate, { capexThreshold: SETTINGS.effective(store.DATA_DIR).six_pager.capex_threshold_usd });
               if (!exit.ok) {

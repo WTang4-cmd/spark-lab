@@ -133,6 +133,24 @@ curl -sS http://127.0.0.1:3002/api/v1/roles | python3 -m json.tool | head -20
 
 ---
 
+## 4.5 保留期任务装上了吗(DPQP 那条整改)
+
+**DPQP 的整改任务要求"自动化删除",而这条依赖 timer 被装上并真的跑过一次。**
+
+```bash
+systemctl list-timers --all | grep sparklab-retention
+tail -5 /data/spark-lab/data/retention.log
+node tools/retention.js          # 不带 --apply:只报告,不删
+```
+
+| 看什么 | 期望 |
+|---|---|
+| timer 出现在列表里,`NEXT` 是明天 02:30 | 装上了 |
+| `retention.log` 存在 | 至少跑过一次 |
+| dry run 的 `records_removed` | 0(新部署没有三年以上的记录) |
+
+**`install.sh` 会装它**,但只有真的跑过一次,你才能对审计说"在运行",而不是"应该会运行"。
+
 ## 5. 绑地址和代理 —— 这条决定那个信任是不是漏洞
 
 ```bash

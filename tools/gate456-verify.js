@@ -175,13 +175,14 @@ const G6_EVIDENCE = {
     /* The page writes the case onto the record first and moves second, which is what makes a
        two-signature gate work: the second signer's request carries no evidence of its own, so
        the evidence has to already be there. */
-    const storedCase = await at(G6_EVIDENCE, 'TDGM');
+    /* Finance stores the case, which is also the act that attributes the validation. */
+    const storedCase = await at(G6_EVIDENCE, 'TFC');
     check('a benefit case can be stored without moving the record', storedCase.status < 300,
       'status ' + storedCase.status);
-    const g6ok = await at({ stage: 'realised', gate: 'G6', reason: 'realised' }, 'TDGM');
-    check('G6 accepts the evidence and waits for finance', g6ok.status === 202,
+    const g6ok = await at({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
+    check('finance signing first waits for the DGM', g6ok.status === 202,
       'status ' + g6ok.status + ' ' + JSON.stringify(g6ok.json && g6ok.json.awaiting));
-    const g6second = await at({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
+    const g6second = await at({ stage: 'realised', gate: 'G6', reason: 'realised' }, 'TDGM');
     check('the second signature moves the record', !!(g6second.json && g6second.json.record
       && g6second.json.record.stage === 'realised'), 'status ' + g6second.status);
 
