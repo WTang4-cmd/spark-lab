@@ -308,7 +308,10 @@
     var rows = document.querySelectorAll('[data-g2-kpi-row]');
     Array.prototype.forEach.call(rows, function (row) {
       var get = function (n) { var el = row.querySelector('[data-k="' + n + '"]'); return el ? el.value : ''; };
-      var name = String(get('name') || '').trim();
+      var sel = row.querySelector('[data-k="name-select"]');
+      var other = row.querySelector('[data-k="name-other"]');
+      var picked = sel ? String(sel.value || '') : '';
+      var name = picked === '__other' ? String(other ? other.value : '').trim() : picked.trim();
       if (!name) return;
       var num = function (v) { var n = Number(String(v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; };
       kpis.push({
@@ -324,6 +327,35 @@
     return patch;
   }
 
+  /* A free text box produced the same indicator under four names, and an indicator that is
+     spelled differently per record cannot be compared across records - which is the whole
+     point of measuring it. A short controlled list with an escape hatch: the list is what
+     keeps the portfolio comparable, "Other" is what stops a legitimate measurement being
+     forced into the wrong name. */
+  var INDICATOR_LIBRARY = [
+    'Time per job', 'Cost per job', 'Manual hours removed', 'Rework or correction rate',
+    'Report cycle time', 'Non-productive time', 'Equipment utilisation',
+    'Safety incidents', 'Radiation exposure', 'Adoption rate', 'Data quality'
+  ];
+
+  function indicatorCell(current) {
+    var v = current == null ? '' : String(current);
+    var known = INDICATOR_LIBRARY.indexOf(v) >= 0;
+    var opts = ['<option value=""' + (v ? '' : ' selected') + '>choose…</option>']
+      .concat(INDICATOR_LIBRARY.map(function (n) {
+        return '<option value="' + ui.esc(n) + '"' + (n === v ? ' selected' : '') + '>' + ui.esc(n) + '</option>';
+      }))
+      .concat(['<option value="__other"' + (v && !known ? ' selected' : '') + '>Other…</option>'])
+      .join('');
+    /* When the stored value is not in the list the free-text box is shown and seeded, so
+       reopening a record never silently replaces somebody's indicator with "choose…". */
+    var other = '<input class="wb-metric-input g2-kpi-other" data-k="name-other" maxlength="80" ' +
+      'placeholder="name it" title="What is measured" value="' + ui.esc(v && !known ? v : '') + '" ' +
+      (v && !known ? '' : 'hidden ') + '/>';
+    return '<td class="g2-kpi-name">' +
+      '<select class="wb-metric-input" data-k="name-select">' + opts + '</select>' + other + '</td>';
+  }
+
   function kpiRow(k) {
     var kk = k || {};
     var cell = function (n, val, extra) {
@@ -333,13 +365,15 @@
     return '<tr data-g2-kpi-row data-id="' + ui.esc(kk.id || '') + '">' +
       /* Short placeholders: the column headers already say what each cell is, and a long hint
      was clipped to "What is measu" - unreadable, and it pushed the columns apart. */
-      cell('name', kk.name, 'placeholder="what" maxlength="80" title="What is measured"') +
+      indicatorCell(kk.name) +
       cell('unit', kk.unit, 'placeholder="unit" maxlength="20"') +
       cell('baseline', kk.baseline, 'type="number" step="any" placeholder="baseline"') +
       cell('target', kk.target, 'type="number" step="any" placeholder="target"') +
-      '<td><select class="wb-metric-input" data-k="direction">' +
-        '<option value="down"' + (kk.direction === 'up' ? '' : ' selected') + '>down</option>' +
-        '<option value="up"' + (kk.direction === 'up' ? ' selected' : '') + '>up</option>' +
+      /* The arrow says which way is better, and the word says what that means. "down" alone
+         reads like a description of the value, not a judgement about it. */
+      '<td><select class="wb-metric-input" data-k="direction" title="Which direction is better">' +
+        '<option value="down"' + (kk.direction === 'up' ? '' : ' selected') + '>↓ lower is better</option>' +
+        '<option value="up"' + (kk.direction === 'up' ? ' selected' : '') + '>↑ higher is better</option>' +
       '</select></td>' +
       '<td><button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-remove">Remove</button></td>' +
     '</tr>';
@@ -543,6 +577,19 @@
       '</div>';
   }
 
+  /* One listener for the indicator selects, delegated: rows are added and removed, so a
+     listener per row would leak and a listener per render would double up. */
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || !sel.matches || !sel.matches('#g2-kpi-body [data-k="name-select"]')) return;
+    var row = sel.closest('[data-g2-kpi-row]');
+    var other = row ? row.querySelector('[data-k="name-other"]') : null;
+    if (!other) return;
+    var isOther = sel.value === '__other';
+    other.hidden = !isOther;
+    if (isOther) other.focus();
+  });
+
   /* ---------------------------------------------------------------- events -- */
   function initQueue() {
     renderLegend();
@@ -572,6 +619,10 @@
         return;
 
       }
+
+      /* Choosing "Other…" reveals the box; going back to a listed name hides it again, so a
+         record cannot carry both a chosen name and a leftover free-text value. */
+      if (a === 'g2-kpi-other-toggle') return;
 
       if (a === 'g2-kpi-remove') {
 
