@@ -350,7 +350,7 @@
           '<a class="exp-link" href="' + (
               it.status === 'waiting' ? './gate2.html?a=' + encodeURIComponent(it.code)
             : it.status === 'checking' ? './gate3.html?e=' + encodeURIComponent(it.code)
-            : './inbox.html?code=' + encodeURIComponent(it.code)) + '">' +
+            : './experiment?code=' + encodeURIComponent(it.code)) + '">' +
             (it.status === 'waiting' ? 'Review and decide'
               : it.status === 'running' ? 'Open the experiment'
               : it.status === 'checking' ? 'Validate it at Gate 3' : 'Open record') + ' ' +

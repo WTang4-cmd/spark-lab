@@ -2066,6 +2066,13 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(ROOT, 'sandbox.html'));
   }
 
+  /* A record in the sandbox is opened at /experiment?code=… rather than /inbox?code=…: the page
+     is the same one, but a reader who is working on an experiment should not see the inbox
+     address in the bar when they look up from the screen. */
+  if (pathname === '/experiment' || pathname === '/experiment/') {
+    return serveFile(res, path.join(ROOT, 'inbox.html'));
+  }
+
   if (pathname === '/dashboard' || pathname === '/dashboard/') {
     return serveFile(res, path.join(ROOT, 'dashboard.html'));
   }

@@ -1247,12 +1247,27 @@
     api('/' + encodeURIComponent(code)).then(function (out) {
       state.current = out.record;
       document.body.classList.add('is-workbench');
+      /* A record that is in the sandbox is being worked on, not triaged. The page used to keep
+         the Foundry hero and the Foundry nav highlight, so opening an experiment looked like
+         being thrown back into the inbox. */
+      var inSandbox = ['sandbox', 'validated', 'productising', 'deployed', 'realised']
+        .indexOf(state.current.stage) >= 0;
+      if (inSandbox) {
+        var hero = document.querySelector('.mp-hero');
+        if (hero) hero.hidden = true;
+        var foundry = document.querySelector('.nav > a[aria-current="page"]');
+        if (foundry) foundry.removeAttribute('aria-current');
+        var sandboxLink = document.querySelector('.nav .nav-group > a[href="./gate2.html"]');
+        if (sandboxLink) sandboxLink.setAttribute('aria-current', 'page');
+        document.title = 'Sandbox experiment · Spark Lab — ' + (state.current.title || state.current.code);
+      }
       var section = $('#list');
       section.setAttribute('aria-labelledby', 'ib-title-el');
       section.innerHTML =
         '<div class="wb-head"><div><p class="eyebrow" id="ib-code"></p>' +
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
-        '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
+        '<a class="btn btn-ghost btn-sm" href="' + (inSandbox ? './sandbox.html' : './inbox.html') + '">' +
+          (inSandbox ? 'Back to the sandbox' : 'Back to inbox') + '</a></div>' +
         '<div id="ib-stagebar" class="ib-stagebar"></div>' +
           '<div id="ib-tenets"></div><div id="ib-files"></div><div id="ib-experiment"></div><div id="ib-body"></div>';
       renderStageBar(state.current);
