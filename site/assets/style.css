@@ -854,3 +854,11 @@
 .exp-kpis { list-style: none; margin: 0 0 10px; padding: 0; }
 .exp-kpis li { font-size: 11px; padding: 3px 0; color: var(--ink-500, #3d4555); border-top: 1px solid rgba(10,16,32,.05); }
 .exp-foot { font-size: 10px; color: var(--ink-400, #5a6272); margin: 0; font-style: italic; }
+
+/* The DGM row: not a gate, so it is separated from the gates above it rather than numbered. */
+.rules-table .rules-row-dgm td {
+  border-top: 2px solid rgba(37, 99, 235, .22);
+  padding-top: 14px;
+  background: rgba(37, 99, 235, .03);
+}
+.rules-table .rules-row-dgm td:first-child strong { letter-spacing: .04em; }
