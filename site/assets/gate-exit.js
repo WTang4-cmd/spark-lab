@@ -80,8 +80,11 @@
         ok: (r) => !!from(r, 'environment') },
       { key: 'effort', label: 'Effort estimate', ask: 'how much work the experiment is',
         ok: (r) => !!from(r, 'effort') },
-      { key: 'duration', label: 'Experiment period', ask: 'how long the experiment runs',
-        ok: (r) => !!from(r, 'duration') },
+      /* The period is a number of weeks, because the server dates the sandbox window from it.
+         Records written before that change carry a sentence instead, so both are accepted and the
+         check is about presence either way. */
+      { key: 'duration', label: 'Experiment period', ask: 'how many weeks the experiment runs',
+        ok: (r) => !!(from(r, 'duration_weeks') || from(r, 'duration')) },
       { key: 'kpi_defined', label: 'At least one indicator', ask: 'what will be measured',
         ok: (r) => Array.isArray(r && r.kpis) && r.kpis.length > 0 },
       { key: 'kpi_complete', label: 'Each indicator with a unit, a baseline and a target',

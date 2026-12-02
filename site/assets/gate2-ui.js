@@ -409,7 +409,9 @@
     { key: 'data_access', label: 'Data access',       placeholder: 'Where the data comes from, and that it is reachable' },
     { key: 'environment', label: 'Experiment environment', placeholder: 'Somewhere reversible to run it' },
     { key: 'effort',      label: 'Effort estimate',   placeholder: 'e.g. two weeks of one engineer' },
-    { key: 'duration',    label: 'Experiment period', placeholder: 'e.g. six weeks' }
+    /* Weeks, not prose: the server dates the sandbox window from this number when the BLM
+       admits the record, and a sentence cannot be dated. */
+    { key: 'duration_weeks', label: 'Experiment period (weeks)', placeholder: '6', numeric: true }
   ];
 
   function recordOf() { return state.item || {}; }
@@ -438,7 +440,14 @@
     PROPOSAL_FIELDS.forEach(function (f) {
       var el = document.getElementById('g2-p-' + f.key);
       var v = el ? String(el.value || '').trim() : '';
-      if (f.top) patch.hypothesis = v; else derived[f.key] = v;
+      if (f.top) patch.hypothesis = v;
+      else if (f.numeric) {
+        /* stored as a number so it can be dated, and mirrored into the older text field so a
+           record reads the same whether it was written before or after this change */
+        var n = Number(v);
+        derived[f.key] = isFinite(n) && n > 0 ? n : null;
+        if (isFinite(n) && n > 0) derived.duration = n + (n === 1 ? ' week' : ' weeks');
+      } else derived[f.key] = v;
     });
     patch.derived = derived;
 
@@ -531,8 +540,11 @@
       var input = f.rows
         ? '<textarea id="' + id + '" class="wb-textarea" rows="' + f.rows + '" maxlength="600" placeholder="' +
             ui.esc(f.placeholder) + '">' + ui.esc(String(v)) + '</textarea>'
-        : '<input id="' + id + '" class="wb-metric-input" type="text" maxlength="200" placeholder="' +
-            ui.esc(f.placeholder) + '" value="' + ui.esc(String(v)) + '" />';
+        : f.numeric
+          ? '<input id="' + id + '" class="wb-metric-input" type="number" min="1" max="52" step="1" placeholder="' +
+              ui.esc(f.placeholder) + '" value="' + ui.esc(String(v)) + '" />'
+          : '<input id="' + id + '" class="wb-metric-input" type="text" maxlength="200" placeholder="' +
+              ui.esc(f.placeholder) + '" value="' + ui.esc(String(v)) + '" />';
       return '<div class="g2-p-field"><label for="' + id + '">' + ui.esc(f.label) + '</label>' + input + '</div>';
     }).join('');
 

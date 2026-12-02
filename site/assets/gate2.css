@@ -208,17 +208,19 @@
 
 /* The direction select clipped "↓ lower is better" to "↓ lower". A control that has to be
    opened to be understood is not a label. */
-/* Column widths, stated once. Without them the table gave the direction select 148px and
-   squeezed the numeric columns until "baseline" and "target" were clipped to "baselir" and
-   "targe" - placeholders that read as broken text. */
+/* Column widths, stated once. Without them the table gave the direction select its own min
+   width and squeezed everything else until "baseline" read "baselir" - and the Remove button,
+   which cannot shrink, hung 23px past the table's right edge. The last column is sized for the
+   button rather than for a number. */
 #g2-body .g2-kpi-table { table-layout: fixed; }
-#g2-body .g2-kpi-table th:nth-child(1), #g2-body .g2-kpi-table td:nth-child(1) { width: 29%; }
-#g2-body .g2-kpi-table th:nth-child(2), #g2-body .g2-kpi-table td:nth-child(2) { width: 13%; }
-#g2-body .g2-kpi-table th:nth-child(3), #g2-body .g2-kpi-table td:nth-child(3) { width: 14%; }
-#g2-body .g2-kpi-table th:nth-child(4), #g2-body .g2-kpi-table td:nth-child(4) { width: 15%; }
-#g2-body .g2-kpi-table th:nth-child(5), #g2-body .g2-kpi-table td:nth-child(5) { width: 18%; }
-#g2-body .g2-kpi-table th:nth-child(6), #g2-body .g2-kpi-table td:nth-child(6) { width: 10%; }
+#g2-body .g2-kpi-table th:nth-child(1), #g2-body .g2-kpi-table td:nth-child(1) { width: 25%; }
+#g2-body .g2-kpi-table th:nth-child(2), #g2-body .g2-kpi-table td:nth-child(2) { width: 11%; }
+#g2-body .g2-kpi-table th:nth-child(3), #g2-body .g2-kpi-table td:nth-child(3) { width: 13%; }
+#g2-body .g2-kpi-table th:nth-child(4), #g2-body .g2-kpi-table td:nth-child(4) { width: 13%; }
+#g2-body .g2-kpi-table th:nth-child(5), #g2-body .g2-kpi-table td:nth-child(5) { width: 17%; }
+#g2-body .g2-kpi-table th:nth-child(6), #g2-body .g2-kpi-table td:nth-child(6) { width: 21%; text-align: right; }
 #g2-body .g2-kpi-table select[data-k="direction"] { min-width: 0; }
+#g2-body .g2-kpi-table [data-action="g2-kpi-remove"] { padding-left: 10px; padding-right: 10px; }
 
 /* A red asterisk for a required field, and a small ? for anything that explains the form.
    The page had four paragraphs of guidance and the word "required" spelled out three times;

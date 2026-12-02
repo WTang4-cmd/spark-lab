@@ -173,20 +173,30 @@
     /* The bar a person needs at the top of a running experiment: how long it has been going,
        against how long it was admitted for, and what the next action is. */
     var entered = rec.stage_entered_at || rec.updated_at || rec.created_at;
-    var day = entered ? Math.max(1, Math.round((Date.now() - Date.parse(entered)) / 86400000)) : null;
-    /* The period is written by a person ("six weeks", "8 Weeks"), so both spellings are read:
-       a number if there is one, otherwise the word. */
-    var WORDS = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9,
-                  ten:10, eleven:11, twelve:12 };
-    var durText = String((rec.derived || {}).duration || '').toLowerCase();
-    var weeks = Number((durText.match(/[0-9]+(\.[0-9]+)?/) || [])[0]);
-    if (!isFinite(weeks)) {
-      Object.keys(WORDS).forEach(function (w) {
-        if (!isFinite(weeks) && durText.indexOf(w) >= 0) weeks = WORDS[w];
-      });
+    /* The window is the one the BLM admitted to, dated by the server at the Gate 2 transition
+       (experiment_started_at / experiment_ends_at). Records written before that change only carry
+       a period in words, which is read as a fallback - and where neither exists the bar says the
+       end was never set rather than inventing a finish line. */
+    var startedAt = Date.parse(rec.experiment_started_at || entered || '') || null;
+    var endsAt = rec.experiment_ends_at ? Date.parse(rec.experiment_ends_at) : null;
+    var day = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 86400000)) : null;
+
+    var WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+                  ten: 10, eleven: 11, twelve: 12 };
+    var weeks = Number((rec.derived || {}).duration_weeks);
+    if (!isFinite(weeks) || weeks <= 0) {
+      var durText = String((rec.derived || {}).duration || '').toLowerCase();
+      weeks = Number((durText.match(/[0-9]+(\.[0-9]+)?/) || [])[0]);
+      if (!isFinite(weeks)) {
+        Object.keys(WORDS).forEach(function (w) {
+          if (!isFinite(weeks) && durText.indexOf(w) >= 0) weeks = WORDS[w];
+        });
+      }
     }
-    var total = isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null;
-    var closed = exps.some(function (x) { return x && x.closed_at; });
+    var total = endsAt && startedAt ? Math.round((endsAt - startedAt) / 86400000)
+      : (isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null);
+    var remaining = endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 86400000)) : null;
+
     var nextStep = !exps.length ? 'start the experiment'
       : closed ? 'Gate 3 decides whether it worked'
       : (readings.length ? 'record another result, or close the experiment' : 'record the first result');
@@ -194,7 +204,10 @@
 
     parts.push('<section class="ib-exp-bar">' +
       '<span class="ib-exp-bar-stage">Sandbox</span>' +
-      (day ? '<span class="ib-exp-bar-day">day ' + day + (total ? ' of ' + total : '') + '</span>' : '') +
+      (day ? '<span class="ib-exp-bar-day">day ' + day + (total ? ' of ' + total : '')
+             + (endsAt ? ' · ' + remaining + ' day' + (remaining === 1 ? '' : 's') + ' left'
+                : ' · no end date set at admission') + '</span>'
+        : '<span class="ib-exp-bar-day">not started</span>') +
       '<span class="ib-exp-bar-next">next: ' + ui.esc(nextStep) + (owner ? ' (' + ui.esc(owner) + ')' : '') + '</span>' +
       '</section>');
 

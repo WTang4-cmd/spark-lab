@@ -213,7 +213,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   const panel = await val(`(function(){
     var p=document.getElementById('g2-proposal');
     if(!p) return JSON.stringify({ok:false,why:'no proposal panel'});
-    var fields=['hypothesis','data_access','environment','effort','duration']
+    /* the period is captured as a number of weeks now, because the server dates the sandbox
+       window from it; the field key followed the data */
+    var fields=['hypothesis','data_access','environment','effort','duration_weeks']
       .filter(function(k){return !document.getElementById('g2-p-'+k);});
     var rows=document.querySelectorAll('[data-g2-kpi-row]').length;
     var exit=document.querySelectorAll('.g2-exit-list li').length;

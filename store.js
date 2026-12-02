@@ -748,6 +748,16 @@ function applyApproval(code, input, actor) {
     }]);
     rec.stage = target;
     rec.stage_entered_at = at;
+    /* The sandbox window is part of the admission decision, so the server dates it rather than
+       leaving the page to infer one from a sentence somebody typed. The period is whatever the
+       proposal states in weeks; the end date is the record's, and stays put. */
+    if (target === 'sandbox') {
+      const weeks = Number((rec.derived || {}).duration_weeks);
+      rec.experiment_started_at = at;
+      rec.experiment_ends_at = (isFinite(weeks) && weeks > 0)
+        ? new Date(Date.parse(at) + weeks * 7 * 86400000).toISOString()
+        : null;
+    }
     rec.pending_approvals = null;
     rec.updated_at = at;
     writeJsonAtomic(RECORDS_FILE, file);
