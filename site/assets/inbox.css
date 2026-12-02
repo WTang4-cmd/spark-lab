@@ -275,6 +275,10 @@
   color: var(--ink-900, #0a1020);
 }
 .ib-sixpages-body p { margin: 0 0 12px; }
+/* #ib-sixpages is a wrapper div, so the `.wb-panel + .wb-panel` rule never matched and the six
+   pages card sat flush against the card above it. */
+#ib-sixpages > .wb-panel { margin-top: 18px; }
+
 @media print {
   .ib-sixpages-body { font-size: 11pt; line-height: 1.5; }
   #ib-sixpages-text, .wb-actions { display: none !important; }
