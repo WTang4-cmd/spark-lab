@@ -19,7 +19,90 @@
   if (!G || !ui) return;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  var state = { filter: 'all', code: null, admission: null };
+  var state = { filter: 'all', code: null, admission: null, records: [] };
+
+  /* The queue used to be built from this browser tab's session and from four seeded examples -
+     it never read the record store. A BLM opening this page saw four ideas that were not in the
+     portal at all, while the three real ones waiting for a decision were invisible here. */
+  var STAGE_STATUS = { prioritised: 'waiting', sandbox: 'admitted', parked: 'parked',
+                       validated: 'admitted', productising: 'admitted' };
+
+  function evidenceFromRecord(rec) {
+    var d = (rec && rec.derived) || {};
+    return {
+      hypothesis: rec && rec.hypothesis,
+      /* prepare() reads metrics as a list, not a count. */
+      metrics: ((rec && rec.kpis) || []).map(function (k) { return k.name || k.id; }),
+      duration_label: d.duration || null,
+      business_scope_label: null,
+      resources: [
+        { key: 'data_availability', level: d.data_access ? 'High' : 'Low' },
+        { key: 'systems_access', level: d.environment ? 'High' : 'Low' }
+      ]
+    };
+  }
+
+  /* The workbench reads a decision object with an outcome, a label and a transition. A record
+     stores that as its last Gate 2 transition, so it is rebuilt here rather than assumed. */
+  function decisionFromRecord(rec) {
+    if (!rec || rec.stage === 'prioritised') return null;
+    /* The decision is the Gate 2 transition. `rec.decision` is often empty even when a move was
+       recorded, so keying on it offered the BLM a second decision form for a record already in
+       the sandbox. */
+    var t = (rec.transitions || []).filter(function (x) { return x && x.gate === 'G2'; }).pop();
+    if (!t) return null;
+    t = t || {};
+    var admitted = rec.stage !== 'parked' && rec.stage !== 'rejected';
+    return {
+      outcome: admitted ? 'admitted' : 'parked',
+      decision_label: admitted ? 'Admit To Sandbox' : 'Decline And Park',
+      decided_by: rec.decided_by || t.decided_by || null,
+      decided_at: t.at || rec.stage_entered_at || rec.updated_at || null,
+      reason: rec.reason || t.reason || null,
+      transition: { from: t.from || 'prioritised', to: t.to || rec.stage, gate: 'G2' }
+    };
+  }
+
+  function recordToItem(rec) {
+    var exit = (window.GateExit && window.GateExit.check)
+      ? window.GateExit.check(rec, 'G2') : { ok: true, items: [] };
+    var entered = rec.stage_entered_at || rec.created_at || rec.updated_at;
+    return {
+      code: rec.code,
+      name: rec.title || rec.code,
+      business_line: ((rec.derived || {}).suggested_business_line) || null,
+      alignment: rec.priority_id,
+      submitted_at: entered,
+      isExample: false,
+      kind: 'record',
+      record: rec,
+      exit: exit,
+      status: STAGE_STATUS[rec.stage] || 'waiting',
+      decision: decisionFromRecord(rec),
+      prep: (window.SPARKLAB_GATE2 && window.SPARKLAB_GATE2.prepare)
+        ? window.SPARKLAB_GATE2.prepare(evidenceFromRecord(rec))
+        : { recommendation: { key: 'review', label: '—', reason: '' }, measurable_metrics: 0, evidence: {} },
+      sla: window.SPARKLAB_GATE2 ? window.SPARKLAB_GATE2.sla(entered, rec.decided_at) : { status: 'on-track', label: '' }
+    };
+  }
+
+  function loadRecords() {
+    return fetch('./api/v1/records', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : { records: [] }; })
+      .then(function (d) {
+        var wanted = (d.records || []).filter(function (r) {
+          return STAGE_STATUS[r.stage] && r.stage !== 'idea';
+        });
+        return Promise.all(wanted.map(function (r) {
+          return fetch('./api/v1/records/' + encodeURIComponent(r.code))
+            .then(function (x) { return x.ok ? x.json() : null; })
+            .then(function (j) { return j && j.record; })
+            .catch(function () { return null; });
+        }));
+      })
+      .then(function (full) { state.records = full.filter(Boolean).map(recordToItem); })
+      .catch(function () { state.records = []; });
+  }
 
   function alignmentLabel(key) {
     if (!key) return '—';
@@ -32,6 +115,9 @@
      the queue be demonstrated before anyone submits a real one. */
   function queueItems() {
     var items = [];
+
+    /* What the record store holds. This is the queue. */
+    (state.records || []).forEach(function (it) { items.push(it); });
 
     /* anything admitted from the Foundry in this session */
     if (P) {
@@ -49,8 +135,8 @@
       });
     }
 
-    /* seeded examples, derived from the real Sandbox-stage products */
-    if (P) {
+    /* Seeded examples, only when nothing real exists: a demonstration aid, never counted. */
+    if (P && !items.length) {
       P.seedExperiments().forEach(function (e) {
         items.push({
           code: e.code,
@@ -82,6 +168,13 @@
     }
 
     return items.map(function (it) {
+      /* A record already carries its own state: its stage decided the status, its own fields are
+         the evidence, and GateExit.check is the requirement. Rebuilding it here from
+         `evidence_source` threw all three away and graded an empty record. */
+      if (it.kind === 'record') {
+        it.sla = G.sla(it.submitted_at, it.record && it.record.decided_at);
+        return it;
+      }
       var prep = G.prepare(it.evidence_source);
       var decision = G.decisionFor(it.code);
       return {
@@ -123,7 +216,9 @@
   }
 
   function renderKpis() {
-    var list = queueItems();
+    /* Examples are never counted here: a number in the KPI strip is a statement about the
+       portfolio, and four seeded ideas are not the portfolio. */
+    var list = queueItems().filter(function (x) { return !x.isExample; });
     var waiting = list.filter(function (x) { return x.status === 'waiting'; });
     var overdue = waiting.filter(function (x) { return x.sla.status === 'overdue'; });
     var decided = list.filter(function (x) { return x.status !== 'waiting'; });
@@ -201,16 +296,30 @@
 
         evidenceStrip(it.prep) +
 
-        (it.status === 'waiting'
-          ? '<div class="gate2-rec" data-rec="' + ui.esc(rec.key) + '">' +
-              '<span class="gate2-rec-key">Spark Lab readiness</span>' +
-              '<span class="gate2-rec-val">' + ui.esc(rec.label) + '</span>' +
-              '<span class="gate2-rec-note">' + ui.esc(rec.reason) + '</span>' +
+        /* For a record, the requirement the card states is the one the server enforces:
+           GateExit.check, the same function that refuses the move. The four-item readiness box
+           described a different set, so a card could say "Ready To Admit" and then be refused. */
+        (it.kind === 'record' && it.exit
+          ? '<div class="gate2-rec" data-rec="' + (it.exit.ok ? 'sandbox' : 'clarify') + '">' +
+              '<span class="gate2-rec-key">Gate 2 requirements</span>' +
+              '<span class="gate2-rec-val">' + (it.exit.ok
+                ? 'All ' + it.exit.items.length + ' in place'
+                : it.exit.items.filter(function (i) { return !i.ok; }).length + ' of ' +
+                  it.exit.items.length + ' still missing') + '</span>' +
+              '<span class="gate2-rec-note">' + (it.exit.ok ? 'The record can be admitted.'
+                : it.exit.items.filter(function (i) { return !i.ok; })
+                    .map(function (i) { return i.label; }).slice(0, 3).join(' · ')) + '</span>' +
             '</div>'
-          : '<div class="gate2-decided">' +
-              '<span class="gate2-decided-by">Recorded by ' + ui.esc(it.decision.decided_by) + '</span>' +
-              '<span class="gate2-decided-reason">' + ui.esc(it.decision.reason) + '</span>' +
-            '</div>') +
+          : it.status === 'waiting'
+            ? '<div class="gate2-rec" data-rec="' + ui.esc(rec.key) + '">' +
+                '<span class="gate2-rec-key">Spark Lab readiness</span>' +
+                '<span class="gate2-rec-val">' + ui.esc(rec.label) + '</span>' +
+                '<span class="gate2-rec-note">' + ui.esc(rec.reason) + '</span>' +
+              '</div>'
+            : '<div class="gate2-decided">' +
+                '<span class="gate2-decided-by">Recorded by ' + ui.esc(it.decision.decided_by) + '</span>' +
+                '<span class="gate2-decided-reason">' + ui.esc(it.decision.reason) + '</span>' +
+              '</div>') +
 
         '<div class="exp-foot">' +
           '<span class="exp-meta">Submitted ' + ui.esc(new Date(it.submitted_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })) + '</span>' +
@@ -464,13 +573,13 @@
           '</div>' +
           '<p class="wb-sub" style="margin-top:14px">Reason</p>' +
           '<p class="gate2-reason">' + ui.esc(decision.reason) + '</p>' +
-          '<p class="wb-h" style="margin-top:18px">Stage transition</p>' +
+          (decision.transition ? '<p class="wb-h" style="margin-top:18px">Stage transition</p>' +
           '<div class="gate2-transition">' +
             '<code>' + ui.esc(decision.transition.from) + '</code>' +
             '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
             '<code>' + ui.esc(decision.transition.to) + '</code>' +
             '<span class="gate2-transition-gate">' + ui.esc(decision.transition.gate) + '</span>' +
-          '</div>' +
+          '</div>' : '') +
           '<p class="wb-disclaimer">This record is the audit trail. It names who decided, when, and why.</p>' +
           '<div class="wb-actions">' +
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
@@ -734,7 +843,18 @@
 
   function boot() {
     var code = new URLSearchParams(window.location.search).get('a');
-    if (!code) { initQueue(); return; }
+    /* The queue and the workbench both need the record store, so it is read before either
+       renders - otherwise the page paints four examples and then replaces them. */
+    loadRecords().then(function () {
+      if (!code) { initQueue(); return; }
+      startWorkbench(code);
+    }).catch(function () {
+      if (!code) { initQueue(); return; }
+      startWorkbench(code);
+    });
+  }
+
+  function startWorkbench(code) {
 
     var items = queueItems();
     var found = items.filter(function (x) { return x.code === code; })[0];

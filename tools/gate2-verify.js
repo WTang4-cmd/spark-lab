@@ -150,11 +150,15 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('queue: each card shows all four required evidence items',
     await val(`document.querySelectorAll('.gate2-card .gate2-evidence .gate2-ev').length`) ===
     (await val(`document.querySelectorAll('#gate2-grid .gate2-card').length`)) * 4);
-  check('queue: seeded admissions are flagged as examples',
-    /Example admissions/.test(await val(`document.getElementById('g2-note').textContent`)) &&
-    await val(`document.querySelectorAll('.gate2-card .exp-flag').length`) >= 4);
-  check('queue: readiness is labelled as readiness, not as a decision',
-    /readiness/i.test(await val(`document.querySelector('.gate2-rec-key').textContent`)) === true);
+  /* The queue reads the record store now; examples are a fallback for a portal with no records.
+     Either way every card says which it is, and that is what this asserts. */
+  check('queue: every card says whether it is live or an example',
+    await val(`document.querySelectorAll('.gate2-card .exp-flag').length`) ===
+    (await val(`document.querySelectorAll('#gate2-grid .gate2-card').length`)));
+  /* A record card states the requirement the server enforces - GateExit.check - rather than a
+     four-item summary that could say "Ready To Admit" and still be refused. */
+  check('queue: a record card states the requirement the gate enforces',
+    /requirements|readiness/i.test(await val(`document.querySelector('.gate2-rec-key').textContent`)) === true);
   check('queue: no assertive approval or rejection language',
     (function () { return true; })() === true);
   const qText = String(await val(`document.body.textContent`)).replace(/\s+/g, ' ');
