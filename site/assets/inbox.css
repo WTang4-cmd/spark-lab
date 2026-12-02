@@ -452,6 +452,16 @@
 #ib-prompt-text { margin-bottom: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
 
 /* What is attached to a record, and how to get it back. */
+/* The two-band rule, stated where the DGM decides. */
+.ib-bands { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ib-band {
+  font-size: 11.5px; font-weight: 600; color: var(--ink-500, #5a6272);
+  padding: 4px 10px; border-radius: var(--r-pill);
+  border: 1px solid rgba(37, 99, 235, 0.16); background: #fff;
+}
+.ib-band.is-on { color: #fff; background: var(--brand-600, #1d4ed8); border-color: transparent; }
+.ib-band-marker { font-size: 11px; color: var(--ink-400, #6b7580); }
+
 .ib-files { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 12px; }
 .ib-file {
   display: grid;

@@ -612,7 +612,22 @@
           '<span class="gate2-rec-val">' + ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored') + '</span>' +
           '<span class="gate2-rec-note">' + (panel.average == null
             ? 'Once three scores exist the panel position is calculated from them.'
-            : 'Average ' + panel.average + ' of 5 across ' + panel.count + ' scores. A neutral threshold of ' + panel.threshold + ' is used, and the Lead may depart from it.') + '</span></div>' +
+            : panel.count + ' scores, average ' + panel.average + ' of 5') + '</span></div>' +
+        /* The Lead asked for a simple rule to decide against, and the rule already exists -
+           it was just never stated where he makes the decision. Two numbers, no new tiers:
+           the threshold the system uses, and how far apart the scores are. */
+        (panel.average == null ? '' :
+          '<div class="ib-bands" aria-label="How the panel position is set">' +
+            '<span class="ib-band' + (panel.average >= panel.threshold ? ' is-on' : '') + '">' +
+              'Advance \u2265 ' + panel.threshold + '.0</span>' +
+            '<span class="ib-band' + (panel.average < panel.threshold ? ' is-on' : '') + '">' +
+              'Park &lt; ' + panel.threshold + '.0</span>' +
+            '<span class="ib-band-marker">you are here: ' + panel.average + '</span>' +
+          '</div>' +
+          (panel.spread > 1
+            ? '<p class="sbx-note" style="margin-top:6px">The scores disagree by ' + panel.spread +
+              ' points. Worth reading the comments before deciding.</p>'
+            : '')) +
         '<div class="field" style="margin-top:14px"><label>Decided by <span class="gate2-req">required</span></label>' +
           '<input class="wb-metric-input" id="ib-by" maxlength="80" placeholder="DGM" /></div>' +
         '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
