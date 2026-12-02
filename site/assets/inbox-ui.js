@@ -274,16 +274,13 @@
             '<div class="wb-actions" style="margin-top:10px">' +
               '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-run-add" data-exp="' + ui.esc(x.id) + '">Add a run</button>' +
               (kpis.length ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-read-add" data-exp="' + ui.esc(x.id) + '">Record the reading</button>' : '') +
-              (function () {
-                /* What the readings already say, next to the button that acts on them. The owner
-                   writes the judgement; this only tells them what the evidence looks like. */
-                var verdict = null;
-                if (window.SPARKLAB_GATE3 && window.SPARKLAB_GATE3.assess) {
-                  try { verdict = window.SPARKLAB_GATE3.assess(rec).recommendation; } catch (e) { verdict = null; }
-                }
-                return '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
-                  (verdict ? '<span class="ib-exp-verdict">the readings suggest: ' + ui.esc(verdict.label) + '</span>' : '');
-              })() +
+              /* A Gate 3 recommendation cannot be computed here: it is derived from a validation
+                 record, which does not exist until this experiment is closed, and asking for one
+                 now answers "no run has been recorded yet" about an experiment that has three.
+                 Rather than show a verdict that is about an empty record, the button says what it
+                 does. */
+              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
+              '<span class="ib-exp-verdict">Closing sends it to Gate 3, which grades it.</span>' +
             '</div>');
         }
         parts.push('</div>');
