@@ -615,7 +615,13 @@
     renderExperiment(rec);
     renderAttachments(rec);
     var a = R.assess(rec, rec.__dup);
-    var decided = rec.decision && rec.decision !== 'none';
+    /* A record that has left the Foundry is read, not scored. Once it is in the sandbox the
+       score form and the decision form have no business on the page: the seats are filled and the
+       decision is history, so showing empty controls invites a second, invisible decision. */
+    var experimentView = ['sandbox', 'validated', 'productising', 'deployed', 'realised']
+      .indexOf(rec.stage) >= 0;
+    var g1Done = (rec.transitions || []).some(function (t) { return t && t.gate === 'G1'; });
+    var decided = (rec.decision && rec.decision !== 'none') || g1Done;
 
     var blindNote = blind && blind.blind
 
@@ -631,7 +637,8 @@
 
 
     var scoringPanel =
-      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">blind until every assessing seat has scored</span></p>' +
+      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">' +
+        (experimentView ? 'as recorded' : 'blind until every assessing seat has scored') + '</span></p>' +
       blindNote +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
@@ -640,7 +647,7 @@
         (a.i2.satisfied
           ? 'Invariant I2 satisfied — ' + a.i2.count + ' scores including the D&amp;A Lead.'
           : 'Invariant I2 not satisfied: ' + ui.esc(a.i2.missing.join('; '))) + '</div>' +
-      (decided ? '' :
+      ((decided || experimentView) ? '' :
         '<p class="wb-h" style="margin-top:18px">Add a score</p>' +
         '<div class="ib-score-form">' +
             /* Who is scoring comes from the session, and the seat from the assignment matrix.
@@ -671,8 +678,10 @@
     var g1Reason = (g1t && g1t.reason) || rec.reason || null;
     var decisionPanel = decided
       ? '<section class="wb-panel"><p class="wb-h">Gate 1 decision</p>' +
-        '<div class="gate2-verdict" data-outcome="' + (rec.decision === 'advance' ? 'validated' : 'failed') + '">' +
-          ui.esc(rec.decision === 'advance' ? 'Advanced' : 'Parked') + '</div>' +
+        '<div class="gate2-verdict" data-outcome="' +
+          ((rec.decision === 'advance' || (rec.decision == null && g1Done)) ? 'validated' : 'failed') + '">' +
+          ui.esc(rec.decision === 'parked' ? 'Parked'
+            : (rec.decision === 'advance' || g1Done) ? 'Advanced' : '—') + '</div>' +
         (a.i2.scores && a.i2.scores.length && rec.__override
           ? '<p class="ib-override" style="margin-top:12px">Overridden by the DGM</p>' : '') +
         '<div class="assessment-rows" style="margin-top:14px">' +
@@ -762,8 +771,13 @@
            underneath, folded away: it is the source of the structured fields, not
            a substitute for them. Showing only the raw text made the structuring
            step look pointless and pushed the actual brief off the screen. */
-        '<section class="wb-panel"><p class="wb-h">The submission ' +
-          '<span class="gate2-req">structured record</span></p>' +
+        /* On the experiment view the submission is reference, not the work: folded, like the
+           attachments, so the page opens on the experiment rather than on thirteen fields. */
+        (experimentView
+          ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">The submission ' +
+              '<span class="gate2-opt">structured record</span></summary>'
+          : '<section class="wb-panel"><p class="wb-h">The submission ' +
+              '<span class="gate2-req">structured record</span></p>') +
           ELEMENTS.map(function (el) {
             var v = el.key === 'problem_statement' ? rec.problem_statement
               : (rec.derived || {})[el.key];
@@ -793,7 +807,7 @@
           '<details class="g2-help" style="margin-top:10px"><summary aria-label="Why these fields cannot be edited">?</summary>' +
             '<p>Priority, type and domain are fixed when the idea is captured. The panel scores against ' +
             'them, so they cannot be edited after the fact.</p></details>' +
-          '</section>' +
+          (experimentView ? '</details>' : '</section>') +
           photosPanel(rec) +
 
         '</div><div>' +
