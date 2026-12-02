@@ -261,57 +261,49 @@
     if (!host) return;
     var text = (rec && rec.six_pager) || '';
     var written = String(text).trim().length > 0;
+    var capex = rec && rec.capex_usd != null ? Number(rec.capex_usd) : null;
+    var required = capex != null && capex >= CAPEX_THRESHOLD;
+
+    /* One card, because the question and the answer are the same question: the capital figure
+       decides whether the six pages are needed, so putting them on separate cards made the reader
+       hold two things that belong together. Under the threshold the page says so in one line and
+       shows nothing else - most ideas never reach $5,000 and should not be shown a document box. */
     host.innerHTML =
       '<section class="wb-panel">' +
         '<p class="wb-h">The six pages ' +
-          '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
-        /* "Ace" named a tool that is no longer the one in use. The instruction is about the
-           behaviour, not the product, so it does not need a name at all. */
-        '<p class="sbx-note">The assistant writes all six sections. Paste what it returns, as text or as JSON; ' +
-          'where it does not know a number it says so, and a missing number is better than an invented one.</p>' +
-        /* The company AI cannot be called from here, so the page hands over a prompt built from
-           the record instead. The author copies it into a tool they are allowed to use, and pastes
-           the result back into the box below. */
-        '<div class="ib-prompt">' +
-          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-prompt">Show the prompt</button>' +
-          '<span class="ib-prompt-warn">Copy it into an approved AI tool. Do not paste confidential data ' +
-            'into one that is not.</span>' +
+          '<span class="gate2-opt">' + (required
+            ? (written ? 'written, stored here' : 'required at this capital')
+            : 'not required below $' + CAPEX_THRESHOLD) + '</span></p>' +
+        '<div class="ib-capex">' +
+          '<label for="ib-capex" class="ib-capex-label">Capital needed, USD</label>' +
+          '<input class="wb-metric-input" id="ib-capex" type="number" min="0" step="100" ' +
+            'value="' + (capex != null ? ui.esc(String(capex)) : '') + '" placeholder="0" />' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-capex-save">Save</button>' +
+          '<span class="ib-capex-note" id="ib-capex-note">' + (required
+            ? 'above $' + CAPEX_THRESHOLD + ', so the six pages are required'
+            : 'below $' + CAPEX_THRESHOLD + ', so the one-page card is enough') + '</span>' +
         '</div>' +
-        '<textarea id="ib-prompt-text" class="wb-textarea" rows="10" readonly hidden></textarea>' +
-        '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +
-          'maxlength="20000" placeholder="Paste the six pages here: the text, or a JSON object with what_and_why, evidence, design, results, worth and next.">' +
-          ui.esc(text) + '</textarea>' +
-        '<div class="wb-actions" style="margin-top:10px">' +
-          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-sixpages-save">Save to the record</button>' +
-          (written ? '<span class="wb-sub" style="margin-left:10px">' +
-            ui.esc(String(text).length) + ' characters</span>' : '') +
-        '</div>' +
-        /* The rendered version, so printing gives the document rather than a text box.
-           A pasted document arrives either as six sections of prose or as one JSON object
-           with six keys; both are read, because Ace returns whichever it was asked for and
-           neither is wrong. */
-        (written ? '<div class="ib-sixpages-body">' + sixPagesHtml(text) + '</div>' : '') +
+        (required
+          ? '<p class="sbx-note" style="margin-top:12px">The assistant writes all six sections. Paste what ' +
+              'it returns, as text or as JSON; where it does not know a number it says so, and a missing ' +
+              'number is better than an invented one.</p>' +
+            '<div class="ib-prompt">' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-prompt">Show the prompt</button>' +
+              '<span class="ib-prompt-warn">Copy it into an approved AI tool. Do not paste confidential data ' +
+                'into one that is not.</span>' +
+            '</div>' +
+            '<textarea id="ib-prompt-text" class="wb-textarea" rows="10" readonly hidden></textarea>' +
+            '<textarea id="ib-sixpages-text" class="wb-textarea" rows="' + (written ? 14 : 6) + '" ' +
+              'maxlength="20000" placeholder="Paste the six pages here: the text, or a JSON object with what_and_why, evidence, design, results, worth and next.">' +
+              ui.esc(text) + '</textarea>' +
+            '<div class="wb-actions" style="margin-top:10px">' +
+              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-sixpages-save">Save to the record</button>' +
+              (written ? '<span class="wb-sub" style="margin-left:10px">' +
+                ui.esc(String(text).length) + ' characters</span>' : '') +
+            '</div>' +
+            (written ? '<div class="ib-sixpages-body">' + sixPagesHtml(text) + '</div>' : '')
+          : '') +
       '</section>';
-  }
-
-
-  /* Capital needed moved out of the six-pages panel: it decides whether the six pages are
-     required at all, so it belongs with the record, not inside the thing it governs. */
-  function capexPanel(rec) {
-    var over = rec && rec.capex_usd != null && Number(rec.capex_usd) >= CAPEX_THRESHOLD;
-    return '<section class="wb-panel ib-capex-panel">' +
-      '<p class="wb-h">Capital needed ' +
-        '<span class="gate2-opt">' + (over ? 'six pages required' : 'one-page card is enough') + '</span></p>' +
-      '<div class="ib-capex">' +
-        '<label for="ib-capex" class="ib-capex-label">USD</label>' +
-        '<input class="wb-metric-input" id="ib-capex" type="number" min="0" step="100" ' +
-          'value="' + (rec && rec.capex_usd != null ? ui.esc(String(rec.capex_usd)) : '') + '" placeholder="0" />' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-capex-save">Save</button>' +
-      '</div>' +
-      '<p class="sbx-note" id="ib-capex-note" style="margin-top:8px">' + (
-        over ? 'Above $' + CAPEX_THRESHOLD + ' the six pages are required before Gate 2 admits it.'
-             : 'Below $' + CAPEX_THRESHOLD + ' the six pages are not required.') + '</p>' +
-    '</section>';
   }
 
   function renderStageBar(rec) {
@@ -729,7 +721,7 @@
             'them, so they cannot be edited after the fact.</p></details>' +
           '</section>' +
           photosPanel(rec) +
-          capexPanel(rec) +
+
         '</div><div>' +
         scoringPanel + decisionPanel +
         '</div></div>';
