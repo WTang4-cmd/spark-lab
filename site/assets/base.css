@@ -365,21 +365,34 @@ body::after {
 .nav-group:focus-within .nav-caret { transform: rotate(180deg); }
 .nav-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  /* No gap between the label and the menu: with `top: calc(100% + 4px)` the pointer crossed a
+     4px dead strip on its way down and :hover was lost, so the menu closed under the cursor.
+     The visual separation is padding, which is still part of the hover target. */
+  top: 100%;
+  padding-top: 10px;
   left: 0;
   z-index: 70;
   min-width: 218px;
-  padding: 6px;
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 1px;
+  /* Hidden by opacity rather than display, so it can keep a grace period after the pointer
+     leaves: a diagonal move to the second item used to close it mid-travel. */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-3px);
+  transition: opacity .12s ease, transform .12s ease, visibility 0s linear .28s;
   background: #fff;
   border: 1px solid rgba(37, 99, 235, 0.14);
   border-radius: var(--r-md);
   box-shadow: 0 20px 44px -26px rgba(11, 42, 109, 0.6), 0 2px 6px -4px rgba(11, 42, 109, 0.18);
 }
 .nav-group:hover > .nav-menu,
-.nav-group:focus-within > .nav-menu { display: flex; }
+.nav-group:focus-within > .nav-menu {
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+  transition: opacity .12s ease, transform .12s ease, visibility 0s;
+}
 .nav-menu a {
   display: block;
   padding: 8px 11px;

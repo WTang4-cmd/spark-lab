@@ -195,7 +195,7 @@
       { key: 'feasibility', v: num(row.feasibility), invert: false },
       { key: 'risk', v: num(row.risk), invert: false },
       { key: 'confidence', v: num(row.confidence), invert: false },
-      { key: 'effort', v: num(row.effort), invert: false }
+      { key: 'effort', v: effortPoints(row.effort), invert: false }
     ];
     var sum = 0, weightSum = 0;
     pairs.forEach(function (p) {
@@ -208,10 +208,25 @@
     return weightSum ? sum / weightSum : null;
   }
 
+  /* A dimension is one of five. Effort is stored either as a size (S/M/L/XL, the earlier form)
+     or as a number, and the size table already existed - it just was not used here, so every
+     record scored in the old form silently averaged four dimensions instead of five. */
+  function effortPoints(v) {
+    if (typeof v === 'string') {
+      var key = v.trim().toUpperCase();
+      if (EFFORT_POINTS[key] != null) return EFFORT_POINTS[key];
+    }
+    return num(v);
+  }
+
+  function dimensionValues(score) {
+    var s = score || {};
+    return [num(s.value), num(s.feasibility), effortPoints(s.effort),
+      num(s.risk), num(s.confidence)].filter(function (v) { return v !== null; });
+  }
+
   function average(score) {
-    var vals = [num(score.value), num(score.feasibility),
-      num(score.risk), num(score.confidence),
-        num(score.effort)].filter(function (v) { return v !== null; });
+    var vals = dimensionValues(score);
     if (!vals.length) return null;
     return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
   }
@@ -358,8 +373,8 @@
     var total = 0;
     for (var i = 0; i < DIMENSIONS.length; i++) {
       var d = DIMENSIONS[i];
-      var v = Number(score[d.key]);
-      if (!isFinite(v) || v < d.min || v > d.max) return null;
+      var v = d.key === 'effort' ? effortPoints(score.effort) : num(score[d.key]);
+      if (v === null || v < d.min || v > d.max) return null;
       total += v;
     }
     return total;
