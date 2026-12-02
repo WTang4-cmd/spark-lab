@@ -118,6 +118,33 @@ design/                screenshots, DGM deck, approved homepage reference
 
 ## 7. Where the infrastructure stands
 
+### The domain model, settled (2 Dec)
+
+**On-prem AD only.** The servers are deployed in the `DIR.slb.com` domain. Entra ID is for Azure
+resources and cannot be used to join or administer them — confirmed by the Linux team, who had to
+be asked twice because the answer had been assumed.
+
+Consequence worth knowing before repeating the mistake: **`SparkLab VM Admins` was created in
+Entra ID** (Source: Cloud, object id `8828a58d-4f28-4c02-b243-955b98df178a`). It is invisible in
+ADUC, cannot be found by `In: slb.com`, and does nothing for the domain join. The on-prem group
+has to be created in `dir.slb.com` by the AD team. Do not add people to the Entra group expecting
+it to grant anything on the VM.
+
+A domain join needs four things, and the group is only one of them:
+
+1. An **on-prem AD security group** in `dir.slb.com` for the VM administrators.
+2. The **computer account** either pre-staged in the right OU, or a join account with permission
+   to create it — and the OU's distinguished name, so the result can be verified rather than
+   guessed.
+3. **DNS on the VM pointing at the domain controllers.** `_ldap._tcp.dir.slb.com` and
+   `_kerberos._tcp.dir.slb.com` must resolve. A subnet whose DNS is public resolves the web and
+   cannot find a DC; the group will look like the problem when it is not.
+4. **Time within five minutes of the DCs**, or Kerberos fails with an error that says nothing
+   about clocks.
+
+Once joined, the group is used for `sudo` (`%domain\\group ALL=(ALL) ALL`) and SSH access control,
+so its name matters: use whatever the AD team uses for this pattern rather than inventing one.
+
 | Step | State | Reference |
 |---|---|---|
 | Subscription RBAC | Done — Contributor / Network Contributor for the ops groups | `REQ1459949` |
@@ -128,7 +155,7 @@ design/                screenshots, DGM deck, approved homepage reference
 | DNS record | Submitted — `chg.portal.wec.slb.com → 10.194.40.180`, SINet visibility | `REQ1486077` |
 | Vulnerability scan | Ran, `NO REPORT` / pass-fail queued — the host could not be reached | job `F2894F5E…45C0D` |
 | Firewall | **Not submitted** — needs a passing scan first | draft in FireFlow |
-| TLS certificate | **Blocked** — AppViewX offers only the DigiCert group | `INC014758502` |
+| TLS certificate | **Blocked** — two separate problems, see below | `INC014852766` |
 | HHO onboarding | Submitted — infrastructure support only, not app support | — |
 
 ## 8. What is blocking, and precisely what is needed
@@ -138,8 +165,25 @@ design/                screenshots, DGM deck, approved homepage reference
 2. **Qualys scan must pass.** FireFlow rejects a request whose target has no scan data.
    A host with no inbound rule cannot be scanned — either the scanner scope must include
    `10.194.40.176/28`, or a temporary scanner rule is needed. Ask the network team.
-3. **AppViewX SSL Admin membership.** The group exists; the account is not in it. AppViewX
-   reads a specific group — creating one is not the same as being in the right one.
+3. **AppViewX — two problems that keep being confused with each other.**
+   - *Authentication:* sign-in fails with `AADSTS75011` — the application requires the `Password`
+     method and the account authenticates with `MultiFactor, PasswordlessPhoneSignIn`. It worked
+     from the Windows machine (a device broker supplies the claim) and fails from a Mac browser.
+     Request id from the last failure: `34a2d3c1-7d09-4ccb-ade8-097fd7537800`.
+     Application: `AppViewX Production - EAR-AA-2057`.
+   - *Authorisation:* after a successful sign-in the CA dropdown offers **only the DigiCert
+     group**. The internal CA group is missing — a group the account is not in, which no amount of
+     re-signing-in will fix.
+   The Linux team reproduced the sign-in failure on **their own** account, which moves it from
+   "this person's account" to "the PAM service in front of AppViewX". The PAM-brokered account is
+   `adm-WTang4`, checked out of the safe `named-WTang4`; if that account is locked or mid-rotation
+   the sign-in fails for everybody.
+
+   **Do not wait for AppViewX to fix the certificate.** `INC014852766` (EMC-L1, Batrisiya Bakry)
+   is the certificate request and it does not need the portal: the CSR is ready at
+   `certs/chg.portal.wec.slb.com.csr` (CN and SAN `chg.portal.wec.slb.com`, 2048-bit RSA, key
+   generated on the server). DPM `EAR-AA-30907`. The team only needs the CSR and the five facts:
+   CN, SAN, PEM with the intermediate chain, nginx, one year.
 4. **DNS approval** (`REQ1486077`), 2–5 working days, self-service queue.
 
 ## 9. Conventions
@@ -180,25 +224,48 @@ design/                screenshots, DGM deck, approved homepage reference
    `RG-<DPM number>-<ZONE>-CX`** → `RG-30907-PROD-CX`. `RG-EAR-AA-30907-PROD-CX` fails.
 5. **A new VM cannot be scanned before it has a firewall rule.** The Qualys record then says
    `FINISHED / NO REPORT / queued`, which reads like a failure but is an empty scan.
-6. **The Sandbox page shows seeded examples**, flagged `Example`. That is why walking the
-   live flow feels wrong: no record has been admitted yet.
+6. **The Sandbox page used to run on seeded examples**, and the Gate 2 queue used to ignore the
+   record store entirely. Both are fixed: the queue is the records at `prioritised` / `sandbox` /
+   `parked`, examples are a fallback used only when there are none, and one record
+   (`SLB-WEC-CHG-2026-0184`) has been walked through Gate 1 and Gate 2 with an experiment, a run
+   and two readings so the live path can be demonstrated.
 7. **This Mac mini has no SINet path.** Intranet tools (forms, portals) work on the VPN Mac
    only; the CLI on this machine cannot resolve `*.slb.com` internal names.
-8. **The "AD Admin Group" field on the VM request is a picker, not free text.** It searches
+8. **An Entra ID group is not an AD group, and the picker on the VM form does not say so.**
+   `SparkLab VM Admins` was created in Entra ID (Source: Cloud) for a VM that lives in
+   `DIR.slb.com`. ADUC cannot see it, `In: slb.com` cannot find it, and it grants nothing on the
+   host. Check the Source of a group — *Cloud* versus *on-premises* — before promising it to
+   anybody, and remember that a domain join needs the group **and** a computer account **and**
+   DNS pointing at the DCs.
+9. **`AADSTS75011` is not a wrong password, and re-signing-in cannot fix it.** The application
+   requires the `Password` method; an account on MultiFactor + PasswordlessPhoneSignIn has no
+   password claim to present. A Windows client supplies it through its device broker, a Mac
+   browser does not — so the same account works in one place and fails in the other, which is
+   what made it look intermittent. Quote the request id in the ticket instead of retrying.
+10. **Two AppViewX problems, one symptom.** Sign-in failing and the CA dropdown offering only
+    DigiCert are authentication and authorisation, in that order. Fixing one never fixes the
+    other, and a ticket that describes only "AppViewX does not work" will be routed twice.
+11. **The "AD Admin Group" field on the VM request is a picker, not free text.** It searches
    existing AD groups and answers `no matching group` on a fresh subscription whose admin
    account is in no group - there is nothing to type, so the request ends up naming an ADM
    account instead. Create the group *before* raising a VM request if the server will need
    administrative access.
-9. **The effort scale tops out at two months.** There is no "programme" tier: a piece of
+12. **The effort scale tops out at two months.** There is no "programme" tier: a piece of
    work that needs longer is not one this table funds.
-10. **`data/` never goes to git.** It holds colleagues' ideas, the audit trail, the roster,
+13. **`data/` never goes to git.** It holds colleagues' ideas, the audit trail, the roster,
    the OIDC secret and the session secret.
 
 ## 11. Next steps, in order
 
 1. Wait for the domain join; then have the scan re-run against `10.194.40.180`, and once it
    passes, submit FireFlow with the four rules (below).
-2. Chase `REQ1486077` (DNS) and `INC014758502` (AppViewX membership) in parallel.
+2. Three tickets in parallel, and they do not block each other:
+   - `INC014852766` — the certificate itself, with EMC-L1. Send the CSR and the five facts; the
+     portal is not on this path.
+   - The AD team — an on-prem security group in `dir.slb.com` plus the computer account, and
+     confirmation of the target OU and the VM's DNS. (Entra is not on this path; see §7.)
+   - The PAM team — the AppViewX sign-in failure, now that the Linux team has reproduced it on
+     their own account. Quote `AADSTS75011` and the request id.
 3. When DNS + certificate + firewall 22/443 exist: unpack the release on the VM,
    `sudo ./deploy/install.sh`, install `deploy/nginx-sparklab.conf`, open
    `https://chg.portal.wec.slb.com/welcome`.
@@ -230,7 +297,10 @@ The four firewall rules, for when the scan passes:
 
 | Person / queue | Owns |
 |---|---|
-| Samritha Nagarajan | VM provisioning, handover |
+| Samritha Nagarajan | VM provisioning, handover, and now the domain join question — she confirmed the model is on-prem AD, not Entra |
+| Batrisiya Bakry (EMC-L1) | Certificate intake; forwards to the PKI team. Is not the issuer — send the CSR to the ticket, not to the chat |
+| AD team (via Samritha) | On-prem groups, computer accounts, OUs in `dir.slb.com` |
+| PAM platform team | The services in front of AppViewX; the sign-in defect is theirs to fix |
 | Sandra Milena Ovallos Gaona, Heredia Sudarsyah | VNet, subnets, network infrastructure |
 | PKI-L3 (`icrm@slb.com`) | Internal CA, AppViewX group membership |
 | DNS team (`dns-changes@slb.com`) | DNS records, naming guidance |
