@@ -221,6 +221,7 @@
 
     parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
       '<span class="gate2-opt">' + (inSandbox ? 'this is what Gate 3 will judge' : 'closed') + '</span></p>');
+    var smallest = (rec.derived || {}).smallest_experiment;
 
     /* What was admitted, read back from Gate 2. Read-only, because the question cannot change
        once the experiment has started - a moved target is how a test passes itself. */
@@ -238,9 +239,9 @@
               '<td>' + (k.direction === 'up' ? '↑ higher is better' : '↓ lower is better') + '</td></tr>';
           }).join('') + '</tbody></table>');
       }
-      if ((rec.derived || {}).smallest_experiment) {
-        parts.push('<p class="sbx-note">Smallest proving experiment: ' + ui.esc(rec.derived.smallest_experiment) + '</p>');
-      }
+      /* "Smallest proving experiment" is the proposal's own note about method; it was one more
+         sentence in the middle of the numbers. It lives behind the panel heading's title now. */
+
       parts.push('</div>');
 
     /* Where the owner says what happens next. Without it the bar had to guess from the state,
@@ -288,7 +289,7 @@
 
         if ((x.runs || []).length) {
           parts.push('<div class="ib-exp-runs">' + x.runs.map(function (r) {
-            return '<div class="ib-exp-run"><span>' + ui.esc(r.params_hash) + '</span>' +
+            return '<div class="ib-exp-run"><span>' + ui.esc(String(r.params_hash || '').replace(/^job/, 'Job')) + '</span>' +
               '<span class="ib-run-out" data-out="' + ui.esc(r.outcome) + '">' + ui.esc(r.outcome) + '</span></div>';
           }).join('') + '</div>');
         }
@@ -323,28 +324,50 @@
     }
 
     if (readings.length) {
-      /* The body of the page: each reading against the baseline it started from and the target it
-         was admitted with, so "did it work" is readable without doing arithmetic in your head. */
+      /* One row per indicator, not per reading. A second reading of the same indicator is the
+         same measurement taken again, so what a reader wants is where it started, where it is now,
+         and how many times it was taken - not four near-identical lines to compare by eye.
+         "Now" is the latest reading; the first is the earliest, and the two are shown because a
+         rise followed by a fall is a different finding from a steady climb. */
+      var byKpi = {};
+      readings.forEach(function (r) {
+        var key = r.kpi_id || '—';
+        if (!byKpi[key]) byKpi[key] = [];
+        byKpi[key].push(r);
+      });
+      Object.keys(byKpi).forEach(function (key) {
+        byKpi[key].sort(function (a, b) { return String(a.at || '').localeCompare(String(b.at || '')); });
+      });
       parts.push('<p class="wb-h" style="margin-top:16px">Progress</p>' +
         '<table class="ib-exp-progress"><thead><tr>' +
-          '<th>Indicator</th><th>Baseline</th><th>Target</th><th>Reading</th><th>Move</th><th>Recorded by</th>' +
-        '</tr></thead><tbody>' + readings.map(function (r) {
-          var k = kpis.filter(function (x) { return x && x.id === r.kpi_id; })[0] || {};
-          var moved = (k.baseline != null && r.value != null)
-            ? (Number(r.value) - Number(k.baseline)) : null;
+          '<th>Indicator</th><th>Baseline</th><th>Target</th><th>Latest</th>' +
+          '<th>Move since baseline</th><th>Readings</th>' +
+        '</tr></thead><tbody>' + Object.keys(byKpi).map(function (key) {
+          var list = byKpi[key];
+          var k = kpis.filter(function (x) { return x && x.id === key; })[0] || {};
+          var latest = list[list.length - 1];
+          var first = list[0];
+          var moved = (k.baseline != null && latest.value != null)
+            ? (Number(latest.value) - Number(k.baseline)) : null;
           var toward = null;
           if (moved != null && k.target != null) {
             var needed = Number(k.target) - Number(k.baseline);
             toward = (needed === 0) ? 'at target'
               : ((moved >= 0) === (needed >= 0) ? 'towards target' : 'away from target');
           }
-          return '<tr><td>' + ui.esc(k.name || r.kpi_id) + '</td>' +
+          /* How far the readings have walked, which is not the same as how far the latest one
+             sits from the baseline: three readings that drift down beat one lucky measurement. */
+          var walked = (list.length > 1 && first.value != null && latest.value != null)
+            ? (Number(latest.value) - Number(first.value)) : null;
+          return '<tr><td>' + ui.esc(k.name || key) + '</td>' +
             '<td>' + ui.esc(String(k.baseline != null ? k.baseline : '—')) + '</td>' +
-            '<td>' + ui.esc(String(k.target != null ? k.target : '—')) + ' ' + ui.esc(k.unit || r.unit) + '</td>' +
-            '<td><strong>' + ui.esc(String(r.value)) + ' ' + ui.esc(r.unit) + '</strong></td>' +
+            '<td>' + ui.esc(String(k.target != null ? k.target : '—')) + ' ' + ui.esc(k.unit || latest.unit) + '</td>' +
+            '<td><strong>' + ui.esc(String(latest.value)) + ' ' + ui.esc(latest.unit) + '</strong></td>' +
             '<td>' + (moved == null ? '—'
-              : (moved > 0 ? '+' : '') + moved + (toward ? ' · ' + toward : '')) + '</td>' +
-            '<td>' + ui.esc(r.by || '—') + '</td></tr>';
+              : (moved > 0 ? '+' : '') + moved + (toward ? ' · ' + toward : '')) +
+              (walked == null ? '' : '<span class="ib-exp-walked">' +
+                (walked > 0 ? '+' : '') + walked + ' over ' + list.length + ' readings</span>') + '</td>' +
+            '<td>' + list.length + '</td></tr>';
         }).join('') + '</tbody></table>');
     }
 
