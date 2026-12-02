@@ -637,8 +637,11 @@
 
 
     var scoringPanel =
-      '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">' +
-        (experimentView ? 'as recorded' : 'blind until every assessing seat has scored') + '</span></p>' +
+      (experimentView
+        ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Panel scores ' +
+            '<span class="gate2-opt">' + (rec.scores || []).length + ' of 3 seats</span></summary>'
+        : '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">' +
+            'blind until every assessing seat has scored</span></p>') +
       blindNote +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
@@ -663,7 +666,7 @@
           '<input class="wb-metric-input" id="ib-snote" maxlength="200" placeholder="One line on why you scored it that way" /></div>' +
         '<div class="wb-actions"><span class="wb-actions-key">Panel Actions</span>' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="ib-add-score">Record Score</button></div>') +
-      '</section>';
+      (experimentView ? '</details>' : '</section>');
 
     var panel = a.panel;
     /* Whether the position is the panel's or one person's. I2 asks for three seats including
@@ -677,7 +680,10 @@
     var g1At = (g1t && g1t.at) || null;
     var g1Reason = (g1t && g1t.reason) || rec.reason || null;
     var decisionPanel = decided
-      ? '<section class="wb-panel"><p class="wb-h">Gate 1 decision</p>' +
+      ? (experimentView
+          ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Gate 1 decision ' +
+              '<span class="gate2-opt">' + (rec.decision === 'parked' ? 'parked' : 'advanced') + '</span></summary>'
+          : '<section class="wb-panel"><p class="wb-h">Gate 1 decision</p>') +
         '<div class="gate2-verdict" data-outcome="' +
           ((rec.decision === 'advance' || (rec.decision == null && g1Done)) ? 'validated' : 'failed') + '">' +
           ui.esc(rec.decision === 'parked' ? 'Parked'
@@ -694,7 +700,8 @@
           (g1Reason ? '<div class="assessment-row"><span class="assessment-key">Reason</span><span class="assessment-value">' + ui.esc(g1Reason) + '</span></div>' : '') +
         '</div>' +
         '<p class="wb-disclaimer">The scores above are the evidence and are never altered by a decision. ' +
-          'An override changes the verdict, not the record.</p></section>'
+          'An override changes the verdict, not the record.</p>' +
+        (experimentView ? '</details>' : '</section>')
       : '<section class="wb-panel"><p class="wb-h">DGM decision</p>' +
         '<div class="gate2-readiness" data-rec="' + (panel.verdict && panel.verdict.key === 'advance' ? 'sandbox' : 'clarify') + '">' +
           '<span class="gate2-rec-key">Panel position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +

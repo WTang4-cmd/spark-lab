@@ -511,3 +511,23 @@
   font-size: 10.5px; color: var(--ink-400, #5a6272); text-decoration: underline;
 }
 .ib-file-x:hover { color: #b00020; }
+
+/* A folded panel: the heading stays, in the same size and colour as a panel heading, with the
+   disclosure triangle in front of it. The count beside it is not shouted - it is a fact about
+   what is inside, not a title. */
+details.ib-fold { padding: 14px 18px; }
+details.ib-fold[open] { padding-bottom: 18px; }
+.ib-fold-sum {
+  cursor: pointer; list-style: none;
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase;
+  color: var(--brand-500, #2563eb);
+}
+.ib-fold-sum::-webkit-details-marker { display: none; }
+.ib-fold-sum::before { content: '▸'; font-size: 9px; color: var(--ink-400, #6b7580); }
+details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
+.ib-fold-sum .gate2-opt,
+.ib-fold-sum .gate2-req {
+  font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--ink-400, #6b7580);
+}
