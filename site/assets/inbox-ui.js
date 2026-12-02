@@ -197,12 +197,6 @@
       : (isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null);
     var remaining = endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 86400000)) : null;
 
-    /* The next step is the owner's sentence, not the page's guess. What the page can work out
-       from the state is only a fallback, and it is labelled as one. */
-    var statedNext = rec.next_step ? String(rec.next_step) : null;
-    var nextStep = statedNext || (!exps.length ? 'start the experiment'
-      : closed ? 'Gate 3 decides whether it worked'
-      : (readings.length ? 'record another result, or close the experiment' : 'record the first result'));
     var owner = rec.owner_id || (rec.decision && rec.decision.sandbox_engineer) || null;
 
     parts.push('<section class="ib-exp-bar">' +
@@ -211,11 +205,6 @@
              + (endsAt ? ' · ' + remaining + ' day' + (remaining === 1 ? '' : 's') + ' left'
                 : ' · no end date set at admission') + '</span>'
         : '<span class="ib-exp-bar-day">not started</span>') +
-      '<span class="ib-exp-bar-next">next: ' + ui.esc(nextStep) +
-        (statedNext
-          ? ' <span class="ib-exp-bar-by">set by ' + ui.esc(rec.next_step_by || 'not recorded') + '</span>'
-          : ' <span class="ib-exp-bar-by">suggested — the owner has not said</span>') +
-      '</span>' +
       '</section>');
 
     parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
