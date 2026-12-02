@@ -585,6 +585,12 @@
       '</section>';
 
     var panel = a.panel;
+    /* Whether the position is the panel's or one person's. I2 asks for three seats including
+       the D&A Lead; until that is true the average is a preview, and saying "Approve" in the
+       same size as a settled verdict invites a decision on two scores. */
+    var i2 = a.i2 || {};
+    var panelReady = i2.satisfied === true;
+    var panelGap = (i2.missing || []).join('; ');
     var g1t = (rec.transitions || []).filter(function (t) { return t.gate === 'G1'; }).pop();
     var g1Decider = rec.decided_by || (g1t && g1t.decided_by) || null;
     var g1At = (g1t && g1t.at) || null;
@@ -608,11 +614,15 @@
           'An override changes the verdict, not the record.</p></section>'
       : '<section class="wb-panel"><p class="wb-h">DGM decision</p>' +
         '<div class="gate2-readiness" data-rec="' + (panel.verdict && panel.verdict.key === 'advance' ? 'sandbox' : 'clarify') + '">' +
-          '<span class="gate2-rec-key">Panel position</span>' +
-          '<span class="gate2-rec-val">' + ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored') + '</span>' +
+          '<span class="gate2-rec-key">Panel position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +
+          '<span class="gate2-rec-val">' + (panelReady
+            ? ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored')
+            : 'Not yet the panel\u2019s') + '</span>' +
           '<span class="gate2-rec-note">' + (panel.average == null
-            ? 'Once three scores exist the panel position is calculated from them.'
-            : panel.count + ' scores, average ' + panel.average + ' of 5') + '</span></div>' +
+            ? 'No scores yet.'
+            : (panelReady
+                ? panel.count + ' scores, average ' + panel.average + ' of 5'
+                : panel.average + ' of 5 from ' + panel.count + ' score(s) \u2014 ' + ui.esc(panelGap))) + '</span></div>' +
         /* The Lead asked for a simple rule to decide against, and the rule already exists -
            it was just never stated where he makes the decision. Two numbers, no new tiers:
            the threshold the system uses, and how far apart the scores are. */
@@ -622,7 +632,9 @@
               'Advance \u2265 ' + panel.threshold + '.0</span>' +
             '<span class="ib-band' + (panel.average < panel.threshold ? ' is-on' : '') + '">' +
               'Park &lt; ' + panel.threshold + '.0</span>' +
-            '<span class="ib-band-marker">you are here: ' + panel.average + '</span>' +
+            '<span class="ib-band-marker">' + (panelReady
+              ? 'you are here: ' + panel.average
+              : 'needs ' + (i2.required || 3) + ' seats first') + '</span>' +
           '</div>' +
           (panel.spread > 1
             ? '<p class="sbx-note" style="margin-top:6px">The scores disagree by ' + panel.spread +
@@ -637,7 +649,9 @@
           '<p class="ib-override-help">Use this when the decision departs from the panel result — in either direction. ' +
           'The scores are kept exactly as recorded, and the override is marked in the audit trail so it is never mistaken for a normal pass.</p></span></label>' +
         '<div class="wb-actions"><span class="wb-actions-key">Foundry Actions</span>' +
-          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance">Approve</button>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance"' +
+            (panelReady ? '' : ' disabled title="I2 needs three seats, one of them the D&A Lead, before a record can advance"') +
+            '>Approve</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-park">Park</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-reject">Reject</button></div>' +
         '<p class="wb-disclaimer"><strong>Park</strong> sets it aside and it can come back with evidence; <strong>Reject</strong> means not this. The system will not approve a record while I2 is unsatisfied, and an override cannot bypass that — ' +
