@@ -179,7 +179,6 @@
        end was never set rather than inventing a finish line. */
     var startedAt = Date.parse(rec.experiment_started_at || entered || '') || null;
     var endsAt = rec.experiment_ends_at ? Date.parse(rec.experiment_ends_at) : null;
-    var day = startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 86400000)) : null;
 
     var WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
                   ten: 10, eleven: 11, twelve: 12 };
@@ -195,16 +194,22 @@
     }
     var total = endsAt && startedAt ? Math.round((endsAt - startedAt) / 86400000)
       : (isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null);
-    var remaining = endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 86400000)) : null;
+    /* A countdown, not a position in a range: it is the one number a person checks, and it moves
+       by itself because it is computed from the end date rather than stored. */
+    var endPoint = endsAt || (startedAt && total ? startedAt + total * 86400000 : null);
+    var remaining = endPoint ? Math.ceil((endPoint - Date.now()) / 86400000) : null;
 
     var owner = rec.owner_id || (rec.decision && rec.decision.sandbox_engineer) || null;
 
     parts.push('<section class="ib-exp-bar">' +
       '<span class="ib-exp-bar-stage">Sandbox</span>' +
-      (day ? '<span class="ib-exp-bar-day">day ' + day + (total ? ' of ' + total : '')
-             + (endsAt ? ' · ' + remaining + ' day' + (remaining === 1 ? '' : 's') + ' left'
-                : ' · no end date set at admission') + '</span>'
-        : '<span class="ib-exp-bar-day">not started</span>') +
+      '<span class="ib-exp-bar-count">' + (
+        remaining == null ? 'no end date set'
+          : remaining > 1 ? remaining + ' days left'
+          : remaining === 1 ? '1 day left'
+          : remaining === 0 ? 'last day'
+          : Math.abs(remaining) + ' day' + (Math.abs(remaining) === 1 ? '' : 's') + ' over') +
+      '</span>' +
       '</section>');
 
     parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
