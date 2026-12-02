@@ -686,6 +686,7 @@
     persistTenets();
   }
 
+
   function renderResult(brief, progressive) {
     state.brief = brief;
     $('#foundry-record-code').textContent = brief.record.code + ' · draft';

@@ -522,6 +522,8 @@
     var derived = derivedOf();
     var kpis = Array.isArray(rec.kpis) ? rec.kpis : [];
     var exit = window.GateExit ? window.GateExit.check(rec, 'G2') : { ok: true, items: [] };
+    var CAPEX_FLOOR = 5000;
+    var capex = rec && rec.capex_usd != null ? Number(rec.capex_usd) : null;
 
     var fields = PROPOSAL_FIELDS.map(function (f) {
       var v = f.top ? (rec[f.key] || '') : (derived[f.key] || '');
@@ -564,6 +566,29 @@
         '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-add">Add an indicator</button>' +
         '<button class="btn btn-primary btn-sm" type="button" data-action="g2-save-proposal">Save to the record</button>' +
       '</div>' +
+      /* The capital figure decides whether the six pages are required, and it belongs to the
+         admission, not to a reviewer's record page. Folded: below the threshold it is one input
+         nobody needs to look at. */
+      '<details class="g2-capex"><summary>Capital needed and the six pages' +
+        (capex != null && capex >= CAPEX_FLOOR ? ' <span class="gate2-opt">required above $' + CAPEX_FLOOR + '</span>' : '') +
+      '</summary>' +
+        '<div class="g2-capex-row">' +
+          '<label for="g2-capex">Capital needed (USD)</label>' +
+          '<input id="g2-capex" class="wb-metric-input" type="number" min="0" step="100" ' +
+            'value="' + (capex != null ? ui.esc(String(capex)) : '') + '" placeholder="0" />' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-capex-save">Save</button>' +
+          '<span class="g2-capex-note">' + (capex != null && capex >= CAPEX_FLOOR
+            ? 'above $' + CAPEX_FLOOR + ', so the six pages are required'
+            : 'below $' + CAPEX_FLOOR + ', so the one-page card is enough') + '</span>' +
+        '</div>' +
+        (capex != null && capex >= CAPEX_FLOOR
+          ? '<textarea id="g2-sixpager" class="wb-textarea" rows="6" maxlength="20000" ' +
+              'placeholder="Paste the six pages here.">' + ui.esc(rec.six_pager || '') + '</textarea>' +
+            '<div class="wb-actions" style="margin-top:8px">' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-action="g2-sixpager-save">Save the six pages</button>' +
+            '</div>'
+          : '') +
+      '</details>' +
       /* Directly under the button that writes to the record: save, and this tells you what is
          still missing. Collapsed to its count, because nine lines of "needs ..." read as a
          form somebody has to study before they can start. */
@@ -791,6 +816,23 @@
       /* Choosing "Other…" reveals the box; going back to a listed name hides it again, so a
          record cannot carry both a chosen name and a leftover free-text value. */
       if (a === 'g2-kpi-other-toggle') return;
+
+      if (a === 'g2-capex-save' || a === 'g2-sixpager-save') {
+        var patch = {};
+        if (a === 'g2-capex-save') {
+          var raw = String((document.getElementById('g2-capex') || {}).value || '').trim();
+          patch.capex_usd = raw === '' ? null : Number(raw);
+        } else {
+          patch.six_pager = String((document.getElementById('g2-sixpager') || {}).value || '');
+        }
+        saveProposal(patch).then(function (out) {
+          if (!out.saved) { ui.toast('Could not save it', (out.body && out.body.error) || 'refused'); return; }
+          state.item = (out.body && out.body.record) || state.item;
+          renderWorkbench();
+          ui.toast('Saved to the record', 'The admission requirements were recalculated.');
+        });
+        return;
+      }
 
       if (a === 'g2-kpi-remove') {
 

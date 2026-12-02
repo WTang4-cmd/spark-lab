@@ -833,10 +833,12 @@
       : '';
     var totalMb = files.reduce(function (n, f) { return n + (Number(f.bytes) || 0); }, 0) / (1024 * 1024);
 
-    return '<section class="wb-panel ib-photos-panel">' +
-      '<p class="wb-h">Attachments ' +
+    /* Folded away: a reviewer comes to the record to score it, and the attachments are reference
+       rather than the work. The count stays visible so nothing looks hidden. */
+    return '<details class="wb-panel ib-photos-panel ib-fold">' +
+      '<summary class="ib-fold-sum">Attachments ' +
         '<span class="gate2-opt">' + ph.length + ' image(s) · ' + files.length + ' file(s)' +
-          (totalMb ? ' · ' + totalMb.toFixed(1) + ' MB' : '') + '</span></p>' +
+          (totalMb ? ' · ' + totalMb.toFixed(1) + ' MB' : '') + '</span></summary>' +
       items + docRows +
       ((full && files.length >= 5) ? '' :
         '<div class="ib-photo-add">' +
@@ -847,7 +849,7 @@
       /* No rules paragraph. A file that is too big or the wrong type gets one message at the
          moment it is refused; printing the whole policy above the button makes people read a
          contract to attach a photograph. */
-    '</section>';
+    '</details>';
   }
 
   /* same downscale-and-re-encode as the intake: caps the size, and drops the EXIF
@@ -1252,9 +1254,10 @@
         '<h2 class="mp-title" id="ib-title-el" style="font-size:30px"></h2></div>' +
         '<a class="btn btn-ghost btn-sm" href="./inbox.html">Back to inbox</a></div>' +
         '<div id="ib-stagebar" class="ib-stagebar"></div>' +
-          '<div id="ib-tenets"></div><div id="ib-files"></div><div id="ib-experiment"></div><div id="ib-sixpages"></div><div id="ib-body"></div>';
+          '<div id="ib-tenets"></div><div id="ib-files"></div><div id="ib-experiment"></div><div id="ib-body"></div>';
       renderStageBar(state.current);
-        renderSixPages(state.current);
+        /* No six-pages card here. It is the author's document, written on the Foundry page; on a
+           reviewer's record it was an editable box in the middle of somebody else's decision. */
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
         /* The six pages are the document Capital needed decides on, so they sit under it in the
            same column - not above the record as a page of their own. Runs after the workbench has

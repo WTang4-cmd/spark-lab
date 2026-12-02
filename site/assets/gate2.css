@@ -297,3 +297,18 @@
   color: #9a6a00;
   margin-top: 2px;
 }
+
+/* Capital and the six pages, folded into the admission panel. */
+.g2-capex { margin-top: 18px; border-top: 1px solid rgba(10, 16, 32, .08); padding-top: 12px; }
+.g2-capex > summary {
+  cursor: pointer; list-style: none;
+  font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--brand-500, #2563eb);
+}
+.g2-capex > summary::-webkit-details-marker { display: none; }
+.g2-capex > summary::before { content: '▸ '; }
+.g2-capex[open] > summary::before { content: '▾ '; }
+.g2-capex-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 8px; }
+.g2-capex-row label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-400, #6b7580); }
+.g2-capex-row input { max-width: 140px; }
+.g2-capex-note { font-size: 11.5px; color: var(--ink-500, #5a6272); }
