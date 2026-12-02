@@ -160,6 +160,54 @@
     return OUTCOME.failed;
   }
 
+  /* ------------------------------------------------------------- the rule ---
+     Gate 3 asks one question: did the readings reach the targets that Gate 2 admitted? Not
+     whether the work was clever, not whether anybody liked it - the targets were fixed before the
+     experiment started, so they are the only thing that cannot be moved afterwards. */
+  function targetsMet(record) {
+    var kpis = (record && record.kpis) || [];
+    var readings = (record && record.readings) || [];
+    if (!kpis.length) return { ok: false, why: 'no indicator was admitted', met: [], missed: [] };
+    var met = [], missed = [], unmeasured = [];
+    kpis.forEach(function (k) {
+      var mine = readings.filter(function (r) { return r && r.kpi_id === k.id; });
+      if (!mine.length) { unmeasured.push(k.name); return; }
+      var latest = mine[mine.length - 1];
+      var value = Number(latest.value), target = Number(k.target);
+      if (!isFinite(value) || !isFinite(target)) { unmeasured.push(k.name); return; }
+      /* lower is better unless the record says otherwise */
+      var reached = (k.direction === 'up') ? value >= target : value <= target;
+      (reached ? met : missed).push({ name: k.name, value: value, target: target, unit: k.unit });
+    });
+    var ok = missed.length === 0 && unmeasured.length === 0 && met.length > 0;
+    return {
+      ok: ok,
+      met: met, missed: missed, unmeasured: unmeasured,
+      why: ok ? 'every indicator reached its target'
+        : missed.length ? missed.map(function (m) { return m.name; }).join(', ') + ' did not reach the target'
+        : unmeasured.join(', ') + ' has no reading yet'
+    };
+  }
+
+  /* Who judges, by what the idea is about. Technical work goes to the CIC; work about the
+     operation and the commercial side goes to the TDM. The mapping is one table so it can be
+     corrected in one place rather than guessed at in three. */
+  var JUDGE_BY_CATEGORY = {
+    ai: 'CIC', automation: 'CIC',
+    operations: 'TDM', customer: 'TDM', productivity: 'TDM'
+  };
+
+  function judgeFor(record) {
+    var cats = (record && record.categories) || [];
+    for (var i = 0; i < cats.length; i++) {
+      var role = JUDGE_BY_CATEGORY[cats[i]];
+      if (role) return role;
+    }
+    /* No category at all is the common case for older records; the operation is the default
+       because that is where most of them come from. */
+    return 'TDM';
+  }
+
   /* ----------------------------------------------------- recommendation ---- */
   function assess(experiment, validation) {
     var v = validation || {};
@@ -333,6 +381,7 @@
     RECOMMENDATION: RECOMMENDATION, EVIDENCE: EVIDENCE, G3_KEY: G3_KEY,
     isOpsFacing: isOpsFacing, gradeEvidence: gradeEvidence,
     deriveOutcome: deriveOutcome, assess: assess,
+    targetsMet: targetsMet, judgeFor: judgeFor, JUDGE_BY_CATEGORY: JUDGE_BY_CATEGORY,
     save: save, forCode: forCode, decide: decide, reopen: reopen,
     readValidations: readValidations, validatedCount: validatedCount
   };

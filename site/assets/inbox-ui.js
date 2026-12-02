@@ -320,11 +320,20 @@
             '<div class="wb-actions" style="margin-top:10px">' +
               '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-run-add" data-exp="' + ui.esc(x.id) + '">Add a run</button>' +
               (kpis.length ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-read-add" data-exp="' + ui.esc(x.id) + '">Record the reading</button>' : '') +
-              /* Closing is not deciding: Gate 3 grades what the readings show. The sentence that
-                 said so is behind the button's title, where the reader who wonders will look. */
+              /* What Gate 3 will ask, answered now from the readings: every indicator against
+                 the target Gate 2 admitted, plus who judges it. Not advice - the rule. */
               '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" ' +
                 'data-exp="' + ui.esc(x.id) + '" ' +
                 'title="Closing records what happened. Gate 3 decides whether it worked.">Close the experiment</button>' +
+              (function () {
+                if (!window.SPARKLAB_GATE3 || !window.SPARKLAB_GATE3.targetsMet) return '';
+                var t = window.SPARKLAB_GATE3.targetsMet(rec);
+                var judge = window.SPARKLAB_GATE3.judgeFor ? window.SPARKLAB_GATE3.judgeFor(rec) : null;
+                return '<span class="ib-exp-verdict">' +
+                  (t.ok ? 'On the readings, every target is met'
+                        : 'On the readings: ' + ui.esc(t.why)) +
+                  (judge ? ' \u00b7 judged by ' + ui.esc(judge) : '') + '</span>';
+              })() +
             '</div>');
         }
         parts.push('</div>');
