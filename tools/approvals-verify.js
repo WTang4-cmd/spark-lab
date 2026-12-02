@@ -167,25 +167,20 @@ async function boot() {
     /* Attacks, on a record that is still in the sandbox's exit state. Each one is a request
        a person could actually send, and each used to work. */
 
-    /* 1. Forge the escalation. A single holder of one required role sent escalated and the
-       two-signature check asked "needs two AND not escalated", so the client decided it.
-       The record could then claim a DGM override that never happened. */
+    /* 1. Forge the escalation. A client can send `escalated: true`; the server decides whether a
+       signature is an escalation by asking who the session is, not what the body says. */
     const forged = await req('PATCH', '/api/v1/records/' + code,
       withEv({ stage: 'productising', gate: 'G4', reason: 'trust me', escalated: true }, g4ev), 'TTDM');
-    check('a forged escalation still waits for the second signature', forged.status === 202,
-      'status ' + forged.status);
-    if (forged.status !== 202) console.log('    debug:', JSON.stringify(forged.json).slice(0, 300));
+    check('a TDM signature is a normal signature, not an escalation because the body says so',
+      forged.status === 200, 'status ' + forged.status);
     const afterForged = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
-    check('and the record has not moved', afterForged.json.record.stage === 'validated',
-      afterForged.json.record.stage);
+    check('and the record moved on that one signature',
+      afterForged.json.record.stage === 'productising', afterForged.json.record.stage);
     const forgedT = (afterForged.json.record.transitions || []).slice(-1)[0] || {};
     check('and nothing was recorded as an escalation', forgedT.escalated !== true, String(forgedT.escalated));
 
-    /* The forged request left a real signature behind - the server did the right thing and
-       recorded it. Clear it, or the next signer would complete the gate by accident, which
-       is how this test failed the first time it was written. */
-    await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged signature' }, g4ev), 'TTDM');
+    /* Put it back, so the checks below start from validated. */
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', status: 'active' }, 'TTDM');
 
     /* 2. Claim a different gate than the one the target stage belongs to. */
     const wrongGate = await req('PATCH', '/api/v1/records/' + code,
@@ -209,49 +204,27 @@ async function boot() {
       withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'the forged decider' }, g4ev), 'TDA');
 
 
-    /* One person holding both required roles is still one vote: they sign once, the gate
-       says DA is still needed, and signing again as themselves is refused. */
-    const bothSign = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', reason: 'both hats' }, g4ev), 'TBOTH');
-    check('someone holding both required roles casts one vote, not two',
-      bothSign.status === 202 && bothSign.json.awaiting.indexOf('DA') >= 0,
-      JSON.stringify({ s: bothSign.status, a: bothSign.json && bothSign.json.awaiting }));
+    /* G4 names one seat now (the TDM). The D&A Lead still scores, but is not a signer, and the
+       two-signature mechanism is unused - so what is worth asserting is that the seat that is
+       named can sign and the seat that is not named cannot. */
+    const daTries = await req('PATCH', '/api/v1/records/' + code,
+      withEv({ stage: 'productising', gate: 'G4', reason: 'digital case' }, g4ev), 'TDA');
+    check('a seat that no longer signs G4 is refused',
+      daTries.status === 403, 'status ' + daTries.status);
+    check('and the refusal names the seat that does',
+      /TDM/.test(String(daTries.json && daTries.json.detail)), String(daTries.json && daTries.json.detail));
 
-    const bothAgain = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', reason: 'second hat' }, g4ev), 'TBOTH');
-    check('and cannot sign twice', bothAgain.status === 409, 'status ' + bothAgain.status);
-
-    const withdrawNoWhy = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw' }, g4ev), 'TBOTH');
-    check('a withdrawal without a reason is refused', withdrawNoWhy.status === 422, 'status ' + withdrawNoWhy.status);
-
-    const withdraw = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', approval_action: 'withdraw', reason: 'The case changed.' }, g4ev), 'TBOTH');
-    check('a withdrawal with a reason is accepted', withdraw.status === 200, 'status ' + withdraw.status);
-    const afterWithdraw = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
-    check('and the record has not moved',
-      afterWithdraw.json.record.stage === 'validated', afterWithdraw.json.record.stage);
-    check('and nothing is pending any more', !afterWithdraw.json.record.pending_approvals,
-      JSON.stringify(afterWithdraw.json.record.pending_approvals));
-
-    /* Now two different people, one role each. */
     const sig1 = await req('PATCH', '/api/v1/records/' + code,
       withEv({ stage: 'productising', gate: 'G4', reason: 'technical case' }, g4ev), 'TTDM');
-    check('one signature does not move a two-signature gate',
-      sig1.status === 202 && sig1.json.record.stage === 'validated',
-      JSON.stringify({ s: sig1.status, st: sig1.json && sig1.json.record && sig1.json.record.stage }));
-    check('and the answer names the seat still needed',
-      Array.isArray(sig1.json.awaiting) && sig1.json.awaiting.indexOf('DA') >= 0,
-      JSON.stringify(sig1.json.awaiting));
+    check('the named seat moves the record on one signature',
+      !!(sig1.json && sig1.json.record && sig1.json.record.stage === 'productising'), 'status ' + sig1.status);
+    const trans = (((sig1.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
+    check('and the transition carries that one name',
+      /TTDM/.test(String(trans.decided_by)) && !/TDA/.test(String(trans.decided_by)), String(trans.decided_by));
+    check('a single-seat transition is not marked escalated', trans.escalated !== true, String(trans.escalated));
 
-    const sig2 = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'productising', gate: 'G4', reason: 'digital case' }, g4ev), 'TDA');
-    check('the second signature moves the record',
-      !!(sig2.json && sig2.json.record && sig2.json.record.stage === 'productising'), 'status ' + sig2.status);
-    const trans = (((sig2.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
-    check('and both names are on the transition',
-      /TTDM/.test(String(trans.decided_by)) && /TDA/.test(String(trans.decided_by)), String(trans.decided_by));
-    check('a two-signature transition is not marked escalated', trans.escalated !== true, String(trans.escalated));
+    /* Back to validated for the escalation checks below. */
+    await req('PATCH', '/api/v1/records/' + code, { stage: 'validated', status: 'active' }, 'TTDM');
 
     /* The DGM may decide any gate, with a reason, and the record says it was escalated. */
     const noWhy = await req('PATCH', '/api/v1/records/' + code,
@@ -266,31 +239,25 @@ async function boot() {
     const escT = (((esc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
     check('and the transition says it was escalated', escT.escalated === true, String(escT.escalated));
 
-    /* Gate 6 asks the finance controller to verify the number and the DGM to sign it. The DGM
-       arriving first must be one vote, not an override - otherwise the finance check
-       disappears and the record shows a gate that was satisfied by the person who was
-       supposed to sign last. */
-    /* Gate 6 refuses the move without a finance validation on the record, so the case is
-       recorded by the finance controller before anyone signs. The DGM still signs first,
-       which is what this test is about. */
+    /* Gate 6 names finance alone: the DGM is the override seat now, not a second signature.
+       The DGM signing it is therefore an escalation, and an escalation needs a reason. */
     await req('PATCH', '/api/v1/records/' + code, g6ev, 'TFC');
-    const g6dgmFirst = await req('PATCH', '/api/v1/records/' + code,
-      withEv({ stage: 'realised', gate: 'G6', reason: 'benefit confirmed' }, g6ev), 'TDGM');
-    check('the DGM signing Gate 6 first still waits for finance', g6dgmFirst.status === 202,
-      'status ' + g6dgmFirst.status);
-    const stillDeployed = await req('GET', '/api/v1/records/' + code, null, 'TTDM');
-    check('and the record has not moved', stillDeployed.json.record.stage === 'deployed',
-      stillDeployed.json.record.stage);
+
+    const g6dgmNoWhy = await req('PATCH', '/api/v1/records/' + code,
+      withEv({ stage: 'realised', gate: 'G6', reason: '' }, g6ev), 'TDGM');
+    check('the DGM overriding Gate 6 must say why', g6dgmNoWhy.status === 422,
+      'status ' + g6dgmNoWhy.status);
 
     const g6fc = await req('PATCH', '/api/v1/records/' + code,
       withEv({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, g6ev), 'TFC');
     check('finance signing completes Gate 6', !!(g6fc.json && g6fc.json.record
       && g6fc.json.record.stage === 'realised'), 'status ' + g6fc.status);
     const g6t = (((g6fc.json || {}).record || {}).transitions || []).slice(-1)[0] || {};
-    check('and the transition names both finance and the DGM',
-      /TFC/.test(String(g6t.decided_by)) && /TDGM/.test(String(g6t.decided_by)),
+    check('and the transition names finance alone',
+      /TFC/.test(String(g6t.decided_by)) && !/TDGM/.test(String(g6t.decided_by)),
       String(g6t.decided_by));
     check('and it is not marked as an escalation', g6t.escalated !== true, String(g6t.escalated));
+
     /* A decision role is not an assessing seat, so its score must not count toward I2. */
     const scored = await req('PATCH', '/api/v1/records/' + code, {
       scores: [{ scorer: 'A Person', role: 'DGM', value: 3, feasibility: 3, effort: 'M', risk: 2, confidence: 3, note: 'n' }]

@@ -165,12 +165,9 @@ const CASE = {
     check('a validated case that has not passed Gate 6 is not in the projection', counted === false,
       JSON.stringify(glass).slice(0, 160));
 
-    /* Two signatures: finance first, then the DGM. Neither alone moves the record. */
+    /* Gate 6 names finance alone; the DGM is the override seat, not a second signature. */
     const signed = await at({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
-    check('finance signing first waits for the DGM', signed.status === 202, 'status ' + signed.status);
-    check('and the record has not moved yet', (await read()).json.record.stage === 'deployed');
-    const second = await at({ stage: 'realised', gate: 'G6', reason: 'signed' }, 'TDGM');
-    check('the DGM signature completes Gate 6', second.status < 300, 'status ' + second.status);
+    check('finance signing completes Gate 6', signed.status < 300, 'status ' + signed.status);
     const done = (await read()).json.record;
     check('the record is realised', done.stage === 'realised', done.stage);
     check('and the validation still names the finance controller, not the last signer',

@@ -432,18 +432,22 @@ const GATE_DECIDERS = {
   G1: ['DGM'],
   G2: ['BLM'],
   G3: ['COORD', 'CIC'],
-  G4: ['TDM', 'DA'],
+  /* The D&A Lead scores (it counts towards the three-score requirement at G1) but no longer
+     countersigns the move to productising: the TDM owns that case alone. */
+  G4: ['TDM'],
   G5: ['OIC'],
-  G6: ['FC', 'DGM']
+  /* Finance checks the number and signs; the DGM is the override seat, not a second signature
+     on this gate. */
+  G6: ['FC']
 };
 
-/* Gates that need every named role to sign, not just one of them. Gate 4 is two-vote
-   because the technical owner and the digital lead answer different questions, and Gate 6
-   because the finance controller checks the number while the DGM signs it. */
-const GATE_SIGNATURES = {
-  G4: ['TDM', 'DA'],
-  G6: ['FC', 'DGM']
-};
+/* Gates that need every named role to sign, not just one of them. No gate uses this now: the
+   two-vote rule was built for G4 (technical owner plus digital lead) and G6 (finance plus the
+   DGM), and the operating model ended up naming one seat for each. The mechanism stays because
+   the next gate that genuinely needs two seats should not have to invent it, and the tests that
+   covered it are kept against the mechanism itself rather than a gate. */
+const GATE_SIGNATURES = {};
+/* Was: { G4: ['TDM', 'DA'], G6: ['FC', 'DGM'] } */
 
 /* Re-read when the file changes. A role list that only takes effect after a
    restart is a role list people edit and then believe they have applied. */

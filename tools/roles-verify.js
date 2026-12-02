@@ -136,10 +136,14 @@ async function boot(port, env) {
       components: ['a'], interfaces: ['b'], architecture_note: 'n',
       tcc: { classification: 'unrestricted' } }
   }, as('DA1'));
-  /* Gate 4 needs two signatures, so one seat is accepted as a signature rather than as a move:
-     202 means the request was allowed and is waiting, 403 would mean the seat has no say. */
-  check('the D&A Lead can sign Gate 4', daStage.status === 202 || daStage.status === 200,
-    'status ' + daStage.status);
+  /* Gate 4 names the TDM alone. The D&A Lead still scores, but is no longer a signer, so this
+     asserts the refusal rather than the acceptance - the old expectation was the other way
+     round, and it is the sort of thing that quietly stops being true. */
+  check('the D&A Lead no longer signs Gate 4',
+    daStage.status === 403 || daStage.status === 409, 'status ' + daStage.status);
+  check('and the refusal says which seat signs it instead',
+    /TDM/.test(String((daStage.json && (daStage.json.detail || daStage.json.error)) || '')),
+    String(daStage.json && (daStage.json.detail || daStage.json.error)));
 
   /* --- 3. the role endpoint ------------------------------------------------ */
   const mine = await req(3931, 'GET', '/api/v1/roles', null, as('TDM1'));

@@ -179,12 +179,11 @@ const G6_EVIDENCE = {
     const storedCase = await at(G6_EVIDENCE, 'TFC');
     check('a benefit case can be stored without moving the record', storedCase.status < 300,
       'status ' + storedCase.status);
+    /* Gate 6 names finance alone now - the DGM is the override seat rather than a second
+       signature - so one finance signature is the whole gate. */
     const g6ok = await at({ stage: 'realised', gate: 'G6', reason: 'the number checks out' }, 'TFC');
-    check('finance signing first waits for the DGM', g6ok.status === 202,
-      'status ' + g6ok.status + ' ' + JSON.stringify(g6ok.json && g6ok.json.awaiting));
-    const g6second = await at({ stage: 'realised', gate: 'G6', reason: 'realised' }, 'TDGM');
-    check('the second signature moves the record', !!(g6second.json && g6second.json.record
-      && g6second.json.record.stage === 'realised'), 'status ' + g6second.status);
+    check('finance signing moves the record to realised', !!(g6ok.json && g6ok.json.record
+      && g6ok.json.record.stage === 'realised'), 'status ' + g6ok.status);
 
     const final = await req('GET', '/api/v1/records/' + code, null, 'TDGM');
     check('the record ends at realised, through all three gates', final.json && final.json.record
