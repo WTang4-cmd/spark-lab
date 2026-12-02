@@ -220,6 +220,7 @@
         ' title="' + ui.esc(label) + '" aria-label="' + ui.esc(label + ': ' + value) + '">' +
       '<span class="kpi-icon">' + ui.icon(icon || 'i-shield', 30, 1.5) + '</span>' +
       '<span class="kpi-value">' + ui.esc(String(value)) + '</span>' +
+      '<span class="kpi-tip" role="tooltip">' + ui.esc(label) + '</span>' +
     '</' + tag + '>';
   }
 

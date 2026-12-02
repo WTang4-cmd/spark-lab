@@ -46,6 +46,7 @@
         ' title="' + ui.esc(label) + '" aria-label="' + ui.esc(label + ': ' + v) + '">' +
       '<span class="kpi-icon">' + ui.icon(icon || 'i-bulb', 30, 1.5) + '</span>' +
       '<span class="kpi-value">' + ui.esc(String(v)) + '</span>' +
+      '<span class="kpi-tip" role="tooltip">' + ui.esc(label) + '</span>' +
     '</' + tag + '>';
   }
 
