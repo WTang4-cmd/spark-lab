@@ -265,8 +265,10 @@
       '<section class="wb-panel">' +
         '<p class="wb-h">The six pages ' +
           '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
-        '<p class="sbx-note">Ace writes all six sections. Paste what it returns, as text or as JSON; where it does ' +
-          'not know a number it says so, and a missing number is better than an invented one.</p>' +
+        /* "Ace" named a tool that is no longer the one in use. The instruction is about the
+           behaviour, not the product, so it does not need a name at all. */
+        '<p class="sbx-note">The assistant writes all six sections. Paste what it returns, as text or as JSON; ' +
+          'where it does not know a number it says so, and a missing number is better than an invented one.</p>' +
         /* The company AI cannot be called from here, so the page hands over a prompt built from
            the record instead. The author copies it into a tool they are allowed to use, and pastes
            the result back into the box below. */
@@ -1188,6 +1190,14 @@
       renderStageBar(state.current);
         renderSixPages(state.current);
       renderLegend(); renderKpis(); renderWorkbench(); initWorkbench();
+        /* The six pages are the document Capital needed decides on, so they sit under it in the
+           same column - not above the record as a page of their own. Runs after the workbench has
+           built its columns, because #ib-body is empty until then. */
+        (function () {
+          var left = document.querySelector('#ib-body .wb-grid > div');
+          var six = document.getElementById('ib-sixpages');
+          if (left && six && left.appendChild) left.appendChild(six);
+        })();
     }).catch(function (err) {
       $('#list').innerHTML = '<p class="sbx-note">Could not load ' + ui.esc(code) + ': ' + ui.esc(err.message) + '</p>';
     });
