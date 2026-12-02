@@ -89,13 +89,25 @@
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
   }
 
-  function renderKpis() {
-    var s = P.stats();
+  /* The four numbers are the record store's, when it has anything to say. They used to be the
+     sample data's counts no matter what, which is the sort of figure that is wrong the first time
+     somebody compares it with the list below it. Samples are a fallback for an empty portal, and
+     are labelled as samples when they are used. */
+  function renderKpis(counts) {
+    var s = counts || P.stats();
+    var sampled = !counts;
     $('#sandbox-kpis').innerHTML =
-      kpi(s.total, 'Experiments', 'in the Sandbox now', 'i-flask') +
-      kpi(s.running, 'In Progress', 'still collecting readings', 'i-hourglass') +
-      kpi(s.validated, 'Validated', 'hypothesis supported', 'i-check') +
-      kpi(s.partial + s.failed, 'Needs A Decision', 'partial or not validated', 'i-target');
+      kpi(s.total, 'Experiments', sampled ? 'sample data' : 'in the Sandbox now', 'i-flask') +
+      kpi(s.running, 'In Progress', sampled ? 'sample data' : 'still collecting readings', 'i-hourglass') +
+      kpi(s.validated, 'Validated', sampled ? 'sample data' : 'hypothesis supported', 'i-check') +
+      kpi(s.needs, 'Needs A Decision', sampled ? 'sample data' : 'closed, Gate 3 not yet recorded', 'i-target');
+    var note = document.getElementById('sandbox-kpi-note');
+    if (note) {
+      note.hidden = false;
+      note.textContent = sampled
+        ? 'No experiment has been admitted yet, so these four counts are the sample data below.'
+        : 'Counted from the record store: experiments admitted at Gate 2 and what has happened to them since.';
+    }
   }
 
   function renderFilters() {
@@ -174,9 +186,9 @@
 
             kpiNote.hidden = false;
 
-            kpiNote.textContent = 'The counts above are the four example experiments, included so the ' +
+            kpiNote.textContent = 'No experiment has been admitted yet, so these four counts are the ' +
 
-              'workbench can be walked through. Nothing has been admitted from the Foundry yet.';
+              'sample data below.';
 
           }
 
@@ -247,6 +259,20 @@
           });
 
           host.innerHTML = cards.join('');
+
+          /* The counts come from the same records the cards were built from, so the strip and the
+             list cannot disagree - which is exactly what happened when the strip read the samples. */
+          var all = [];
+          full.filter(Boolean).forEach(function (rec) {
+            (rec.experiments || []).forEach(function (x) { all.push({ rec: rec, exp: x }); });
+          });
+          renderKpis({
+            total: all.length || full.filter(Boolean).length,
+            running: all.filter(function (e) { return !e.exp.closed_at; }).length,
+            validated: all.filter(function (e) { return e.rec.stage === 'validated' ||
+              ['productising', 'deployed', 'realised'].indexOf(e.rec.stage) >= 0; }).length,
+            needs: all.filter(function (e) { return e.exp.closed_at && e.rec.stage === 'sandbox'; }).length
+          });
 
           if (note) note.textContent = cards.length
 
