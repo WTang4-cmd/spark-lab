@@ -34,12 +34,17 @@
     if (isNaN(t)) return null;
     return Math.floor((Date.now() - t) / 86400000);
   }
-  function kpi(v, label, note, icon) {
-    return '<article class="glass kpi-card reveal" data-delay="0">' +
+  /* A card that reports a number is a card people click. Each one filters the list underneath to
+     the records it counts, so "16 awaiting triage" answers "which sixteen?" in one click. */
+  function kpi(v, label, note, icon, stage) {
+    var tag = stage ? 'button' : 'article';
+    return '<' + tag + ' class="glass kpi-card reveal" data-delay="0"' +
+        (stage ? ' type="button" data-stage="' + ui.esc(stage) + '"' : '') + '>' +
       '<span class="kpi-icon">' + ui.icon(icon || 'i-bulb', 18, 1.6) + '</span>' +
       '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(v)) + '</span></span>' +
       '<span class="kpi-label">' + ui.esc(label) + '</span>' +
-      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') + '</article>';
+      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    '</' + tag + '>';
   }
 
   /* ------------------------------------------------------------------ API --- */
@@ -509,10 +514,10 @@
     var done = live.filter(function (r) { return r.stage === 'prioritised'; }).length;
     var parked = live.filter(function (r) { return r.stage === 'parked'; }).length;
     $('#inbox-kpis').innerHTML =
-      kpi(total, 'Submissions', 'collected from colleagues', 'i-bulb') +
-      kpi(fresh, 'Awaiting Triage', 'not yet scored by the panel', 'i-hourglass') +
-      kpi(done, 'Prioritised', 'advanced at Gate 1', 'i-check') +
-      kpi(parked, 'Parked', 'a recorded no is a healthy signal', 'i-box');
+      kpi(total, 'Submissions', 'collected from colleagues', 'i-bulb', 'all') +
+      kpi(fresh, 'Awaiting Triage', 'not yet scored by the panel', 'i-hourglass', 'idea') +
+      kpi(done, 'Prioritised', 'advanced at Gate 1', 'i-check', 'prioritised') +
+      kpi(parked, 'Parked', 'a recorded no is a healthy signal', 'i-box', 'parked');
   }
 
   function renderFilters() {
@@ -1326,6 +1331,16 @@
 
     if (!code) {
       render();
+      /* The four cards set the same filter as the chips. */
+      var kstrip = $('#inbox-kpis');
+      if (kstrip) kstrip.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-stage]');
+        if (!b) return;
+        state.filter = b.getAttribute('data-stage');
+        render();
+        var grid = document.getElementById('ib-grid');
+        if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
       $('#ib-filters').addEventListener('click', function (e) {
         var b = e.target.closest('[data-stage]');
         if (!b) return;
