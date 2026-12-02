@@ -248,36 +248,13 @@
      What is on the record, with a way to get each one back. The upload path existed and no page
      showed the result, so a document could be attached and then be invisible - which is worse
      than not accepting it. */
-  function renderAttachments(rec) {
-    var host = document.getElementById('ib-files');
-    if (!host) return;
-    var files = (rec && rec.files) || [];
-    var total = files.reduce(function (n, f) { return n + (Number(f.bytes) || 0); }, 0);
-
-    host.innerHTML =
-      '<section class="wb-panel">' +
-        '<p class="wb-h">Documents ' +
-          '<span class="gate2-opt">' + files.length + ' of 5 · ' +
-            (total ? (total / (1024 * 1024)).toFixed(1) + ' of 100 MB' : 'none attached') + '</span></p>' +
-        (files.length
-          ? '<div class="ib-files">' + files.map(function (f) {
-              return '<div class="ib-file">' +
-                '<a class="ib-file-name" href="./api/v1/records/' + encodeURIComponent(rec.code) +
-                  '/files/' + encodeURIComponent(f.id) + '" download>' + ui.esc(f.name) + '</a>' +
-                '<span class="ib-file-size">' + ((Number(f.bytes) || 0) / (1024 * 1024)).toFixed(1) + ' MB</span>' +
-                '<button class="ib-file-x" type="button" data-action="ib-file-remove" data-id="' +
-                  ui.esc(f.id) + '" aria-label="Remove ' + ui.esc(f.name) + '">Remove</button>' +
-              '</div>';
-            }).join('') + '</div>'
-          : '<p class="sbx-note">Nothing attached. A deck, a document or a spreadsheet, up to 60 MB ' +
-            'each and 100 MB in total. Files with macros are refused.</p>') +
-        '<div class="ib-prompt">' +
-          '<input type="file" id="ib-file-input" class="ib-photo-input" accept=".pdf,.docx,.xlsx,.pptx" />' +
-          '<label class="btn btn-ghost btn-sm" for="ib-file-input">Upload a document</label>' +
-          '<span class="ib-prompt-warn">Word, PowerPoint, Excel or PDF. Nothing with macros.</span>' +
-        '</div>' +
-      '</section>';
-  }
+  /* The documents panel used to be its own section, labelled "Documents" with an
+     "Upload a document" button, while a second section lower down called "Attachments"
+     accepted the same things through a second button. Two doors, two sets of limits that
+     disagreed (60 MB there, 100 MB here), and one of them said 100 MB while the server
+     refuses at 60. Both lists now live in one panel, built by photosPanel(); this function
+     stays as the place to put anything that is not a file. */
+  function renderAttachments() { /* merged into photosPanel */ }
 
   function renderSixPages(rec) {
     var host = document.getElementById('ib-sixpages');
@@ -734,16 +711,35 @@
       : '<p class="ib-empty-note">None attached. A photograph of the problem often decides a scoring ' +
         'argument, and one the panel can see beats one described in a field.</p>';
 
+    var files = Array.isArray(rec.files) ? rec.files : [];
+    var docRows = files.length
+      ? '<div class="ib-files">' + files.map(function (f) {
+          return '<div class="ib-file">' +
+            '<a class="ib-file-name" href="./api/v1/records/' + encodeURIComponent(rec.code) +
+              '/files/' + encodeURIComponent(f.id) + '" download>' + ui.esc(f.name) + '</a>' +
+            '<span class="ib-file-size">' + ((Number(f.bytes) || 0) / (1024 * 1024)).toFixed(1) + ' MB</span>' +
+            '<button class="ib-file-x" type="button" data-action="ib-file-remove" data-id="' +
+              ui.esc(f.id) + '" aria-label="Remove ' + ui.esc(f.name) + '">Remove</button>' +
+          '</div>';
+        }).join('') + '</div>'
+      : '';
+    var totalMb = files.reduce(function (n, f) { return n + (Number(f.bytes) || 0); }, 0) / (1024 * 1024);
+
     return '<section class="wb-panel ib-photos-panel">' +
-      '<p class="wb-h">Attachments' +
-        (ph.length ? ' <span class="gate2-req">' + ph.length + ' of 5</span>' : '') + '</p>' +
-      items +
-      (full ? '' :
+      '<p class="wb-h">Attachments ' +
+        '<span class="gate2-opt">' + ph.length + ' image(s) · ' + files.length + ' file(s)' +
+          (totalMb ? ' · ' + totalMb.toFixed(1) + ' MB' : '') + '</span></p>' +
+      items + docRows +
+      ((full && files.length >= 5) ? '' :
         '<div class="ib-photo-add">' +
           '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/*,.pdf,.docx,.xlsx,.pptx" />' +
-          '<label class="ib-photo-pick" for="ib-photo-input">Upload</label>' +
+          '<label class="ib-photo-pick" for="ib-photo-input">Add file</label>' +
           '<div id="ib-photo-stage"></div>' +
         '</div>') +
+      /* One statement of the limits, matching store.js: 20 MB for one file, 60 MB for all of
+         them. The two panels used to say 60 and 100, and the server refused at 60. */
+      '<p class="sbx-note" style="margin-top:10px">Word, PowerPoint, Excel, PDF or a photograph. ' +
+        'Images are downsized automatically. Up to 20 MB per file and 60 MB in total; nothing with macros.</p>' +
     '</section>';
   }
 
