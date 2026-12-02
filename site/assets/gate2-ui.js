@@ -514,8 +514,20 @@
           '</div>' +
 
           '<div class="field">' +
-            '<label for="g2-decided-by">Decided by <span class="gate2-req">required</span></label>' +
-            '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" placeholder="BLM, e.g. Sarah Chen" />' +
+            (function () {
+              /* The server records the decider from the session, not from this box: a typed
+                 name is discarded when there is an identity. So the box shows the identity
+                 and cannot be edited - asking somebody to type a name that will be thrown
+                 away is worse than not asking. With sign-in off there is nobody to read, and
+                 the field stays editable so a local walk-through can still record a name. */
+              var who = (window.SPARKLAB && window.SPARKLAB.identity) || {};
+              var actor = who.actor || '';
+              return '<label for="g2-decided-by">Decided by <span class="gate2-req">' +
+                  (actor ? 'recorded from your sign-in' : 'required') + '</span></label>' +
+                '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" ' +
+                  'placeholder="BLM, e.g. Sarah Chen" value="' + ui.esc(actor) + '"' +
+                  (actor ? ' readonly title="Recorded from the account you are signed in with"' : '') + ' />';
+            })() +
           '</div>' +
 
           '<div class="field">' +
