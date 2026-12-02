@@ -124,11 +124,55 @@ design/                screenshots, DGM deck, approved homepage reference
 resources and cannot be used to join or administer them — confirmed by the Linux team, who had to
 be asked twice because the answer had been assumed.
 
-Consequence worth knowing before repeating the mistake: **`SparkLab VM Admins` was created in
-Entra ID** (Source: Cloud, object id `8828a58d-4f28-4c02-b243-955b98df178a`). It is invisible in
-ADUC, cannot be found by `In: slb.com`, and does nothing for the domain join. The on-prem group
-has to be created in `dir.slb.com` by the AD team. Do not add people to the Entra group expecting
-it to grant anything on the VM.
+Consequence worth knowing before repeating the mistake: a group called **`SparkLab VM Admins`
+was created in Entra ID first** (Source: Cloud, object id `8828a58d-4f28-4c02-b243-955b98df178a`).
+It is invisible in ADUC, cannot be found by `In: slb.com`, and grants nothing on the VM. Do not add
+people to it expecting anything.
+
+**The on-prem group now exists** (created by the AD team, 2 Dec):
+
+```
+Name   SparkLab VM Admins
+Type   Group
+DN     OU=EAR-AA-30907,OU=Applications,OU=Groups,DC=DIR,DC=slb,DC=com
+Use    administrator (sudo) access on the host
+```
+
+Still open, and a domain join needs all of them:
+
+- **members** — the people who administer the host, added to that group (not the Entra one);
+- **the computer account**: pre-staged in an OU, or a join account with permission to create it,
+  plus the OU's distinguished name so the result can be checked rather than guessed;
+- **DNS on the VM pointing at the domain controllers** (below);
+- **clocks within five minutes** (below).
+
+### Where the join actually stands (3 Dec)
+
+Checked, not assumed:
+
+| Thing | State | How it was checked |
+|---|---|---|
+| DNS to the domain controllers | **Resolves** | `nslookup -type=SRV _ldap._tcp.dir.slb.com` from the Windows host |
+| Computer account `azr30907prdap01` | **Pre-staged 26 Nov, never claimed** | ADUC → Find → Computers → Entire Directory. `OperatingSystem`, `OperatingSystemVersion`, `Description` all empty and no service principal names — a joined machine fills those in |
+| Group `SparkLab VM Admins` | **Both members in it** | `Get-ADGroupMember`. But `SNagarajan11` (personal) and `adm-WTang4` (the PAM account) — see below |
+| The join itself | **Not done** | nothing to show `realm list` output |
+
+Two lessons worth keeping:
+
+- **A computer object in AD does not mean the machine joined.** Pre-staging creates the object;
+  the machine claims it at join time. Read `operatingSystem` and `servicePrincipalName`, not just
+  the presence of the object.
+- **Check DNS from the machine, not from Windows.** The SRV records resolving on a corporate
+  Windows host says nothing about a VM whose subnet may point at public resolvers.
+
+**Membership mixes two kinds of identity**, which the sudo log will show as an account rather than
+a person: `adm-WTang4` is the PAM account, checked out of the safe `named-WTang4`, while Samritha's
+`SNagarajan11` is her personal account. Decide one convention before people start using sudo.
+
+**Getting onto the box without SSH** was tried and failed: Azure Run Command's blade would not
+load and its Run button stayed disabled (the VM agent answers nothing), and the Cloud Shell icon
+opened the Entra enterprise-application page instead. The machine has to be reached by whoever
+already has an account on it until the join and sshd are settled.
 
 A domain join needs four things, and the group is only one of them:
 
@@ -151,7 +195,7 @@ so its name matters: use whatever the AD team uses for this pattern rather than 
 | Resource group | Done — `RG-30907-PROD-CX` (note: DPM **number**, not `EAR-AA-30907`) | — |
 | VNet + subnet | Done by the network team — `VNET-SINetlaaS-PROD-EAR-AA-30907-IE0001`, `subnet01-…` `10.194.40.176/28` | — |
 | VM | Built — `azr30907prdap01`, private IP `10.194.40.180`, no public IP | `SCTASK1844011` |
-| Domain join | **Blocked** — Linux team; standard tooling depends on it | — |
+| Domain join | **Group and computer account ready; the join itself is the last step.** See §7 | — |
 | DNS record | Submitted — `chg.portal.wec.slb.com → 10.194.40.180`, SINet visibility | `REQ1486077` |
 | Vulnerability scan | Ran, `NO REPORT` / pass-fail queued — the host could not be reached | job `F2894F5E…45C0D` |
 | Firewall | **Not submitted** — needs a passing scan first | draft in FireFlow |
