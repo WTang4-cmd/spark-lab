@@ -305,4 +305,4 @@ The four firewall rules, for when the scan passes:
 | PKI-L3 (`icrm@slb.com`) | Internal CA, AppViewX group membership |
 | DNS team (`dns-changes@slb.com`) | DNS records, naming guidance |
 | HHO OpsInfrastructure | Infrastructure onboarding, standard tooling, CommVault |
-| Wei Tang (WTang4) | The application, its deployment, and this document |
+| Wei Tang (WTang4) | **COORD** on the panel, and the application, its deployment and this document. Operational and commercial judgements at Gate 3 come here; technical ones go to the CIC. |

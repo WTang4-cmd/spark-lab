@@ -194,7 +194,7 @@
      corrected in one place rather than guessed at in three. */
   var JUDGE_BY_CATEGORY = {
     ai: 'CIC', automation: 'CIC',
-    operations: 'TDM', customer: 'TDM', productivity: 'TDM'
+    operations: 'COORD', customer: 'COORD', productivity: 'COORD'
   };
 
   function judgeFor(record) {
@@ -205,7 +205,7 @@
     }
     /* No category at all is the common case for older records; the operation is the default
        because that is where most of them come from. */
-    return 'TDM';
+    return 'COORD';
   }
 
   /* ----------------------------------------------------- recommendation ---- */
