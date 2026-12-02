@@ -142,8 +142,9 @@ const check = (n, p, d) => results.push({ n, p, d });
     /Decision queue/.test(await val(`document.body.textContent`)));
   check('queue: KPI strip renders four cards',
     await val(`document.querySelectorAll('#gate2-kpis .kpi-card').length`) === 4);
+  /* The page now covers the whole sandbox, so it filters by every place a record can be in it. */
   check('queue: status filters render as buttons',
-    await val(`document.querySelectorAll('#g2-filters .sbx-chip').length`) === 4);
+    await val(`document.querySelectorAll('#g2-filters .sbx-chip').length`) === 5);
   check('queue: one card per admission',
     await val(`document.querySelectorAll('#gate2-grid .gate2-card').length`) >= 4,
     await val(`document.querySelectorAll('#gate2-grid .gate2-card').length`));

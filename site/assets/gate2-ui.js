@@ -24,8 +24,19 @@
   /* The queue used to be built from this browser tab's session and from four seeded examples -
      it never read the record store. A BLM opening this page saw four ideas that were not in the
      portal at all, while the three real ones waiting for a decision were invisible here. */
-  var STAGE_STATUS = { prioritised: 'waiting', sandbox: 'admitted', parked: 'parked',
-                       validated: 'admitted', productising: 'admitted' };
+  /* The page covers the whole sandbox, so the status of a record is where it sits in it:
+     waiting to be admitted, running an experiment, ready for validation, or finished. */
+  var STAGE_STATUS = { prioritised: 'waiting', sandbox: 'running', parked: 'ended',
+                       validated: 'checking', productising: 'checking',
+                       deployed: 'ended', realised: 'ended', rejected: 'ended' };
+
+  function sandboxStatus(rec) {
+    var status = STAGE_STATUS[rec.stage] || 'waiting';
+    if (rec.stage !== 'sandbox') return status;
+    var exps = rec.experiments || [];
+    var closed = exps.some(function (e) { return e && e.closed_at; });
+    return closed ? 'checking' : 'running';
+  }
 
   function evidenceFromRecord(rec) {
     var d = (rec && rec.derived) || {};
@@ -77,7 +88,7 @@
       kind: 'record',
       record: rec,
       exit: exit,
-      status: STAGE_STATUS[rec.stage] || 'waiting',
+      status: sandboxStatus(rec),
       decision: decisionFromRecord(rec),
       prep: (window.SPARKLAB_GATE2 && window.SPARKLAB_GATE2.prepare)
         ? window.SPARKLAB_GATE2.prepare(evidenceFromRecord(rec))
@@ -234,9 +245,10 @@
     var count = function (k) { return list.filter(function (x) { return k === 'all' || x.status === k; }).length; };
     var groups = [
       { key: 'all', label: 'All' },
-      { key: 'waiting', label: 'Awaiting Decision' },
-      { key: 'admitted', label: 'Admitted' },
-      { key: 'parked', label: 'Parked' }
+      { key: 'waiting', label: 'Waiting for a decision' },
+      { key: 'running', label: 'In experiment' },
+      { key: 'checking', label: 'Awaiting validation' },
+      { key: 'ended', label: 'Finished' }
     ];
     $('#g2-filters').innerHTML = groups.map(function (g) {
       return '<button class="sbx-chip" type="button" data-status="' + g.key + '" aria-pressed="' +
@@ -286,8 +298,10 @@
 
         '<div class="gate2-status">' +
           '<span class="exp-outcome" data-outcome="' +
-            (it.status === 'admitted' ? 'validated' : it.status === 'parked' ? 'failed' : 'running') + '">' +
-            (it.status === 'admitted' ? 'Admitted To Sandbox' : it.status === 'parked' ? 'Parked' : 'Awaiting Decision') +
+            (it.status === 'checking' ? 'validated' : it.status === 'ended' ? 'failed' : 'running') + '">' +
+            (it.status === 'waiting' ? 'Waiting for a decision'
+              : it.status === 'running' ? 'In experiment'
+              : it.status === 'checking' ? 'Awaiting validation' : 'Finished') +
           '</span>' +
           (it.status === 'waiting'
             ? '<span class="gate2-sla" data-sla="' + ui.esc(slaClass) + '">' + ui.esc(it.sla.label) + '</span>'
@@ -323,8 +337,15 @@
 
         '<div class="exp-foot">' +
           '<span class="exp-meta">Submitted ' + ui.esc(new Date(it.submitted_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })) + '</span>' +
-          '<a class="exp-link" href="./gate2.html?a=' + encodeURIComponent(it.code) + '">' +
-            (it.status === 'waiting' ? 'Review and decide' : 'Open record') + ' ' +
+          /* Each card goes where its next action is: a decision here, an experiment on the
+             record page, a validation at Gate 3, and a finished record to its own page. */
+          '<a class="exp-link" href="' + (
+              it.status === 'waiting' ? './gate2.html?a=' + encodeURIComponent(it.code)
+            : it.status === 'checking' ? './gate3.html?e=' + encodeURIComponent(it.code)
+            : './inbox.html?code=' + encodeURIComponent(it.code)) + '">' +
+            (it.status === 'waiting' ? 'Review and decide'
+              : it.status === 'running' ? 'Open the experiment'
+              : it.status === 'checking' ? 'Validate it at Gate 3' : 'Open record') + ' ' +
             '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg>' +
           '</a>' +
         '</div>' +
