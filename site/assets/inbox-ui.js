@@ -162,6 +162,13 @@
     if (!rec) { host.innerHTML = ''; return; }
 
     var inSandbox = rec.stage === 'sandbox';
+    /* Who may write here: the person running the experiment. Everyone else reads it. Until
+       sign-in is switched on there is no identity, and an unidentified page has to assume the
+       person in front of it is the owner - the server refuses the write either way. */
+    var me = (window.SPARKLAB && window.SPARKLAB.identity && window.SPARKLAB.identity.actor) || null;
+    var owners = [rec.owner_id, (rec.decision && rec.decision.sandbox_engineer),
+                  rec.next_step_by, rec.created_by].filter(Boolean);
+    var canEdit = !me || owners.indexOf(me) >= 0;
     var exps = rec.experiments || [];
     var readings = rec.readings || [];
     var kpis = rec.kpis || [];
@@ -238,7 +245,7 @@
 
     /* Where the owner says what happens next. Without it the bar had to guess from the state,
        which is how a page ends up telling an audience a plan nobody made. */
-    if (!closed) {
+    if (!closed && canEdit) {
       parts.push('<div class="ib-next-step">' +
         '<label for="ib-next-step">What happens next</label>' +
         '<input class="wb-metric-input" id="ib-next-step" maxlength="160" ' +
@@ -286,7 +293,7 @@
           }).join('') + '</div>');
         }
 
-        if (open) {
+        if (open && canEdit) {
           parts.push('<div class="ib-score-form" style="margin-top:12px">' +
             '<div class="ib-field"><label for="ib-run-params">Parameters</label>' +
               '<input class="wb-metric-input" id="ib-run-params" maxlength="80" placeholder="what was run" /></div>' +
@@ -304,13 +311,11 @@
             '<div class="wb-actions" style="margin-top:10px">' +
               '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-run-add" data-exp="' + ui.esc(x.id) + '">Add a run</button>' +
               (kpis.length ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-read-add" data-exp="' + ui.esc(x.id) + '">Record the reading</button>' : '') +
-              /* A Gate 3 recommendation cannot be computed here: it is derived from a validation
-                 record, which does not exist until this experiment is closed, and asking for one
-                 now answers "no run has been recorded yet" about an experiment that has three.
-                 Rather than show a verdict that is about an empty record, the button says what it
-                 does. */
-              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
-              '<span class="ib-exp-verdict">Closing sends it to Gate 3, which grades it.</span>' +
+              /* Closing is not deciding: Gate 3 grades what the readings show. The sentence that
+                 said so is behind the button's title, where the reader who wonders will look. */
+              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" ' +
+                'data-exp="' + ui.esc(x.id) + '" ' +
+                'title="Closing records what happened. Gate 3 decides whether it worked.">Close the experiment</button>' +
             '</div>');
         }
         parts.push('</div>');
@@ -343,9 +348,7 @@
         }).join('') + '</tbody></table>');
     }
 
-    parts.push('<p class="wb-disclaimer">Closing the experiment records what happened. It does not ' +
-      'decide whether it worked — Gate 3 does, and the recommendation there is computed from these ' +
-      'readings first.</p></section>');
+    parts.push('</section>');
     host.innerHTML = parts.join('');
   }
 

@@ -484,7 +484,26 @@
   text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
   color: var(--ink-400, #5a6272); padding: 6px 8px; border-bottom: 1px solid rgba(10,16,32,.08);
 }
+/* The header is a header: tinted, blue, and separated from the data by a rule, so the eye finds
+   the columns without reading them. The first column is the thing being measured and carries the
+   weight; everything else is a number to compare it against. */
+.ib-exp-kpis thead th, .ib-exp-progress thead th {
+  background: rgba(37, 99, 235, .07);
+  color: var(--brand-700, #0b2f6b);
+  border-bottom: 1px solid rgba(37, 99, 235, .25);
+  padding-top: 7px; padding-bottom: 7px;
+}
+.ib-exp-kpis thead th:first-child, .ib-exp-progress thead th:first-child { border-top-left-radius: 6px; }
+.ib-exp-kpis thead th:last-child, .ib-exp-progress thead th:last-child { border-top-right-radius: 6px; }
 .ib-exp-kpis td, .ib-exp-progress td { padding: 7px 8px; border-bottom: 1px solid rgba(10,16,32,.06); }
+.ib-exp-kpis td:first-child, .ib-exp-progress td:first-child {
+  font-weight: 600; color: var(--ink-900, #0a1020);
+  border-left: 2px solid rgba(37, 99, 235, .35);
+}
+.ib-exp-progress td:nth-child(4) { color: var(--ink-900, #0a1020); }
+
+/* The run id is a reference, not a title: small, monospaced, quiet. */
+.ib-exp-run span:first-child { font-size: 11px; color: var(--ink-400, #6b7580); font-variant-numeric: tabular-nums; }
 .ib-exp-verdict { font-size: 11.5px; color: var(--ink-500, #5a6272); align-self: center; }
 
 /* Capital needed, on its own row under the attachments: a number and a button. */
