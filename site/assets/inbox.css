@@ -466,6 +466,27 @@
 .ib-band.is-on { color: #fff; background: var(--brand-600, #1d4ed8); border-color: transparent; }
 .ib-band-marker { font-size: 11px; color: var(--ink-400, #6b7580); }
 
+/* The running-experiment bar: where it is, how long it has been there, what is next. */
+.ib-exp-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  margin: 22px 0 0; padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+.ib-exp-bar-stage { font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-700, #0b2f6b); }
+.ib-exp-bar-day { font-size: 12.5px; color: var(--ink-700); }
+.ib-exp-bar-next { font-size: 12.5px; color: var(--ink-500, #5a6272); margin-left: auto; }
+.ib-exp-spec { padding: 14px 0 2px; }
+.ib-exp-hyp { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: var(--ink-800); }
+.ib-exp-kpis, .ib-exp-progress { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ib-exp-kpis th, .ib-exp-progress th {
+  text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-400, #5a6272); padding: 6px 8px; border-bottom: 1px solid rgba(10,16,32,.08);
+}
+.ib-exp-kpis td, .ib-exp-progress td { padding: 7px 8px; border-bottom: 1px solid rgba(10,16,32,.06); }
+.ib-exp-verdict { font-size: 11.5px; color: var(--ink-500, #5a6272); align-self: center; }
+
 /* Capital needed, on its own row under the attachments: a number and a button. */
 .ib-capex-panel .ib-capex { display: flex; align-items: center; gap: 10px; }
 .ib-capex-panel .ib-capex-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-400, #6b7580); }

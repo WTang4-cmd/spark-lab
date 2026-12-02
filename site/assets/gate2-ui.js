@@ -208,13 +208,17 @@
     });
   }
 
-  function kpi(value, label, note, icon) {
-    return '<article class="glass kpi-card reveal" data-delay="0">' +
+  /* A card that only reports is a card the reader tries to click. Each one carries the filter it
+     sets, and the queue below shows that place. */
+  function kpi(value, label, note, icon, status) {
+    var tag = status ? 'button' : 'article';
+    return '<' + tag + ' class="glass kpi-card reveal" data-delay="0"' +
+        (status ? ' type="button" data-kpi-filter="' + ui.esc(status) + '"' : '') + '>' +
       '<span class="kpi-icon">' + ui.icon(icon || 'i-shield', 18, 1.6) + '</span>' +
       '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(value)) + '</span></span>' +
       '<span class="kpi-label">' + ui.esc(label) + '</span>' +
       (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
-    '</article>';
+    '</' + tag + '>';
   }
 
   function renderLegend() {
@@ -233,11 +237,15 @@
     var waiting = list.filter(function (x) { return x.status === 'waiting'; });
     var overdue = waiting.filter(function (x) { return x.sla.status === 'overdue'; });
     var decided = list.filter(function (x) { return x.status !== 'waiting'; });
+    /* The four boxes are the four places a record can be in this stage, and each one filters the
+       queue to that place. They used to count "past the 10-day SLA", which is a phrase only the
+       person who wrote the rule understands. */
+    var by = function (k) { return list.filter(function (x) { return x.status === k; }).length; };
     $('#gate2-kpis').innerHTML =
-      kpi(waiting.length, 'Awaiting Decision', 'submitted for Sandbox admission', 'i-hourglass') +
-      kpi(overdue.length, 'Past The 10-Day SLA', 'no decision recorded yet', 'i-clock') +
-      kpi(list.filter(function (x) { return x.status === 'admitted'; }).length, 'Admitted', 'cleared for Sandbox', 'i-check') +
-      kpi(decided.length, 'Decisions Recorded', 'each with a name and a reason', 'i-doc');
+      kpi(by('waiting'), 'Waiting for a decision', 'submitted for Sandbox admission', 'i-hourglass', 'waiting') +
+      kpi(by('running'), 'In experiment', 'running in the sandbox now', 'i-flask', 'running') +
+      kpi(by('checking'), 'Awaiting validation', 'experiment closed, Gate 3 next', 'i-target', 'checking') +
+      kpi(by('ended'), 'Finished', 'parked, or past the sandbox', 'i-check', 'ended');
   }
 
   function renderFilters() {
@@ -746,6 +754,16 @@
     renderKpis();
     renderFilters();
     renderQueue();
+    /* The four cards and the chips set the same filter. */
+    $('#gate2-kpis').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-kpi-filter]');
+      if (!b) return;
+      state.filter = b.getAttribute('data-kpi-filter');
+      renderFilters();
+      renderQueue();
+      var q = document.getElementById('queue');
+      if (q && q.scrollIntoView) q.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     $('#g2-filters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-status]');
       if (!b) return;

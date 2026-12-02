@@ -169,8 +169,59 @@
     if (!inSandbox && !exps.length) { host.innerHTML = ''; return; }
 
     var parts = [];
+
+    /* The bar a person needs at the top of a running experiment: how long it has been going,
+       against how long it was admitted for, and what the next action is. */
+    var entered = rec.stage_entered_at || rec.updated_at || rec.created_at;
+    var day = entered ? Math.max(1, Math.round((Date.now() - Date.parse(entered)) / 86400000)) : null;
+    /* The period is written by a person ("six weeks", "8 Weeks"), so both spellings are read:
+       a number if there is one, otherwise the word. */
+    var WORDS = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9,
+                  ten:10, eleven:11, twelve:12 };
+    var durText = String((rec.derived || {}).duration || '').toLowerCase();
+    var weeks = Number((durText.match(/[0-9]+(\.[0-9]+)?/) || [])[0]);
+    if (!isFinite(weeks)) {
+      Object.keys(WORDS).forEach(function (w) {
+        if (!isFinite(weeks) && durText.indexOf(w) >= 0) weeks = WORDS[w];
+      });
+    }
+    var total = isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null;
+    var closed = exps.some(function (x) { return x && x.closed_at; });
+    var nextStep = !exps.length ? 'start the experiment'
+      : closed ? 'Gate 3 decides whether it worked'
+      : (readings.length ? 'record another result, or close the experiment' : 'record the first result');
+    var owner = rec.owner_id || (rec.decision && rec.decision.sandbox_engineer) || null;
+
+    parts.push('<section class="ib-exp-bar">' +
+      '<span class="ib-exp-bar-stage">Sandbox</span>' +
+      (day ? '<span class="ib-exp-bar-day">day ' + day + (total ? ' of ' + total : '') + '</span>' : '') +
+      '<span class="ib-exp-bar-next">next: ' + ui.esc(nextStep) + (owner ? ' (' + ui.esc(owner) + ')' : '') + '</span>' +
+      '</section>');
+
     parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
       '<span class="gate2-opt">' + (inSandbox ? 'this is what Gate 3 will judge' : 'closed') + '</span></p>');
+
+    /* What was admitted, read back from Gate 2. Read-only, because the question cannot change
+       once the experiment has started - a moved target is how a test passes itself. */
+    var admittedHyp = (exps[0] && exps[0].hypothesis) || rec.hypothesis;
+    if (admittedHyp) {
+      parts.push('<div class="ib-exp-spec">');
+      parts.push('<p class="wb-sub">What we are testing</p>');
+      parts.push('<p class="ib-exp-hyp">' + ui.esc(admittedHyp) + '</p>');
+      if (kpis.length) {
+        parts.push('<table class="ib-exp-kpis"><thead><tr>' +
+          '<th>Indicator</th><th>Baseline</th><th>Target</th><th>Unit</th><th>Direction</th></tr></thead><tbody>' +
+          kpis.map(function (k) {
+            return '<tr><td>' + ui.esc(k.name) + '</td><td>' + ui.esc(String(k.baseline)) + '</td>' +
+              '<td>' + ui.esc(String(k.target)) + '</td><td>' + ui.esc(k.unit) + '</td>' +
+              '<td>' + (k.direction === 'up' ? '↑ higher is better' : '↓ lower is better') + '</td></tr>';
+          }).join('') + '</tbody></table>');
+      }
+      if ((rec.derived || {}).smallest_experiment) {
+        parts.push('<p class="sbx-note">Smallest proving experiment: ' + ui.esc(rec.derived.smallest_experiment) + '</p>');
+      }
+      parts.push('</div>');
+    }
 
     if (!exps.length) {
       parts.push('<p class="sbx-note">No experiment yet. State what would prove this wrong; Gate 3 ' +
@@ -214,7 +265,16 @@
             '<div class="wb-actions" style="margin-top:10px">' +
               '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-run-add" data-exp="' + ui.esc(x.id) + '">Add a run</button>' +
               (kpis.length ? '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-read-add" data-exp="' + ui.esc(x.id) + '">Record the reading</button>' : '') +
-              '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
+              (function () {
+                /* What the readings already say, next to the button that acts on them. The owner
+                   writes the judgement; this only tells them what the evidence looks like. */
+                var verdict = null;
+                if (window.SPARKLAB_GATE3 && window.SPARKLAB_GATE3.assess) {
+                  try { verdict = window.SPARKLAB_GATE3.assess(rec).recommendation; } catch (e) { verdict = null; }
+                }
+                return '<button class="btn btn-primary btn-sm" type="button" data-action="ib-exp-close" data-exp="' + ui.esc(x.id) + '">Close the experiment</button>' +
+                  (verdict ? '<span class="ib-exp-verdict">the readings suggest: ' + ui.esc(verdict.label) + '</span>' : '');
+              })() +
             '</div>');
         }
         parts.push('</div>');
@@ -222,15 +282,29 @@
     }
 
     if (readings.length) {
-      parts.push('<p class="wb-h" style="margin-top:16px">What it measured</p>' +
-        '<div class="ib-readings">' + readings.map(function (r) {
+      /* The body of the page: each reading against the baseline it started from and the target it
+         was admitted with, so "did it work" is readable without doing arithmetic in your head. */
+      parts.push('<p class="wb-h" style="margin-top:16px">Progress</p>' +
+        '<table class="ib-exp-progress"><thead><tr>' +
+          '<th>Indicator</th><th>Baseline</th><th>Target</th><th>Reading</th><th>Move</th><th>Recorded by</th>' +
+        '</tr></thead><tbody>' + readings.map(function (r) {
           var k = kpis.filter(function (x) { return x && x.id === r.kpi_id; })[0] || {};
-          var target = k.target != null ? ' (target ' + k.target + ' ' + ui.esc(k.unit) + ')' : '';
-          return '<div class="ib-reading"><span>' + ui.esc(k.name || r.kpi_id) + '</span>' +
-            '<strong>' + ui.esc(String(r.value)) + ' ' + ui.esc(r.unit) + '</strong>' +
-            '<span class="ib-reading-t">' + ui.esc(target.trim()) + '</span>' +
-            '<span class="ib-reading-by">' + ui.esc(r.by || '') + '</span></div>';
-        }).join('') + '</div>');
+          var moved = (k.baseline != null && r.value != null)
+            ? (Number(r.value) - Number(k.baseline)) : null;
+          var toward = null;
+          if (moved != null && k.target != null) {
+            var needed = Number(k.target) - Number(k.baseline);
+            toward = (needed === 0) ? 'at target'
+              : ((moved >= 0) === (needed >= 0) ? 'towards target' : 'away from target');
+          }
+          return '<tr><td>' + ui.esc(k.name || r.kpi_id) + '</td>' +
+            '<td>' + ui.esc(String(k.baseline != null ? k.baseline : '—')) + '</td>' +
+            '<td>' + ui.esc(String(k.target != null ? k.target : '—')) + ' ' + ui.esc(k.unit || r.unit) + '</td>' +
+            '<td><strong>' + ui.esc(String(r.value)) + ' ' + ui.esc(r.unit) + '</strong></td>' +
+            '<td>' + (moved == null ? '—'
+              : (moved > 0 ? '+' : '') + moved + (toward ? ' · ' + toward : '')) + '</td>' +
+            '<td>' + ui.esc(r.by || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>');
     }
 
     parts.push('<p class="wb-disclaimer">Closing the experiment records what happened. It does not ' +
