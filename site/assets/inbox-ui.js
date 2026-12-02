@@ -708,8 +708,7 @@
               '" aria-label="Remove this photograph">&times;</button>' +
           '</li>';
         }).join('') + '</ul>'
-      : '<p class="ib-empty-note">None attached. A photograph of the problem often decides a scoring ' +
-        'argument, and one the panel can see beats one described in a field.</p>';
+      : '<p class="ib-empty-note">None attached.</p>';
 
     var files = Array.isArray(rec.files) ? rec.files : [];
     var docRows = files.length
@@ -736,10 +735,9 @@
           '<label class="ib-photo-pick" for="ib-photo-input">Add file</label>' +
           '<div id="ib-photo-stage"></div>' +
         '</div>') +
-      /* One statement of the limits, matching store.js: 20 MB for one file, 60 MB for all of
-         them. The two panels used to say 60 and 100, and the server refused at 60. */
-      '<p class="sbx-note" style="margin-top:10px">Word, PowerPoint, Excel, PDF or a photograph. ' +
-        'Images are downsized automatically. Up to 20 MB per file and 60 MB in total; nothing with macros.</p>' +
+      /* No rules paragraph. A file that is too big or the wrong type gets one message at the
+         moment it is refused; printing the whole policy above the button makes people read a
+         contract to attach a photograph. */
     '</section>';
   }
 
@@ -843,8 +841,8 @@
         'Word, PowerPoint, Excel or PDF. Pictures can be attached too.');
       return;
     }
-    /* Sixty megabytes for one file, because a deck with images is routinely twenty to thirty and
-       sometimes fifty. Refusing the artefact people actually have is not a control. */
+    /* Twenty megabytes for one file: a deck with images is routinely ten to twenty, so this
+       refuses only what nothing else in the portal would accept either. */
     if (file.size > 20 * 1024 * 1024) {
       ui.toast('That file is too large',
         Math.round(file.size / (1024 * 1024)) + 'MB; the limit is 20MB for one file.');
