@@ -192,7 +192,7 @@
 }
 .g2-kpi-table td { padding: 6px 8px; border-bottom: 1px solid rgba(10, 16, 32, 0.06); }
 .g2-kpi-table input, .g2-kpi-table select { width: 100%; }
-.g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.g2-p-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: nowrap; align-items: center; }
 /* The proposal summary card is stretched to its column, so the five rows ended well above the
    card's bottom edge and left a strip of nothing under the last row. The rows take the space
    instead: same content, spread over the card, so the card ends where its border says it does. */
@@ -208,7 +208,41 @@
 
 /* The direction select clipped "↓ lower is better" to "↓ lower". A control that has to be
    opened to be understood is not a label. */
-#g2-body .g2-kpi-table select[data-k="direction"] { min-width: 148px; }
+/* Column widths, stated once. Without them the table gave the direction select 148px and
+   squeezed the numeric columns until "baseline" and "target" were clipped to "baselir" and
+   "targe" - placeholders that read as broken text. */
+#g2-body .g2-kpi-table { table-layout: fixed; }
+#g2-body .g2-kpi-table th:nth-child(1), #g2-body .g2-kpi-table td:nth-child(1) { width: 29%; }
+#g2-body .g2-kpi-table th:nth-child(2), #g2-body .g2-kpi-table td:nth-child(2) { width: 13%; }
+#g2-body .g2-kpi-table th:nth-child(3), #g2-body .g2-kpi-table td:nth-child(3) { width: 14%; }
+#g2-body .g2-kpi-table th:nth-child(4), #g2-body .g2-kpi-table td:nth-child(4) { width: 15%; }
+#g2-body .g2-kpi-table th:nth-child(5), #g2-body .g2-kpi-table td:nth-child(5) { width: 18%; }
+#g2-body .g2-kpi-table th:nth-child(6), #g2-body .g2-kpi-table td:nth-child(6) { width: 10%; }
+#g2-body .g2-kpi-table select[data-k="direction"] { min-width: 0; }
+
+/* A red asterisk for a required field, and a small ? for anything that explains the form.
+   The page had four paragraphs of guidance and the word "required" spelled out three times;
+   both are now something you can open, not something you have to read first. */
+.req-mark { color: #c0281c; font-weight: 700; margin-left: 2px; }
+.wb-h-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.g2-help { margin: 0; display: inline-flex; vertical-align: middle; }
+.g2-help > summary {
+  list-style: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; border-radius: 50%;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  color: var(--brand-600, #1d4ed8);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: #fff;
+}
+.g2-help > summary::-webkit-details-marker { display: none; }
+.g2-help[open] > summary { background: var(--brand-600, #1d4ed8); color: #fff; border-color: transparent; }
+/* the paragraph opens below the heading, not inside it */
+.g2-help[open] { display: block; }
+.g2-help p {
+  margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-500, #5a6272);
+  max-width: 62ch;
+}
 
 /* The two columns end where their content ends, which left one card visibly shorter than the
    other and the page looking unfinished. Stretching them makes the two cards the same height,

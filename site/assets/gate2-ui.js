@@ -367,13 +367,13 @@
      was clipped to "What is measu" - unreadable, and it pushed the columns apart. */
       indicatorCell(kk.name) +
       cell('unit', kk.unit, 'placeholder="unit" maxlength="20"') +
-      cell('baseline', kk.baseline, 'type="number" step="any" placeholder="baseline"') +
+      cell('baseline', kk.baseline, 'type="number" step="any" placeholder="base" title="Baseline"') +
       cell('target', kk.target, 'type="number" step="any" placeholder="target"') +
       /* The arrow says which way is better, and the word says what that means. "down" alone
          reads like a description of the value, not a judgement about it. */
       '<td><select class="wb-metric-input" data-k="direction" title="Which direction is better">' +
-        '<option value="down"' + (kk.direction === 'up' ? '' : ' selected') + '>↓ lower is better</option>' +
-        '<option value="up"' + (kk.direction === 'up' ? ' selected' : '') + '>↑ higher is better</option>' +
+        '<option value="down"' + (kk.direction === 'up' ? '' : ' selected') + '>↓ lower</option>' +
+        '<option value="up"' + (kk.direction === 'up' ? ' selected' : '') + '>↑ higher</option>' +
       '</select></td>' +
       '<td><button class="btn btn-ghost btn-sm" type="button" data-action="g2-kpi-remove">Remove</button></td>' +
     '</tr>';
@@ -406,10 +406,15 @@
     }).join('');
 
     return '<section class="wb-panel" id="g2-proposal">' +
-      '<p class="wb-h">The proposal Gate 2 decides on ' +
-        '<span class="gate2-opt">written to the record</span></p>' +
-      '<p class="sbx-note">The gate cannot admit a record that does not say what will be measured. ' +
-        'Saving here writes to the record, so the decision below is a decision about something.</p>' +
+      /* The ? sits inside the heading, where the reader is already looking, instead of on a
+         line of its own above the first field. */
+      /* A div, not a p: the browser closes a p at a details element, which put the ? on a line
+         of its own above the first field. */
+      '<div class="wb-h wb-h-row">The proposal Gate 2 decides on ' +
+        '<span class="gate2-opt">written to the record</span>' +
+        '<details class="g2-help"><summary aria-label="Why these fields">?</summary>' +
+          '<p>A record cannot be admitted if it does not say what will be measured. Saving here ' +
+          'writes to the record, so the decision below is a decision about something.</p></details></div>' +
       fields +
       '<p class="wb-h" style="margin-top:18px">Indicators</p>' +
       '<table class="g2-kpi-table"><thead><tr>' +
@@ -476,12 +481,13 @@
       decisionPanel =
         '<section class="wb-panel">' +
           '<p class="wb-h">BLM decision</p>' +
-          '<div class="gate2-readiness" data-rec="' + ui.esc(prep.recommendation.key) + '">' +
+          '<div class="gate2-readiness" data-rec="' + ui.esc(prep.recommendation.key) + '" ' +
+            'title="A readiness statement, not a decision. The decision below belongs to the BLM.">' +
             '<span class="gate2-rec-key">Spark Lab readiness</span>' +
             '<span class="gate2-rec-val">' + ui.esc(prep.recommendation.label) + '</span>' +
             '<span class="gate2-rec-note">' + ui.esc(prep.recommendation.reason) + '</span>' +
           '</div>' +
-          '<p class="gate2-advisory">This is a readiness statement, not a decision. The decision below belongs to the BLM.</p>' +
+          '<p class="gate2-advisory">Readiness, not a decision.</p>' +
 
           '<div class="field" style="margin-top:16px">' +
             '<label>Decision</label>' +
@@ -522,8 +528,9 @@
                  the field stays editable so a local walk-through can still record a name. */
               var who = (window.SPARKLAB && window.SPARKLAB.identity) || {};
               var actor = who.actor || '';
-              return '<label for="g2-decided-by">Decided by <span class="gate2-req">' +
-                  (actor ? 'recorded from your sign-in' : 'required') + '</span></label>' +
+              return '<label for="g2-decided-by">Decided by <span class="req-mark" ' +
+                  'title="Required" aria-label="required">*</span>' +
+                  (actor ? ' <span class="gate2-opt">from your sign-in</span>' : '') + '</label>' +
                 '<input id="g2-decided-by" class="wb-metric-input" type="text" maxlength="80" ' +
                   'placeholder="BLM, e.g. Sarah Chen" value="' + ui.esc(actor) + '"' +
                   (actor ? ' readonly title="Recorded from the account you are signed in with"' : '') + ' />';
@@ -531,7 +538,7 @@
           '</div>' +
 
           '<div class="field">' +
-            '<label for="g2-reason">Reason <span class="gate2-req">required — this is the audit trail</span></label>' +
+            '<label for="g2-reason">Reason <span class="req-mark" title="Required" aria-label="required">*</span></label>' +
             '<textarea id="g2-reason" class="wb-textarea" rows="3" maxlength="500" ' +
               'placeholder="Why this decision, in a sentence someone can read a year from now."></textarea>' +
           '</div>' +
@@ -545,8 +552,9 @@
             '<span class="wb-actions-key">Gate 2 Actions</span>' +
             '<button class="btn btn-primary btn-sm" type="button" data-action="g2-record">Record Decision</button>' +
           '</div>' +
-          '<p class="wb-disclaimer">Recording a decision does not deploy anything. Parked ideas keep their record ' +
-            'and can return to prioritisation with new evidence.</p>' +
+          '<details class="g2-help"><summary aria-label="What recording a decision does">?</summary>' +
+            '<p>Recording a decision does not deploy anything. Parked ideas keep their record and can ' +
+            'return to prioritisation with new evidence.</p></details>' +
         '</section>';
     }
 
