@@ -112,7 +112,7 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('an unmeasurable metric is not graded as failure', rules.unmeasurableNotFailed === 'running', rules.unmeasurableNotFailed);
 
   check('list: route /sandbox serves the workbench page',
-    /Experiment Workbench/.test(await val(`document.title + ' ' + document.body.textContent.slice(0,400)`)));
+    /Sandbox overview/.test(await val(`document.title + ' ' + document.body.textContent.slice(0,400)`)));
   check('list: KPI strip renders four cards',
     await val(`document.querySelectorAll('#sandbox-kpis .kpi-card').length`) === 4);
   check('list: outcome filters render with counts',
