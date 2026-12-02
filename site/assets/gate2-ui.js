@@ -577,7 +577,7 @@
           renderProposal() +
         '</div>' +
         '<div>' + decisionPanel +
-          /* The readiness statement says "Needs Domain Review" and this list is the reason:
+          /* The readiness statement names one below-the-bar item and this list is the reason:
              one row per evidence item with the level it reached. It sat at the bottom of the
              proposal column, where it read as an appendix to a form, and left the two columns
              ending at different heights. Beside the decision it explains it. */

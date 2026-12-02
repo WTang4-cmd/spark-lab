@@ -39,7 +39,7 @@
       ['Foundry Recommendation', record.derived && record.derived.gate1 ? record.derived.gate1.readiness.label : '—'],
       ['Strategic Alignment', record.priority_id],
       ['Suggested Stage', record.derived ? record.derived.suggested_stage : 'Sandbox'],
-      ['Owner Status', 'Unassigned — the domain owner names the pilot owner at Gate 2'],
+      ['Owner Status', 'Unassigned — the business line manager names the pilot owner at Gate 2'],
       ['Created Date', dateShort(record.stage_entered_at || new Date().toISOString())],
       ['Innovation Code', record.code]
     ];
@@ -246,7 +246,7 @@
         showStep('#sandbox-pack');
         ui.toast('Submitted for sandbox review',
           admission.code + ' · recommendation: ' + admission.recommendation.label +
-          '. Domain owner sign-off at Gate 2 is still required.');
+          '. Business line manager sign-off at Gate 2 is still required.');
         return;
       }
 

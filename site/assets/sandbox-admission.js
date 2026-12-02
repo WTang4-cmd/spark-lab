@@ -242,7 +242,7 @@
         foundry_recommendation: gate1 ? gate1.readiness.label : '',
         strategic_alignment: record ? record.priority_id : '',
         suggested_stage: record && record.derived ? record.derived.suggested_stage : '',
-        owner_status: 'Unassigned — the domain owner names the pilot owner at Gate 2',
+        owner_status: 'Unassigned — the business line manager names the pilot owner at Gate 2',
         created_date: record && record.stage_entered_at ? record.stage_entered_at : new Date().toISOString(),
         innovation_code: record ? record.code : ''
       },

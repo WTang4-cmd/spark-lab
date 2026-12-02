@@ -67,7 +67,10 @@
   var RECOMMENDATION = {
     admit:  { key: 'admit',  label: 'Ready To Admit' },
     defer:  { key: 'defer',  label: 'Evidence Incomplete' },
-    review: { key: 'review', label: 'Needs Domain Review' }
+    /* Not 'Needs Domain Review': at WEC the word domain already names the LWD interpretation
+       and technical sales role, so the label read as 'those three people must review this' -
+       an action nobody had asked for. It is a finding, not a task. */
+    review: { key: 'review', label: 'One item below the bar' }
   };
 
   function esc(s) { return String(s == null ? '' : s); }
