@@ -94,6 +94,10 @@
       </aside>
     </div>
     <div class="kpi-strip" id="sandbox-kpis" aria-label="Sandbox key metrics"><!-- rendered --></div>
+    <!-- Where the counts come from. The four numbers are the example experiments; the live
+         list further down is empty until Gate 2 admits something, and a reader who sees both
+         without this line concludes the page disagrees with itself. -->
+    <p class="sbx-note" id="sandbox-kpi-note" hidden></p>
   </section>
 
   <!-- Ideas that have reached the sandbox, read from the record store rather than from
@@ -117,7 +121,6 @@
         <p class="eyebrow">Experiments</p>
         <h2 class="mp-title" id="exp-h" style="font-size:30px">In the Sandbox now</h2>
       </div>
-      <div class="sbx-filters" id="outcome-filters" role="group" aria-label="Filter by outcome"><!-- rendered --></div>
     </div>
       <!-- What the record store holds, live. Above the samples because a visitor reading this
            page should see the system's own state first and the illustration second. -->
@@ -136,6 +139,10 @@
         <summary>Example data <span class="sbx-samples-count" id="sample-count"></span></summary>
         <p class="sbx-note">Seeded samples so this page has something to show before a pilot has
           run. Nothing here is a measurement, and the flow above is the one that counts.</p>
+        <!-- The chips filter these samples, so they live here rather than beside the section
+             title. Above the live list they read as "4 experiments" over a list that says
+             nothing is there yet. -->
+        <div class="sbx-filters" id="outcome-filters" role="group" aria-label="Filter the example experiments"><!-- rendered --></div>
     <p class="sbx-note" id="example-note"><!-- rendered --></p>
     <div class="experiment-grid" id="experiment-grid"><!-- rendered --></div>
       </details>

@@ -158,6 +158,8 @@
 
         });
 
+        var kpiNote = document.getElementById('sandbox-kpi-note');
+
         if (!wanted.length) {
 
           host.innerHTML = '';
@@ -166,7 +168,29 @@
 
             'admits it, and its experiment is recorded on its own page.';
 
+          /* Say out loud where the four counts above come from. Without this line the page
+             contradicts itself: four experiments at the top, "nothing yet" in the middle. */
+          if (kpiNote) {
+
+            kpiNote.hidden = false;
+
+            kpiNote.textContent = 'The counts above are the four example experiments, included so the ' +
+
+              'workbench can be walked through. Nothing has been admitted from the Foundry yet.';
+
+          }
+
           return null;
+
+        }
+
+        if (kpiNote) {
+
+          kpiNote.hidden = false;
+
+          kpiNote.textContent = 'The counts above include the example experiments. The live ones are ' +
+
+            'listed under "Experiments on the record".';
 
         }
 

@@ -37,6 +37,10 @@
 }
 .sbx-note strong { color: var(--brand-700); }
 
+/* The admitted list holds two or three items, so auto-fill left an empty track and the cards
+   sat in the left third of a wide row. auto-fit lets them take the width they have. */
+#admitted-grid { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+
 /* --- experiment cards --- */
 .experiment-grid {
   display: grid;

@@ -64,3 +64,6 @@ data/roles.json
 
 # backups stay off the repository
 backups/
+
+# private key for the TLS certificate; the CSR is fine to share, the key is not
+certs/*.key
