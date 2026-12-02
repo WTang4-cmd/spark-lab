@@ -24,14 +24,13 @@
     return key;
   }
   /* matches the real .kpi-card markup used by the catalog and pipeline */
+  /* Icon and number, with the label as the tooltip. See the note in inbox-ui: four captions and
+     four grey sentences took the space the numbers needed. */
   function kpi(value, label, note, icon) {
-    return '<article class="glass kpi-card reveal" data-delay="0">' +
-      '<span class="kpi-icon">' + ui.icon(icon || 'i-flask', 18, 1.6) + '</span>' +
-      '<span class="kpi-figure">' +
-        '<span class="kpi-value">' + ui.esc(String(value)) + '</span>' +
-      '</span>' +
-      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
-      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    return '<article class="glass kpi-card kpi-compact reveal" data-delay="0"' +
+        ' title="' + ui.esc(label) + '" aria-label="' + ui.esc(label + ': ' + value) + '">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-flask', 30, 1.5) + '</span>' +
+      '<span class="kpi-value">' + ui.esc(String(value)) + '</span>' +
     '</article>';
   }
 

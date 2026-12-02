@@ -210,14 +210,16 @@
 
   /* A card that only reports is a card the reader tries to click. Each one carries the filter it
      sets, and the queue below shows that place. */
+  /* Icon and number, nothing else. The label is the tooltip and the accessible name: a reader
+     who does not know what the flask means gets it on hover, and a screen reader gets it always.
+     The grey sentence under each card was a caption for a picture that does not need one. */
   function kpi(value, label, note, icon, status) {
     var tag = status ? 'button' : 'article';
-    return '<' + tag + ' class="glass kpi-card reveal" data-delay="0"' +
-        (status ? ' type="button" data-kpi-filter="' + ui.esc(status) + '"' : '') + '>' +
-      '<span class="kpi-icon">' + ui.icon(icon || 'i-shield', 18, 1.6) + '</span>' +
-      '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(value)) + '</span></span>' +
-      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
-      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    return '<' + tag + ' class="glass kpi-card kpi-compact reveal" data-delay="0"' +
+        (status ? ' type="button" data-kpi-filter="' + ui.esc(status) + '"' : '') +
+        ' title="' + ui.esc(label) + '" aria-label="' + ui.esc(label + ': ' + value) + '">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-shield', 30, 1.5) + '</span>' +
+      '<span class="kpi-value">' + ui.esc(String(value)) + '</span>' +
     '</' + tag + '>';
   }
 

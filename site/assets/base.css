@@ -704,3 +704,36 @@ header[id], section[id] { scroll-margin-top: calc(var(--header-h) + 22px); }
 @media (max-width: 720px) {
   .tray-panel { right: 8px; width: calc(100vw - 16px); }
 }
+
+/* ---------------------------------------------------------------- compact KPI cards ---
+   An icon, a number, and nothing else. The label is the tooltip and the accessible name. Four
+   cards with four captions and four grey sentences read as a paragraph doing a summary's job,
+   and the reader has to find the number inside it. */
+.kpi-card.kpi-compact {
+  display: flex;
+  flex-direction: row;          /* the base card stacks; this one sits side by side */
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 16px 22px;
+  min-height: 76px;
+}
+.kpi-card.kpi-compact .kpi-icon { margin-bottom: 0; }
+.kpi-card.kpi-compact .kpi-icon {
+  width: 46px; height: 46px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.06);
+  color: var(--brand-600, #1d4ed8);
+  flex: 0 0 auto;
+}
+.kpi-card.kpi-compact .kpi-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-700, #0b2f6b);
+  font-variant-numeric: tabular-nums;
+}
+button.kpi-card.kpi-compact { cursor: pointer; border: 0; text-align: left; font: inherit; }
+button.kpi-card.kpi-compact:hover { transform: translateY(-1px); }
+button.kpi-card.kpi-compact:focus-visible { outline: 2px solid var(--brand-500, #2563eb); outline-offset: 2px; }

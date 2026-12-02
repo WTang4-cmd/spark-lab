@@ -36,14 +36,16 @@
   }
   /* A card that reports a number is a card people click. Each one filters the list underneath to
      the records it counts, so "16 awaiting triage" answers "which sixteen?" in one click. */
+  /* Icon and number. The label lives in the tooltip and the accessible name, not on the card:
+     four cards with four captions and four grey sentences is a paragraph pretending to be a
+     summary. */
   function kpi(v, label, note, icon, stage) {
     var tag = stage ? 'button' : 'article';
-    return '<' + tag + ' class="glass kpi-card reveal" data-delay="0"' +
-        (stage ? ' type="button" data-stage="' + ui.esc(stage) + '"' : '') + '>' +
-      '<span class="kpi-icon">' + ui.icon(icon || 'i-bulb', 18, 1.6) + '</span>' +
-      '<span class="kpi-figure"><span class="kpi-value">' + ui.esc(String(v)) + '</span></span>' +
-      '<span class="kpi-label">' + ui.esc(label) + '</span>' +
-      (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') +
+    return '<' + tag + ' class="glass kpi-card kpi-compact reveal" data-delay="0"' +
+        (stage ? ' type="button" data-stage="' + ui.esc(stage) + '"' : '') +
+        ' title="' + ui.esc(label) + '" aria-label="' + ui.esc(label + ': ' + v) + '">' +
+      '<span class="kpi-icon">' + ui.icon(icon || 'i-bulb', 30, 1.5) + '</span>' +
+      '<span class="kpi-value">' + ui.esc(String(v)) + '</span>' +
     '</' + tag + '>';
   }
 
