@@ -128,7 +128,10 @@
 
   /* Effort is a size, not a score: smaller is better. Normalised onto 1–5 so it
      can take part in a weighted total without inverting the others. */
-  var EFFORT_POINTS = { S: 5, M: 4, L: 2, XL: 1 };
+  /* Five sizes for five points. The earlier table went S, M, L, XL to 5, 4, 2, 1 - it
+     skipped 3, so a large piece of work scored the same as an extra large one and the
+     scale the form offers (5,4,3,2,1) did not match the table behind it. */
+  var EFFORT_POINTS = { S: 5, M: 4, L: 3, XL: 2, XXL: 1 };
 
   var DECISION = {
     /* Three outcomes, and the two that stop a record are not the same thing. Park means "not

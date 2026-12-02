@@ -327,8 +327,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     (await val(`document.querySelector('.ib-i2').getAttribute('data-ok')`)) === 'true');
   check('the workbench offers the override switch',
     await val(`!!document.getElementById('ib-override')`) === true);
+  /* The explanation moved behind a ? so the panel is not four paragraphs of guidance; the
+     assertion follows it there rather than being deleted, because the sentence is the control. */
   check('the override is explained as departing from the panel, not as a bypass',
-    /departs from the panel result/.test(await val(`document.querySelector('.ib-override-help').textContent`)));
+    /departs from the panel result/.test(await val(`document.getElementById('ib-body').textContent`)));
   check('the workbench states that an override cannot bypass I2',
     /cannot bypass that/.test(await val(`document.getElementById('ib-body').textContent`)));
   check('the decision requires a name and a reason',

@@ -265,19 +265,6 @@
       '<section class="wb-panel">' +
         '<p class="wb-h">The six pages ' +
           '<span class="gate2-opt">' + (written ? 'written in Ace, stored here' : 'not pasted yet') + '</span></p>' +
-        /* Whether they are needed at all depends on the money. The figure is the author's, the
-           threshold is the server's, and Gate 2 is what refuses the move - the page only says
-           which case this is. */
-        '<div class="ib-capex">' +
-          '<label for="ib-capex">Capital needed (USD)</label>' +
-          '<input class="wb-metric-input" id="ib-capex" type="number" min="0" step="100" ' +
-            'value="' + (rec && rec.capex_usd != null ? ui.esc(String(rec.capex_usd)) : '') + '" placeholder="0" />' +
-          '<span class="ib-capex-note" id="ib-capex-note">' + (
-            rec && rec.capex_usd != null && Number(rec.capex_usd) >= CAPEX_THRESHOLD
-              ? 'This needs the six pages before Gate 2 will admit it.'
-              : 'Below $' + CAPEX_THRESHOLD + ' the one-page card is enough.') + '</span>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-capex-save" style="margin-left:8px">Save</button>' +
-        '</div>' +
         '<p class="sbx-note">Ace writes all six sections. Paste what it returns, as text or as JSON; where it does ' +
           'not know a number it says so, and a missing number is better than an invented one.</p>' +
         /* The company AI cannot be called from here, so the page hands over a prompt built from
@@ -305,6 +292,25 @@
       '</section>';
   }
 
+
+  /* Capital needed moved out of the six-pages panel: it decides whether the six pages are
+     required at all, so it belongs with the record, not inside the thing it governs. */
+  function capexPanel(rec) {
+    var over = rec && rec.capex_usd != null && Number(rec.capex_usd) >= CAPEX_THRESHOLD;
+    return '<section class="wb-panel ib-capex-panel">' +
+      '<p class="wb-h">Capital needed ' +
+        '<span class="gate2-opt">' + (over ? 'six pages required' : 'one-page card is enough') + '</span></p>' +
+      '<div class="ib-capex">' +
+        '<label for="ib-capex" class="ib-capex-label">USD</label>' +
+        '<input class="wb-metric-input" id="ib-capex" type="number" min="0" step="100" ' +
+          'value="' + (rec && rec.capex_usd != null ? ui.esc(String(rec.capex_usd)) : '') + '" placeholder="0" />' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-capex-save">Save</button>' +
+      '</div>' +
+      '<p class="sbx-note" id="ib-capex-note" style="margin-top:8px">' + (
+        over ? 'Above $' + CAPEX_THRESHOLD + ' the six pages are required before Gate 2 admits it.'
+             : 'Below $' + CAPEX_THRESHOLD + ' the six pages are not required.') + '</p>' +
+    '</section>';
+  }
 
   function renderStageBar(rec) {
     var el = document.getElementById('ib-stagebar');
@@ -578,7 +584,7 @@
             dimField('ib-risk',   'risk',        'Risk 1-5 (5 is low)') +
             dimField('ib-conf',   'confidence',  'Confidence 1-5') +
         '</div>' +
-        '<div class="field" style="margin-top:10px"><label>Justification <span class="gate2-req">required</span></label>' +
+        '<div class="field" style="margin-top:10px"><label>Justification <span class="req-mark" title="Required" aria-label="required">*</span></label>' +
           '<input class="wb-metric-input" id="ib-snote" maxlength="200" placeholder="One line on why you scored it that way" /></div>' +
         '<div class="wb-actions"><span class="wb-actions-key">Panel Actions</span>' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="ib-add-score">Record Score</button></div>') +
@@ -640,22 +646,26 @@
             ? '<p class="sbx-note" style="margin-top:6px">The scores disagree by ' + panel.spread +
               ' points. Worth reading the comments before deciding.</p>'
             : '')) +
-        '<div class="field" style="margin-top:14px"><label>Decided by <span class="gate2-req">required</span></label>' +
+        '<div class="field" style="margin-top:14px"><label>Decided by <span class="req-mark" title="Required" aria-label="required">*</span></label>' +
           '<input class="wb-metric-input" id="ib-by" maxlength="80" placeholder="DGM" /></div>' +
-        '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
+        '<div class="field"><label>Reason <span class="req-mark" title="Required" aria-label="required">*</span></label>' +
           '<textarea class="wb-textarea" id="ib-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
         '<label class="ib-override-switch"><input type="checkbox" id="ib-override" />' +
-          '<span><span class="ib-override-label">Override the panel</span>' +
-          '<p class="ib-override-help">Use this when the decision departs from the panel result — in either direction. ' +
-          'The scores are kept exactly as recorded, and the override is marked in the audit trail so it is never mistaken for a normal pass.</p></span></label>' +
+          '<span class="ib-override-label">Override the panel</span></label>' +
+          '<details class="g2-help"><summary aria-label="What an override does">?</summary>' +
+            '<p>Use this when the decision departs from the panel result — in either direction. ' +
+            'The scores are kept exactly as recorded, and the override is marked in the audit trail ' +
+            'so it is never mistaken for a normal pass.</p></details>' +
         '<div class="wb-actions"><span class="wb-actions-key">Foundry Actions</span>' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance"' +
             (panelReady ? '' : ' disabled title="I2 needs three seats, one of them the D&A Lead, before a record can advance"') +
             '>Approve</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-park">Park</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-reject">Reject</button></div>' +
-        '<p class="wb-disclaimer"><strong>Park</strong> sets it aside and it can come back with evidence; <strong>Reject</strong> means not this. The system will not approve a record while I2 is unsatisfied, and an override cannot bypass that — ' +
-          'it overrides the verdict, not the requirement for evidence.</p></section>';
+        '<details class="g2-help" style="margin-top:10px"><summary aria-label="What each action does">?</summary>' +
+          '<p><strong>Park</strong> sets it aside and it can come back with evidence; <strong>Reject</strong> ' +
+          'means not this. The system will not approve a record while I2 is unsatisfied, and an override ' +
+          'cannot bypass that — it overrides the verdict, not the requirement for evidence.</p></details></section>';
 
     $('#ib-code').textContent = rec.code + ' · submitted ' + (rec.created_at || '').slice(0, 10);
     $('#ib-title-el').textContent = rec.title;
@@ -712,10 +722,12 @@
           (rec.created_by ? '' :
             '<p class="ib-provenance">Identity comes from the submitter\u2019s SLB account once sign-in is ' +
             'wired up. Until then it is left unrecorded rather than typed in by hand.</p>') +
-          '<p class="ib-provenance">Priority, type and domain are fixed when the idea is captured. The ' +
-            'panel scores against them, so they cannot be edited after the fact.</p>' +
+          '<details class="g2-help" style="margin-top:10px"><summary aria-label="Why these fields cannot be edited">?</summary>' +
+            '<p>Priority, type and domain are fixed when the idea is captured. The panel scores against ' +
+            'them, so they cannot be edited after the fact.</p></details>' +
           '</section>' +
           photosPanel(rec) +
+          capexPanel(rec) +
         '</div><div>' +
         scoringPanel + decisionPanel +
         '</div></div>';
