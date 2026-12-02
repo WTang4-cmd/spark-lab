@@ -12,15 +12,14 @@
 
    BINDING INVARIANT (I3)
      "Transition to `validated` requires >=1 ValidationResult with
-      outcome = passed AND a reproducibility artefact (notebook/commit)."
-     That is enforced here as a hard gate, not as advice. A passing run with no
-     reproducibility artefact CANNOT reach validated — the artefact is what makes
-     the result re-runnable by someone who was not in the room.
+      outcome = passed AND enough written down that somebody else could repeat it."
+     That is enforced here as a hard gate, not as advice. A passing run with nothing
+     written about where the material is and how to repeat it CANNOT reach validated,
+     because the result cannot be checked by anyone who was not in the room.
 
    §5.2.4 Experiment   id, hypothesis, method, environment_id, dataset_ids[],
                        test_runs[] (params_hash, outcome, duration, cost_units),
-                       result_summary, reproducibility (notebook_url, commit_sha,
-                       container_digest), status
+                       result_summary, reproducibility (where, how), status
    §5.2.5 ValidationResult
                        outcome (passed · failed · inconclusive), evidence[],
                        metrics_before/after, reviewed_by[], peer_review_state,
@@ -58,11 +57,15 @@
   };
 
   /* The four things Gate 3 needs. §7.3 evidence list, made checkable. */
+  /* The four things Gate 3 needs, in the words of the work rather than of software engineering.
+     "Reproducibility artefact" meant a notebook, a commit and a container digest - three things
+     that do not exist in a rig experiment, and none of which answer the question that matters:
+     could somebody else do this again from what is written here? */
   var EVIDENCE = [
-    { key: 'test_runs',      label: 'Test Runs',        question: 'Were repeated runs recorded with their outcomes?' },
-    { key: 'before_after',   label: 'Metrics Before/After', question: 'Are the before and after measurements stated?' },
-    { key: 'reproducibility', label: 'Reproducibility Artefact', question: 'Can someone else re-run this from the artefact?' },
-    { key: 'peer_review',    label: 'Peer Review',      question: 'Has an independent reviewer signed it off?' }
+    { key: 'test_runs',      label: 'Runs',             question: 'Was it run, more than once, with the outcome recorded?' },
+    { key: 'before_after',   label: 'Before and after', question: 'Is there a measurement from before, and one from after?' },
+    { key: 'reproducibility', label: 'Repeatable by someone else', question: 'Could another person repeat it from what is written here?' },
+    { key: 'peer_review',    label: 'A second person looked', question: 'Has somebody other than the owner checked the result?' }
   ];
 
   function esc(s) { return String(s == null ? '' : s); }
@@ -117,16 +120,19 @@
     }
 
     /* --- reproducibility artefact (I3) ---------------------------------- */
-    var notebook = esc(repro.notebook_url).trim();
-    var commit = esc(repro.commit_sha).trim();
-    var digest = esc(repro.container_digest).trim();
+    /* Where the material is, and what somebody does with it. Two fields, both in the language of
+       the work: a job folder or a procedure reference, and the steps to follow. */
+    var where = esc(repro.where).trim();
+    var how = esc(repro.how).trim();
     var reproducibility;
-    if (!notebook && !commit && !digest) {
-      reproducibility = { level: LEVELS.LOW, note: 'no artefact: without a notebook, commit or container digest nobody else can re-run this' };
-    } else if (notebook && (commit || digest)) {
-      reproducibility = { level: LEVELS.HIGH, note: 'a notebook plus a pinned code or container reference' };
+    if (!where && !how) {
+      reproducibility = { level: LEVELS.LOW, note: 'nothing is written down about where the material is or how to repeat it' };
+    } else if (where && how) {
+      reproducibility = { level: LEVELS.HIGH, note: 'where the material is, and the steps to repeat it' };
     } else {
-      reproducibility = { level: LEVELS.MEDIUM, note: notebook ? 'a notebook is recorded but the code is not pinned to a revision' : 'code is pinned but no runnable notebook is attached' };
+      reproducibility = { level: LEVELS.MEDIUM,
+        note: where ? 'the material is named but the steps are not written down'
+                    : 'the steps are written but the material is not named' };
     }
 
     /* --- peer review ----------------------------------------------------- */
@@ -238,7 +244,7 @@
     } else if (evidence.reproducibility.level === LEVELS.LOW) {
       /* I3 is a hard gate: this is the one condition that cannot be talked around */
       recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
-        reason: 'I3 is not satisfied: a reproducibility artefact is required before validation' };
+        reason: 'nothing says where the material is or how somebody else would repeat it, so the result cannot be checked' };
     } else if (evidence.peer_review.level === LEVELS.LOW) {
       recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
         reason: 'an independent reviewer has not signed this off' };
@@ -346,8 +352,8 @@
         decided_by: esc(d.decided_by).trim() + ' + ' + esc(d.reviewed_by).trim(),
         reason: esc(d.reason).trim(),
         evidence_refs: [
-          v.reproducibility && v.reproducibility.notebook_url ? 'notebook' : null,
-          v.reproducibility && v.reproducibility.commit_sha ? 'commit' : null
+          v.reproducibility && v.reproducibility.where ? 'location' : null,
+          v.reproducibility && v.reproducibility.how ? 'steps' : null
         ].filter(Boolean),
         at: new Date().toISOString()
       }

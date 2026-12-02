@@ -60,7 +60,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     var full = {
       test_runs:[{params_hash:'a1',outcome:'passed'},{params_hash:'a1',outcome:'passed'}],
       metrics_before:{'A':'4','B':'9'}, metrics_after:{'A':'1','B':'3'},
-      reproducibility:{notebook_url:'nb://x', commit_sha:'abc123'},
+      reproducibility:{where:'job folder 2026-11-18', how:'regenerate, compare both indicators'},
       peer_review_state:'reviewed',
       /* the fixture is ops-facing ("One rig"), so HSE clearance is part of a
          complete evidence set — omitting it is itself a case under test below */
@@ -70,7 +70,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     return JSON.stringify({
       completeOk:      G.assess(exp, full).can_validate,
       noArtefactOk:    G.assess(exp, mk({reproducibility:{}})).can_validate,
-      onlyNotebookOk:  G.assess(exp, mk({reproducibility:{notebook_url:'nb'}})).can_validate,
+      onlyLocationOk:  G.assess(exp, mk({reproducibility:{where:'job folder'}})).can_validate,
       noReviewOk:      G.assess(exp, mk({peer_review_state:'not_reviewed'})).can_validate,
       challengedOk:    G.assess(exp, mk({peer_review_state:'challenged'})).can_validate,
       noRunsOk:        G.assess(exp, mk({test_runs:[]})).can_validate,
@@ -98,7 +98,7 @@ const check = (n, p, d) => results.push({ n, p, d });
 
   check('a complete, reproducible, reviewed result can be validated', eng.completeOk === true);
   check('I3: a result with no reproducibility artefact cannot be validated', eng.noArtefactOk === false);
-  check('I3: a notebook alone is not enough — the code must be pinned too', eng.onlyNotebookOk === false);
+  check('I3: where the material is, without the steps to repeat it, is not enough', eng.onlyLocationOk === false);
   check('an unreviewed result cannot be validated', eng.noReviewOk === false);
   check('a challenged result cannot be validated', eng.challengedOk === false);
   check('a result with no test runs cannot be validated', eng.noRunsOk === false);
@@ -125,7 +125,8 @@ const check = (n, p, d) => results.push({ n, p, d });
     var exp = { business_scope_label:'Single Team', smallest_experiment:'One rig' };
     G.save('T-1', { test_runs:[{params_hash:'a',outcome:'passed'},{params_hash:'a',outcome:'passed'}],
       metrics_before:{'A':'1','B':'2'}, metrics_after:{'A':'2','B':'3'},
-      reproducibility:{notebook_url:'nb', commit_sha:'c'}, peer_review_state:'reviewed', hse_review_state:'cleared' });
+      reproducibility:{where:'job folder 2026-11-18', how:'regenerate the report, compare the two indicators'},
+      peer_review_state:'reviewed', hse_review_state:'cleared' });
     G.save('T-2', { test_runs:[] });
     return JSON.stringify({
       noOwner:    G.decide('T-1', exp, { key:'validate', reviewed_by:'R. Viewer', reason:'ok' }),
@@ -148,9 +149,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('the transition names both the owner and the reviewer',
     /D\. Owner/.test(dec.good.transition.decided_by) && /R\. Viewer/.test(dec.good.transition.decided_by),
     dec.good.transition.decided_by);
-  check('the transition records the reproducibility artefact as evidence',
-    (dec.good.transition.evidence_refs || []).indexOf('notebook') >= 0 &&
-    (dec.good.transition.evidence_refs || []).indexOf('commit') >= 0,
+  check('the transition records where the material is and how to repeat it',
+    (dec.good.transition.evidence_refs || []).indexOf('location') >= 0 &&
+    (dec.good.transition.evidence_refs || []).indexOf('steps') >= 0,
     JSON.stringify(dec.good.transition.evidence_refs));
 
   // ---------------- page ----------------
@@ -172,10 +173,12 @@ const check = (n, p, d) => results.push({ n, p, d });
   await send('Page.navigate', { url: BASE + '/gate3?e=' + encodeURIComponent(first) }); await sleep(2600);
   check('the workbench opens for an experiment',
     (await val(`document.getElementById('g3-name').textContent`)).length > 2, first);
-  check('the workbench offers a test-run log',
-    await val(`!!document.getElementById('g3-runs') && !!document.querySelector('[data-action="g3-add-run"]')`) === true);
-  check('the workbench asks for the reproducibility artefact',
-    await val(`!!document.getElementById('g3-notebook') && !!document.getElementById('g3-commit')`) === true);
+  /* Runs are the experiment's. The reviewer reads them here and cannot add one: adding a run at
+     the reviewing step would mean signing your own evidence. */
+  check('the workbench shows the runs and offers no way to add one',
+    await val(`!!document.getElementById('g3-runs') && !document.querySelector('[data-action="g3-add-run"]')`) === true);
+  check('the workbench asks where the material is and how to repeat it',
+    await val(`!!document.getElementById('g3-where') && !!document.getElementById('g3-how')`) === true);
   check('the workbench requires two distinct signatures',
     await val(`!!document.getElementById('g3-owner') && !!document.getElementById('g3-reviewer')`) === true);
   check('the workbench explains why the reviewer must differ from the owner',

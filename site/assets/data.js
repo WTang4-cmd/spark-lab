@@ -40,7 +40,7 @@ window.SPARKLAB_DATA = {
       detail: 'The Foundry panel challenges the idea, checks for existing solutions in the Catalog and produces a falsifiable hypothesis.',
       evidence: ['Prioritisation score (≥3 reviewers)', 'Hypothesis', 'Value thesis'], count: 148 },
     { key: 'sandbox',    name: 'Sandbox',           engine: 'Sandbox',           icon: 'i-box',    desc: 'Solution prototyped and tested',
-      detail: 'A six-week experiment in a governed environment. Gate 3 requires a validation result and a reproducibility artefact (notebook, commit, container digest).',
+      detail: 'A six-week experiment in a governed environment. Gate 3 asks for the runs, a before and an after measurement, a note of how somebody else would repeat it, and a second person who has looked.',
       evidence: ['Experiment plan', 'Test runs', 'Reproducibility artefact'], count: 96 },
     { key: 'studio',     name: 'Cognitive Studio',  engine: 'Cognitive Studio',  icon: 'i-brain',  desc: 'AI/ML and digital product built',
       detail: 'Models, automations and digital products are built with model cards, interfaces, guardrails and a named operations owner.',

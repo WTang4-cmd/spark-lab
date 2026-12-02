@@ -239,17 +239,18 @@
         '<section class="wb-panel"><p class="wb-h">Test runs</p>' +
           '<table class="g3-table"><thead><tr><th>Params</th><th>Outcome</th><th>Duration</th><th></th></tr></thead>' +
           '<tbody id="g3-runs">' + runRows + '</tbody></table>' +
-          '<div class="g3-add"><input class="wb-metric-input" id="g3-params" placeholder="params hash, e.g. a1f4" />' +
-            '<select class="wb-metric-input" id="g3-outcome">' +
-              '<option value="passed">passed</option><option value="failed">failed</option><option value="inconclusive">inconclusive</option></select>' +
-            '<input class="wb-metric-input" id="g3-duration" placeholder="seconds" />' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-action="g3-add-run">Add run</button></div>' +
+          /* No "Add run" here. A run is something the person who ran the experiment records;
+             if the reviewer could add one, "validation" would mean signing your own evidence. */
+          (runRows ? '' : '<p class="sbx-note">No run has been recorded. The person who ran the experiment ' +
+            'adds them on the experiment page; they arrive here, they are not typed here.</p>') +
         '</section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Reproducibility artefact <span class="gate2-req">I3 requires this</span></p>' +
-          inputRow('Notebook URL', 'id="g3-notebook" maxlength="200" placeholder="https://…"', repro.notebook_url) +
-          inputRow('Commit SHA', 'id="g3-commit" maxlength="80" placeholder="abc123…"', repro.commit_sha) +
-          inputRow('Container digest', 'id="g3-digest" maxlength="120" placeholder="sha256:…"', repro.container_digest) +
+        '<section class="wb-panel"><p class="wb-h">Could somebody else repeat it? ' +
+            '<span class="gate2-req">I3 requires this</span></p>' +
+          inputRow('Where the material is', 'id="g3-where" maxlength="200" ' +
+            'placeholder="job folder, report number, or a link"', repro.where) +
+          inputRow('How to repeat it', 'id="g3-how" maxlength="600" ' +
+            'placeholder="which data, which steps, which indicator to check"', repro.how) +
           '<button class="btn btn-primary btn-sm" type="button" data-action="g3-save">Save Evidence</button>' +
         '</section>' +
 
@@ -287,9 +288,8 @@
       metrics_before: (state.item.validation || {}).metrics_before || {},
       metrics_after: after,
       reproducibility: {
-        notebook_url: ($('#g3-notebook') || {}).value || '',
-        commit_sha: ($('#g3-commit') || {}).value || '',
-        container_digest: ($('#g3-digest') || {}).value || ''
+        where: ($('#g3-where') || {}).value || '',
+        how: ($('#g3-how') || {}).value || ''
       },
       peer_review_state: ($('#g3-peer') || {}).value || (state.item.validation || {}).peer_review_state || 'not_reviewed',
       hse_review_state: ($('#g3-hse') || {}).value || (state.item.validation || {}).hse_review_state
@@ -324,17 +324,6 @@
         state.item.assessment = G.assess(state.exp, v);
         renderWorkbench();
         ui.toast('Evidence saved', 'Reproducibility and runs recorded for ' + state.item.code + '.');
-        return;
-      }
-      if (a === 'g3-add-run') {
-        var params = ($('#g3-params') || {}).value || '';
-        if (!String(params).trim()) { ui.toast('Cannot add that run', 'A run needs a parameters hash so it can be compared with the others.'); return; }
-        var runs = (state.item.validation.test_runs || []).slice();
-        runs.push({ params_hash: String(params).trim(), outcome: ($('#g3-outcome') || {}).value || 'passed',
-          duration: parseFloat(($('#g3-duration') || {}).value) || null });
-        state.item.validation = G.save(state.item.code, Object.assign(readWorkbench(), { test_runs: runs }));
-        state.item.assessment = G.assess(state.exp, state.item.validation);
-        renderWorkbench();
         return;
       }
       if (a === 'g3-del-run') {
