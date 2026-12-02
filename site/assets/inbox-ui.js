@@ -197,9 +197,12 @@
       : (isFinite(weeks) && weeks > 0 ? Math.round(weeks * 7) : null);
     var remaining = endsAt ? Math.max(0, Math.round((endsAt - Date.now()) / 86400000)) : null;
 
-    var nextStep = !exps.length ? 'start the experiment'
+    /* The next step is the owner's sentence, not the page's guess. What the page can work out
+       from the state is only a fallback, and it is labelled as one. */
+    var statedNext = rec.next_step ? String(rec.next_step) : null;
+    var nextStep = statedNext || (!exps.length ? 'start the experiment'
       : closed ? 'Gate 3 decides whether it worked'
-      : (readings.length ? 'record another result, or close the experiment' : 'record the first result');
+      : (readings.length ? 'record another result, or close the experiment' : 'record the first result'));
     var owner = rec.owner_id || (rec.decision && rec.decision.sandbox_engineer) || null;
 
     parts.push('<section class="ib-exp-bar">' +
@@ -208,7 +211,11 @@
              + (endsAt ? ' · ' + remaining + ' day' + (remaining === 1 ? '' : 's') + ' left'
                 : ' · no end date set at admission') + '</span>'
         : '<span class="ib-exp-bar-day">not started</span>') +
-      '<span class="ib-exp-bar-next">next: ' + ui.esc(nextStep) + (owner ? ' (' + ui.esc(owner) + ')' : '') + '</span>' +
+      '<span class="ib-exp-bar-next">next: ' + ui.esc(nextStep) +
+        (statedNext
+          ? ' <span class="ib-exp-bar-by">set by ' + ui.esc(rec.next_step_by || 'not recorded') + '</span>'
+          : ' <span class="ib-exp-bar-by">suggested — the owner has not said</span>') +
+      '</span>' +
       '</section>');
 
     parts.push('<section class="wb-panel"><p class="wb-h">Experiment ' +
@@ -234,6 +241,22 @@
         parts.push('<p class="sbx-note">Smallest proving experiment: ' + ui.esc(rec.derived.smallest_experiment) + '</p>');
       }
       parts.push('</div>');
+
+    /* Where the owner says what happens next. Without it the bar had to guess from the state,
+       which is how a page ends up telling an audience a plan nobody made. */
+    if (!closed) {
+      parts.push('<div class="ib-next-step">' +
+        '<label for="ib-next-step">What happens next</label>' +
+        '<input class="wb-metric-input" id="ib-next-step" maxlength="160" ' +
+          'placeholder="One line, e.g. run the same job on a second well"' +
+          ' value="' + ui.esc(rec.next_step || '') + '" />' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-next-save">Save</button>' +
+        (rec.next_step
+          ? '<span class="ib-next-by">set by ' + ui.esc(rec.next_step_by || 'not recorded') +
+            (rec.next_step_at ? ' on ' + ui.esc(new Date(rec.next_step_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })) : '') + '</span>'
+          : '<span class="ib-next-by">not stated yet</span>') +
+      '</div>');
+    }
     }
 
     if (!exps.length) {
@@ -1074,6 +1097,19 @@
         return;
       }
       
+      if (a === 'ib-next-save') {
+        var box = document.getElementById('ib-next-step');
+        if (!box || !state.current) return;
+        var text = String(box.value || '').trim();
+        patch(state.current.code, { next_step: text }).then(function (res) {
+          if (res && res.error) { ui.toast('The record refused that', res.detail || res.error); return; }
+          state.current = (res && res.record) || state.current;
+          renderExperiment(state.current);
+          ui.toast('Saved', text ? 'What happens next is on the record.' : 'Next step cleared.');
+        }).catch(function (err) { ui.toast('Could not save', err.message); });
+        return;
+      }
+
       if (a === 'ib-capex-save') {
         var capEl = document.getElementById('ib-capex');
         if (!capEl) return;

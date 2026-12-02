@@ -315,13 +315,24 @@ function updateRecord(code, patch, actor, opts) {
         /* The six-page document, when somebody pasted one in. It is authored text, so unlike
            readings and experiments it is editable: the author owns it and may rewrite it. */
         'six_pager',
+          /* What the experiment owner says happens next. The sentence is theirs; who wrote it and
+             when are the server's (see below), for the same reason `validated_by` is. */
+          'next_step',
           /* written by the server above, never by the client, but it has to be in `allowed`
              for the merge loop to copy it onto the record */
-          'panel_position'];
+          'panel_position', 'next_step_by', 'next_step_at'];
     /* created_by is deliberately absent. Identity is set once, from the actor, when
        the record is created - it should come from the sign-in, not from someone
        typing a name in later. Until sign-in exists it stays null and says so. */
     const next = Object.assign({}, before);
+    /* A statement of what happens next belongs to the person who made it, so the server stamps
+       it rather than accepting the client's idea of who and when. */
+    if ('next_step' in patch) {
+      const text = typeof patch.next_step === 'string' ? patch.next_step.trim() : '';
+      patch.next_step = text || null;
+      patch.next_step_by = text ? (actor || null) : null;
+      patch.next_step_at = text ? new Date().toISOString() : null;
+    }
     /* The panel position is recomputed here, from the scores as they will be stored, and
        written onto the record. A client that sends its own total is ignored: the thresholds
        decide whether an idea advances, so the number has to come from the scores rather than

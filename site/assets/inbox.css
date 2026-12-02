@@ -531,3 +531,10 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
   font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none;
   color: var(--ink-400, #6b7580);
 }
+
+/* The owner's own sentence about what happens next, with its author beside it. */
+.ib-next-step { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 2px; }
+.ib-next-step label { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-500, #2563eb); }
+.ib-next-step input { flex: 1 1 260px; min-width: 220px; }
+.ib-next-by { font-size: 11px; color: var(--ink-400, #6b7580); }
+.ib-exp-bar-by { font-size: 11px; color: var(--ink-400, #6b7580); margin-left: 4px; }
