@@ -353,12 +353,6 @@
 
      Recomputed here and again on the server: the renderer must not be able to disagree with the
      record about what a panel decided. */
-  var BANDS = [
-    { key: 'approve', label: 'Approve', min: 15 },
-    { key: 'park',    label: 'Park',    min: 10 },
-    { key: 'reject',  label: 'Reject',  min: 0 }
-  ];
-
   function personSum(score) {
     if (!score) return null;
     var total = 0;
@@ -371,35 +365,24 @@
     return total;
   }
 
-  function band(total) {
-    if (total == null) return null;
-    for (var i = 0; i < BANDS.length; i++) {
-      if (total >= BANDS[i].min) return BANDS[i];
-    }
-    return BANDS[BANDS.length - 1];
-  }
-
-  /* Returns { count, total, average, band, complete, people:[{scorer, total}] }. `total` is the
-     mean of the per-person sums, which is what the thresholds are read against. */
+  /* The panel's position, on the same arithmetic the page shows: each person's average of the
+     dimensions they scored, then the mean of those. This used to sit beside a second table of
+     thresholds on five-dimension sums; nothing ever called it, and two scales for one verdict is
+     how a page and its server end up disagreeing. */
   function panelPosition(record) {
-    var scores = (record && record.scores) || [];
-    var people = [];
-    scores.forEach(function (sc) {
-      var sum = personSum(sc);
-      if (sum != null) people.push({ scorer: sc.scorer, sum: sum });
-    });
+    const people = ((record && record.scores) || [])
+      .map((s) => ({ scorer: s && s.scorer, average: average(s) }))
+      .filter((p) => p.average !== null);
     if (!people.length) return { count: 0, total: null, average: null, band: null, complete: false, people: [] };
-    var sum = people.reduce(function (a, b) { return a + b.sum; }, 0);
-    var mean = Math.round((sum / people.length) * 10) / 10;
+    const sum = people.reduce((a, b) => a + b.average, 0);
+    const mean = Math.round((sum / people.length) * 100) / 100;
     return {
       count: people.length,
-      total: sum,
+      total: Math.round(sum * 100) / 100,
       average: mean,
-      band: band(mean),
-      /* complete when there are enough assessors for the verdict to be the panel's rather than
-         one person's: three, one of them the D&A Lead, which is the existing invariant. */
+      band: mean >= 3 ? { key: 'approve', label: 'Approve', min: 3 } : { key: 'park', label: 'Park', min: 0 },
       complete: people.length >= 3,
-      people: people
+      people
     };
   }
 
@@ -459,7 +442,7 @@
     config: config, validateScore: validateScore, weightedTotal: weightedTotal,
     average: average, i2Status: i2Status, scoresSummary: scoresSummary,
     decide: decide, assess: assess,
-    panelPosition: panelPosition, personSum: personSum, band: band, BANDS: BANDS,
+    panelPosition: panelPosition, personSum: personSum,
     };
   
   /* UMD, like gate-exit.js and gate-verdict.js: the server recomputes the same position
