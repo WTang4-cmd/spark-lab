@@ -234,11 +234,20 @@
     } else {
       exps.forEach(function (x) {
         var open = !x.closed_at;
+        /* The hypothesis is already stated once, in "what we are testing". Repeating it as the
+           card title left the reader looking for the difference between two identical sentences,
+           and "Measuring k1, k2" named internal ids nobody outside this file has ever seen. */
+        var measured = (x.kpi_ids || []).map(function (id) {
+          var k = kpis.filter(function (y) { return y && y.id === id; })[0];
+          return k ? k.name : id;
+        });
         parts.push('<div class="ib-exp">' +
-          '<div class="ib-exp-head"><strong>' + ui.esc(x.hypothesis) + '</strong>' +
+          '<div class="ib-exp-head"><strong>Runs</strong>' +
             '<span class="ib-exp-state">' + (open ? 'running' : 'closed') + '</span></div>' +
-          '<p class="sbx-note">Measuring ' + ui.esc((x.kpi_ids || []).join(', ')) +
-            ' · ' + (x.runs || []).length + ' run' + ((x.runs || []).length === 1 ? '' : 's') + '</p>');
+          (measured.length
+            ? '<p class="sbx-note">Measuring ' + ui.esc(measured.join(' · ')) +
+              ' · ' + (x.runs || []).length + ' run' + ((x.runs || []).length === 1 ? '' : 's') + '</p>'
+            : ''));
 
         if ((x.runs || []).length) {
           parts.push('<div class="ib-exp-runs">' + x.runs.map(function (r) {
