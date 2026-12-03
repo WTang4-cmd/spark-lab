@@ -48,13 +48,21 @@ if [ "$CLEAN_DATA" -eq 0 ]; then
 fi
 
 [ -f tools/README-DEPLOY.md ] && cp tools/README-DEPLOY.md "$STAGE/spark-lab/README-DEPLOY.md"
+# The demonstration route travels with the package: whoever opens the zip for a demo should have
+# the words in the same folder as the thing they are demonstrating.
+[ -f DEMO.md ] && cp DEMO.md "$STAGE/spark-lab/DEMO.md"
 # The unit file, the env template, the nginx server and the runbook travel with the
 # package: deploying from a machine that only has the zip should not need this repo.
 [ -d deploy ] && cp -R deploy "$STAGE/spark-lab/deploy"
 # The retention job runs from the deployment (the timer calls it), so it travels with the
 # package rather than staying in the repository.
 mkdir -p "$STAGE/spark-lab/tools"
-cp tools/retention.js "$STAGE/spark-lab/tools/"
+cp tools/retention.js tools/seed-demo.js "$STAGE/spark-lab/tools/"
+
+# A store with the demonstration records in it, and nobody's real submission. Someone who
+# unzips this on a laptop for a demo should be able to point at it and see a populated portal:
+#   SPARKLAB_DATA_DIR=./demo-data node server.js
+[ -d deploy/demo ] && mkdir -p "$STAGE/spark-lab/demo-data" && cp deploy/demo/records.json deploy/demo/roles.json "$STAGE/spark-lab/demo-data/"
 
 mkdir -p dist
 ( cd "$STAGE" && zip -qr "$OLDPWD/dist/spark-lab-$VERSION.zip" spark-lab )
