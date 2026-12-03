@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "title": "Automated cement job report",
+      "problem_statement": "Engineers retype pump data from the job folder into a Word report after every cementing job.",
+      "priority_id": "continuous-improvement",
+      "categories": [
+        "process"
+      ],
+      "id": "31dd0935-d6ff-42bc-b3c7-33a25cbba86f",
+      "code": "SLB-WEC-CHG-2026-0184",
+      "stage": "sandbox",
+      "status": "draft",
+      "type": "digital_product",
+      "sensitivity": "open",
+      "maturity": "unscored",
+      "tenets": [],
+      "photos": [],
+      "stage_entered_at": "2026-12-02T07:14:24.902Z",
+      "created_at": "2026-12-02T07:14:03.214Z",
+      "updated_at": "2026-12-02T14:42:27.723Z",
+      "created_by": "DEMO-COORD",
+      "identity_note": "self-declared — no login is wired up yet",
+      "transitions": [
+        {
+          "from": null,
+          "to": "idea",
+          "gate": null,
+          "decided_by": "DEMO-COORD",
+          "reason": "record created",
+          "at": "2026-12-02T07:14:03.214Z"
+        },
+        {
+          "from": "idea",
+          "to": "prioritised",
+          "gate": "G1",
+          "escalated": true,
+          "decided_by": "DEMO-DGM",
+          "reason": "panel scored it above the threshold",
+          "at": "2026-12-02T07:14:21.470Z",
+          "recommendation": "approve",
+          "self_submitted": false,
+          "stopped_by_seat": null,
+          "confirmed": true
+        },
+        {
+          "from": "prioritised",
+          "to": "sandbox",
+          "gate": "G2",
+          "escalated": false,
+          "decided_by": "DEMO-BLM",
+          "reason": "one job is a small enough test and the data is reachable",
+          "at": "2026-12-02T07:14:24.902Z",
+          "recommendation": null,
+          "self_submitted": false,
+          "stopped_by_seat": null,
+          "confirmed": null
+        }
+      ],
+      "hypothesis": "Generating the report from the job folder removes the retyping, so the report takes minutes rather than 40 and the figures match the pump data.",
+      "owner_id": "DEMO-COORD",
+      "sponsor_id": "DEMO-OIC",
+      "kpis": [
+        {
+          "name": "Report preparation time",
+          "unit": "min",
+          "baseline": 40,
+          "target": 10,
+          "direction": "down",
+          "id": "k1"
+        },
+        {
+          "name": "Retyped figures found in review",
+          "unit": "count",
+          "baseline": 3,
+          "target": 0,
+          "direction": "down",
+          "id": "k2"
+        }
+      ],
+      "derived": {
+        "data_access": "job folder on the crew share, read-only",
+        "environment": "a copy of one past job folder, in the pilot tenant",
+        "effort": "two weeks of one engineer",
+        "duration": "6 weeks",
+        "smallest_experiment": "one job, one report, one reviewer",
+        "duration_weeks": 6
+      },
+      "scores": [
+        {
+          "id": "f80e82e6-ab80-44d8-a749-7cfcb669b98f",
+          "scorer": "DEMO-TDM",
+          "seat": "TDM",
+          "role": "TDM",
+          "value": 5,
+          "feasibility": 4,
+          "effort": 5,
+          "risk": 2,
+          "confidence": 4,
+          "note": "measured against the last ten jobs",
+          "at": "2026-12-02T07:14:14.790Z",
+          "supersedes": null
+        },
+        {
+          "id": "495554e3-be57-448b-85c0-d24edf9dcb34",
+          "scorer": "DEMO-BLM",
+          "seat": "BLM",
+          "role": "BLM",
+          "value": 5,
+          "feasibility": 4,
+          "effort": 5,
+          "risk": 2,
+          "confidence": 4,
+          "note": "measured against the last ten jobs",
+          "at": "2026-12-02T07:14:14.792Z",
+          "supersedes": null
+        }
+      ],
+      "panel_position": {
+        "count": 2,
+        "total": 8,
+        "average": 4,
+        "band": "approve",
+        "computed_at": "2026-12-02T14:17:14.128Z"
+      },
+      "reason": "one job is a small enough test and the data is reachable",
+      "gate": "G2",
+      "experiments": [
+        {
+          "id": "x1",
+          "hypothesis": "One job regenerated from the folder removes the retyping and the report still passes review",
+          "kpi_ids": [
+            "k1",
+            "k2"
+          ],
+          "started_at": "2026-12-02T07:14:34.415Z",
+          "started_by": "DEMO-COORD",
+          "closed_at": null,
+          "outcome": null,
+          "runs": [
+            {
+              "id": "x1-r1",
+              "params_hash": "job-2026-11-18",
+              "outcome": "passed",
+              "note": "regenerated in 6 minutes",
+              "by": "DEMO-COORD",
+              "at": "2026-12-02T07:14:34.417Z"
+            }
+          ]
+        }
+      ],
+      "readings": [
+        {
+          "id": "r1",
+          "kpi_id": "k1",
+          "value": 8,
+          "unit": "min",
+          "note": null,
+          "by": "DEMO-COORD",
+          "at": "2026-12-02T07:14:37.711Z",
+          "supersedes": null
+        },
+        {
+          "id": "r2",
+          "kpi_id": "k2",
+          "value": 1,
+          "unit": "count",
+          "note": null,
+          "by": "DEMO-COORD",
+          "at": "2026-12-02T07:14:37.714Z",
+          "supersedes": null
+        },
+        {
+          "id": "r3",
+          "kpi_id": "k1",
+          "value": 7,
+          "unit": "min",
+          "note": "second job, same folder",
+          "by": "DEMO-COORD",
+          "at": "2026-12-02T14:42:27.723Z",
+          "supersedes": null
+        }
+      ],
+      "experiment_started_at": "2026-12-02T07:14:24.902Z",
+      "experiment_ends_at": "2027-01-13T07:14:24.902000Z",
+      "next_step": "Run the same job on a second well, then close and send to Gate 3",
+      "next_step_by": "DEMO-COORD",
+      "next_step_at": "2026-12-02T14:17:14.128Z"
+    },
+    {
+      "title": "Automated PRC assembly from the drilling programme",
+      "problem_statement": "The daily PRC is assembled by hand from three sources, which takes an hour before the morning call.",
+      "priority_id": "continuous-improvement",
+      "categories": [
+        "automation"
+      ],
+      "id": "f5c31d7a-4271-4b82-a127-4d78ea6840c2",
+      "code": "SLB-WEC-CHG-2026-0185",
+      "stage": "idea",
+      "status": "draft",
+      "type": "digital_product",
+      "sensitivity": "open",
+      "maturity": "unscored",
+      "tenets": [],
+      "photos": [],
+      "stage_entered_at": "2026-12-02T07:14:24.902Z",
+      "created_at": "2026-12-02T07:14:03.214Z",
+      "updated_at": "2026-12-02T14:42:27.723Z",
+      "created_by": "DEMO-COORD",
+      "identity_note": "self-declared — no login is wired up yet",
+      "transitions": [],
+      "hypothesis": null,
+      "owner_id": "DEMO-COORD",
+      "sponsor_id": "DEMO-OIC",
+      "kpis": [],
+      "derived": {},
+      "scores": [],
+      "panel_position": null,
+      "reason": null,
+      "gate": null,
+      "experiments": [],
+      "readings": [],
+      "experiment_started_at": null,
+      "experiment_ends_at": null,
+      "next_step": null,
+      "next_step_by": null,
+      "next_step_at": null
+    },
+    {
+      "title": "Live mud-weight prediction from surface sensors",
+      "problem_statement": "Mud weight is checked manually every 30 minutes; a reading between checks is lost.",
+      "priority_id": "transformational",
+      "categories": [
+        "ai"
+      ],
+      "id": "94a9ed74-f5bb-4b5f-a214-53f0285af330",
+      "code": "SLB-WEC-CHG-2026-0186",
+      "stage": "parked",
+      "status": "active",
+      "type": "digital_product",
+      "sensitivity": "open",
+      "maturity": "unscored",
+      "tenets": [],
+      "photos": [],
+      "stage_entered_at": "2026-12-02T07:14:24.902Z",
+      "created_at": "2026-12-02T07:14:03.214Z",
+      "updated_at": "2026-12-02T14:42:27.723Z",
+      "created_by": "DEMO-COORD",
+      "identity_note": "self-declared — no login is wired up yet",
+      "transitions": [
+        {
+          "from": "idea",
+          "to": "parked",
+          "gate": "G1",
+          "decided_by": "DEMO-DGM",
+          "reason": "The sensors on the two rigs in scope do not stream at a usable rate; worth revisiting when they do.",
+          "at": "2026-12-02T07:14:24.902Z"
+        }
+      ],
+      "hypothesis": null,
+      "owner_id": "DEMO-COORD",
+      "sponsor_id": "DEMO-OIC",
+      "kpis": [],
+      "derived": {},
+      "scores": [],
+      "panel_position": null,
+      "reason": "The sensors on the two rigs in scope do not stream at a usable rate; worth revisiting when they do.",
+      "gate": "G1",
+      "experiments": [],
+      "readings": [],
+      "experiment_started_at": null,
+      "experiment_ends_at": null,
+      "next_step": null,
+      "next_step_by": null,
+      "next_step_at": null
+    }
+  ]
+}

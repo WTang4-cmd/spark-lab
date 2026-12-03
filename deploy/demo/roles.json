@@ -1,0 +1,79 @@
+{
+ "_note": "Demo roster. Aliases are invented so that a seeded portal never shows a colleague's name.",
+ "_roles": [
+  "TDM",
+  "BLM",
+  "DA",
+  "FC",
+  "OUPSD",
+  "COORD",
+  "CIC",
+  "DGM",
+  "OIC",
+  "TLM",
+  "other"
+ ],
+ "DEMO-COORD": {
+  "name": "Demo Coordinator",
+  "title": "Coordinator",
+  "roles": [
+   "COORD"
+  ]
+ },
+ "DEMO-TDM": {
+  "name": "Demo TDM",
+  "title": "Technical Domain Manager",
+  "roles": [
+   "TDM"
+  ]
+ },
+ "DEMO-BLM": {
+  "name": "Demo BLM",
+  "title": "Business Line Manager",
+  "roles": [
+   "BLM"
+  ]
+ },
+ "DEMO-DA": {
+  "name": "Demo D&A Lead",
+  "title": "D&A Lead",
+  "roles": [
+   "DA"
+  ]
+ },
+ "DEMO-FC": {
+  "name": "Demo Finance Controller",
+  "title": "Finance Controller",
+  "roles": [
+   "FC"
+  ]
+ },
+ "DEMO-CIC": {
+  "name": "Demo CIC",
+  "title": "Continuous Improvement Champion",
+  "roles": [
+   "CIC"
+  ]
+ },
+ "DEMO-DGM": {
+  "name": "Demo DGM",
+  "title": "DGM",
+  "roles": [
+   "DGM"
+  ]
+ },
+ "DEMO-OIC": {
+  "name": "Demo OIC",
+  "title": "Operations Improvement Champion",
+  "roles": [
+   "OIC"
+  ]
+ },
+ "DEMO-OUPSD": {
+  "name": "Demo Sponsor",
+  "title": "Operations Sponsor",
+  "roles": [
+   "OUPSD"
+  ]
+ }
+}
