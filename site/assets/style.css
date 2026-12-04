@@ -760,23 +760,39 @@
   flex-direction: column;
   gap: 8px;
 }
+/* Six of these stack in the right rail, and at their old size they made the hero 900px tall while
+   the words beside them ended at 595 - the bottom third of the hero was empty by construction.
+   Compact: no icon (the same glyph six times says nothing), one line each, value and label in a
+   row. Six tiles now fit inside the height of the copy. */
 .hero-figures .metric-tile {
-  padding: 11px 15px;
-  border-radius: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
 }
+.hero-figures .metric-icon { display: none; }
 .hero-figures .metric-value {
   display: block;
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
   color: #0014dc;
+  min-width: 62px;
 }
 .hero-figures .metric-label {
   display: block;
-  margin-top: 3px;
-  font-size: 10.5px;
-  line-height: 1.35;
-  color: var(--ink-400, #5a6272);
+  margin-top: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink-500, #4b5563);
+  flex: 1 1 auto;
+}
+.hero-figures .metric-delta {
+  flex: 0 0 100%;
+  margin: 2px 0 0;
+  font-size: 10px;
 }
 /* Two columns once the third would be squeezed: the numbers drop under the stack rather than
    becoming a column two characters wide. Moved up from 1080 - at 1100-1200 the three columns
