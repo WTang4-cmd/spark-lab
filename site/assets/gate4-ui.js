@@ -152,7 +152,8 @@
 
     var modelCardPanel = a.model_card_required
       ? '<section class="wb-panel"><p class="wb-h">Model card <span class="gate2-req">required — invariant I6</span></p>' +
-        '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days.</p>' +
+        '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days. ' +
+          '<a href="./models.html">Every model and its card</a> shows all of them and which are ageing.</p>' +
         '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
           '<input class="wb-metric-input" data-mc="purpose" value="' + ui.esc(mc.purpose || '') + '" /></div>' +
         '<div class="g4-card"><span class="g4-card-key">Intended use</span>' +

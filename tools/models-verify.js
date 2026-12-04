@@ -176,9 +176,12 @@ async function boot() {
     const route = await req(PORT, 'GET', '/models', null, as('STAFF1'));
     check('the clean route works as well as the file path', route.status === 200, 'status ' + route.status);
 
-    const nav = await req(PORT, 'GET', '/impact.html', null, as('STAFF1'));
-    check('the Studio menu links to it from another page',
-      /href="\.\/models\.html">Model registry/.test(nav.body), 'nav link missing');
+    /* The page left the menu - an item that opens an empty registry on a portal with no models
+       yet reads as broken - but it is still reachable where it matters: the Gate 4 model card
+       panel links to it, because that is the moment somebody needs to look. */
+    const g4 = await req(PORT, 'GET', '/gate4.html', null, as('STAFF1'));
+    check('Gate 4 links to the registry from the model card panel',
+      /href="\.\/models\.html"/.test(g4.body), 'link missing');
   } finally {
     try { child.kill('SIGKILL'); } catch (e) {}
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
