@@ -301,20 +301,57 @@ so its name matters: use whatever the AD team uses for this pattern rather than 
 
 ## 11. Next steps, in order
 
-1. Wait for the domain join; then have the scan re-run against `10.194.40.180`, and once it
-   passes, submit FireFlow with the four rules (below).
-2. Three tickets in parallel, and they do not block each other:
-   - `INC014852766` — the certificate itself, with EMC-L1. Send the CSR and the five facts; the
-     portal is not on this path.
-   - The AD team — an on-prem security group in `dir.slb.com` plus the computer account, and
-     confirmation of the target OU and the VM's DNS. (Entra is not on this path; see §7.)
-   - The PAM team — the AppViewX sign-in failure, now that the Linux team has reproduced it on
-     their own account. Quote `AADSTS75011` and the request id.
-3. When DNS + certificate + firewall 22/443 exist: unpack the release on the VM,
-   `sudo ./deploy/install.sh`, install `deploy/nginx-sparklab.conf`, open
-   `https://chg.portal.wec.slb.com/welcome`.
-4. The demonstration does **not** depend on any of the above: the application runs from a
-   laptop. Say that plainly rather than moving the date.
+### Where the deployment actually is (5 Dec)
+
+The application runs on the VM. Not "is ready to run" - runs, under systemd, on port 80, with the
+seed in its store, reachable from the SLB network at `http://chg.portal.wec.slb.com`.
+
+| Layer | State |
+|---|---|
+| Application | systemd unit, `enabled`, restarts on failure; `/opt/sparklab`, data in `/var/lib/sparklab` |
+| Host firewall | `firewalld` with `http` and `https` open (it ships with `ssh` only - this is the layer people forget) |
+| Network firewall | FireFlow `#357109` approved; nmap from Perimeter Security shows `80/tcp open` |
+| Web proxy | not blocking (it did for a while; resolved without a ticket, so be ready to re-check a URL before declaring it broken) |
+| TLS certificate | **blocked**: AppViewX offers only the DigiCert group to this account |
+| SSO | **not enabled on the VM** - and it cannot be, until HTTPS exists |
+
+### What is blocked, and where the next hour goes
+
+1. **Certificate.** Logging into AppViewX works now (the earlier failure was a bad link, not the
+   account). `AppViewX SSL Admin` membership is confirmed in on-prem AD, but the portal only offers
+   the DigiCert group, so the Microsoft Enterprise CA is not selectable. The ask to `icrm@slb.com`:
+   issue from the CSR directly, or say what group mapping is missing. Fallback question: is a
+   DigiCert OV certificate acceptable for an internal-only host, accepting that the hostname then
+   appears in certificate transparency logs.
+
+2. **Getting a command onto the box.** This is the daily friction, not a one-off:
+   - native `ssh` from the corporate LAN **times out** - port 22 has no network rule yet;
+   - Azure Run Command needs `waagent`, which is not running;
+   - so CyberArk PSM SSH is the only way in, and it does not paste.
+   **Next week: start `waagent` and raise a FireFlow for TCP 22 from one named jump host.** A rule
+   with one source is approved far faster than a subnet.
+
+3. **SSO.** Entra registration exists (`client_id 4c3cadaf-…`, tenant `41ff26dc-…`), but the
+   redirect URI must be `https://chg.portal.wec.slb.com/auth/callback`, so OIDC cannot be switched
+   on until the certificate lands. Until then the portal is open to anyone who can reach it - only
+   acceptable because the store holds demo records, not colleagues' ideas.
+
+### The loop to use until 22 exists
+
+Develop on the laptop, deploy through the repository:
+
+```bash
+# on the laptop
+SPARKLAB_DATA_DIR=./demo-data node server.js      # fast local check, port 3002
+
+# on the VM (three short lines, typed in CyberArk)
+git -C /opt/sparklab pull
+sudo systemctl restart sparklab
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1/
+```
+
+Do not edit files on the VM. It has no history, no rollback, and will drift from the repository
+within a week.
 
 The four firewall rules, for when the scan passes:
 
