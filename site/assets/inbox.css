@@ -568,3 +568,15 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
 
 /* How far the readings have walked, under the move from baseline: two different questions. */
 .ib-exp-walked { display: block; font-size: 10.5px; color: var(--ink-400, #6b7580); margin-top: 2px; }
+
+/* The five elements of the structured record are the decision material, and their labels were
+   the palest thing on the page - an uppercase grey that disappears in a projector. They are small
+   caps in the brand colour now, with the text under them at full contrast. */
+.ib-element .wb-sub {
+  color: var(--brand-700, #0b2f6b);
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  margin-bottom: 4px;
+}
+.ib-element-text { color: var(--ink-900, #0a1020); }
+.ib-element-text.is-empty { color: var(--ink-300, #98a2b3); font-style: italic; }

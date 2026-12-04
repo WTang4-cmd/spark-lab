@@ -26,7 +26,7 @@
     { key: 'prioritised',   label: 'Prioritised' },
     { key: 'sandbox',       label: 'Sandbox' },
     { key: 'validated',     label: 'Validated' },
-    { key: 'productising',  label: 'Productising' },
+    { key: 'productising',  label: 'Production' },
     { key: 'deployed',      label: 'Deployed' },
     { key: 'realised',      label: 'Realised' },
     { key: 'parked',        label: 'Parked' },

@@ -336,6 +336,18 @@ seed in its store, reachable from the SLB network at `http://chg.portal.wec.slb.
    on until the certificate lands. Until then the portal is open to anyone who can reach it - only
    acceptable because the store holds demo records, not colleagues' ideas.
 
+### Scoring on the VM needs an identity, and there is none there
+
+`SPARKLAB_REQUIRE_AUTH` is not set, so the portal runs without sign-in - and the score form refuses
+to record, because a score has to belong to somebody. For a demonstration, one line in the unit
+fixes it:
+
+    Environment=SPARKLAB_DEMO_IDENTITY=WTang4
+
+Restart, and the page scores as that alias. **This makes anyone who can reach the site able to act
+as that person** - acceptable for a demo behind the corporate firewall, not acceptable once the
+store holds anything real. Remove the line when sign-in is switched on.
+
 ### The loop to use until 22 exists
 
 Develop on the laptop, deploy through the repository:

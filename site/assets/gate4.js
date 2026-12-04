@@ -305,7 +305,7 @@
     var entry = {
       record_code: code,
       decision: d.key,
-      decision_label: approving ? 'Productising' : 'Not For Build',
+      decision_label: approving ? 'Production' : 'Not For Build',
       approved: approving,
       decided_at: now,
       product_owner: esc(d.product_owner).trim(),

@@ -85,7 +85,7 @@
   var STAGE_LINE = ['idea', 'prioritised', 'sandbox', 'validated', 'productising', 'deployed', 'realised'];
   var STAGE_LABEL = {
     idea: 'Idea', prioritised: 'Prioritised', sandbox: 'Sandbox', validated: 'Validated',
-    productising: 'Productising', deployed: 'Deployed', realised: 'Realised',
+    productising: 'Production', deployed: 'Deployed', realised: 'Realised',
     parked: 'Parked', rejected: 'Rejected'
   };
   /* Who holds it and what moves it on, per stage. From the roles matrix the team agreed,
@@ -527,7 +527,7 @@
     var parked = live.filter(function (r) { return r.stage === 'parked'; }).length;
     $('#inbox-kpis').innerHTML =
       kpi(total, 'Submissions', 'collected from colleagues', 'i-bulb', 'all') +
-      kpi(fresh, 'Awaiting Triage', 'not yet scored by the panel', 'i-hourglass', 'idea') +
+      kpi(fresh, 'Awaiting Approval', 'not yet scored by the panel', 'i-hourglass', 'idea') +
       kpi(done, 'Prioritised', 'advanced at Gate 1', 'i-check', 'prioritised') +
       kpi(parked, 'Parked', 'a recorded no is a healthy signal', 'i-box', 'parked');
   }
@@ -535,7 +535,7 @@
   function renderFilters() {
     var groups = [
       { key: 'all', label: 'All' },
-      { key: 'idea', label: 'New' },
+      { key: 'idea', label: 'Awaiting approval' },
       { key: 'prioritised', label: 'Prioritised' },
       { key: 'parked', label: 'Parked' }
     ];
@@ -719,12 +719,17 @@
       (experimentView
         ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Panel scores ' +
             '<span class="gate2-opt">' + (rec.scores || []).length + ' of 3 seats</span></summary>'
-        : '<section class="wb-panel"><p class="wb-h">Panel scores <span class="gate2-req">' +
-            'blind until every assessing seat has scored</span></p>') +
-      blindNote +
+        : '<section class="wb-panel"><p class="wb-h wb-h-row">Panel scores ' +
+            '<span class="gate2-req">' +
+              ((rec.scores || []).length ? (rec.scores || []).length + ' of 3 seats' : '0 of 3 seats') +
+            '</span>' +
+            '<details class="g2-help"><summary aria-label="Why scores are hidden">?</summary>' +
+              '<p>Scores stay hidden until every assessing seat has scored, so nobody is anchored by ' +
+              'a number they saw first. Each assessor sees only their own until the panel is complete.</p>' +
+            '</details></p>') +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
-        : '<p class="g4-required-note">No score has been recorded yet.</p>') +
+        : '') +
       '<div class="ib-i2" data-ok="' + a.i2.satisfied + '">' +
         (a.i2.satisfied
           ? 'Invariant I2 satisfied — ' + a.i2.count + ' scores including the D&amp;A Lead.'

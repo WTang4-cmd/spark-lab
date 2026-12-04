@@ -98,7 +98,7 @@
 
     $('#gate4-grid').innerHTML = shown.map(function (it, i) {
       var badge = it.state === 'ready' ? { t: 'validated', l: 'Ready To Productise' }
-        : it.state === 'productising' ? { t: 'validated', l: 'Productising' }
+        : it.state === 'productising' ? { t: 'validated', l: 'Production' }
         : it.state === 'rejected' ? { t: 'failed', l: 'Not For Build' }
         : { t: 'running', l: 'Artefacts Incomplete' };
       return '<article class="gate3-card reveal" data-delay="' + (i % 4) + '">' +
