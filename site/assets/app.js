@@ -454,6 +454,15 @@
     studio:  ['i-gear', 'i-layers', 'i-chart']
   };
 
+  /* The engine artwork, keyed by the engine rather than by the file name: the third engine is
+     called "studio" in the data and "cognitive" in the artwork, and a mismatch here would show the
+     wrong picture with no error anywhere. */
+  var ENGINE_ART = {
+    foundry: 'engine-foundry.png',
+    sandbox: 'engine-sandbox.png',
+    studio:  'engine-cognitive.png'
+  };
+
   function renderEngines() {
     var host = $('#engine-grid');
     if (!host) return;
@@ -468,6 +477,10 @@
       return '<button class="glass engine-card reveal" type="button" data-delay="' + (i % 3) + '"' +
           ' data-dict="engine" data-key="' + esc(e.key) + '"' +
           ' aria-label="' + esc(e.label) + ' — open the definition">' +
+        (ENGINE_ART[e.key]
+          ? '<span class="engine-art" aria-hidden="true"><img src="./assets/' +
+              esc(ENGINE_ART[e.key]) + '" alt="" loading="lazy" /></span>'
+          : '') +
         '<span class="engine-key">' + esc(e.label) + '</span>' +
         '<span class="engine-title">' + esc(e.subtitle) + '</span>' +
         '<span class="engine-lede">' +

@@ -878,3 +878,18 @@
   background: rgba(37, 99, 235, .03);
 }
 .rules-table .rules-row-dgm td:first-child strong { letter-spacing: .04em; }
+
+/* The engine's own mark, in the corner of its card. The three cards were three identical white
+   rectangles with different words in them; the artwork is what makes them recognisable at a glance
+   and matches the deck the same three marks appear in. */
+.engine-art {
+  position: absolute;
+  top: 16px; right: 16px;
+  width: 46px; height: 46px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -14px rgba(11, 42, 109, .55);
+  pointer-events: none;
+}
+.engine-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.engine-card .engine-key { padding-right: 58px; }
