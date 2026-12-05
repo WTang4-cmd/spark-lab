@@ -140,8 +140,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('a validation without a named Domain Owner is refused', !!(dec.noOwner && dec.noOwner.error), JSON.stringify(dec.noOwner));
   check('a validation without an independent reviewer is refused', !!(dec.noReviewer && dec.noReviewer.error));
   check('a validation without a reason is refused', !!(dec.noReason && dec.noReason.error));
-  check('the reviewer may not be the Domain Owner — otherwise it is not independent',
-    !!(dec.samePerson && dec.samePerson.error) && /independent/i.test(dec.samePerson.error), JSON.stringify(dec.samePerson));
+  check('the judge may not be the person who ran it',
+    !!(dec.samePerson && dec.samePerson.error) && /own owner|someone other/i.test(dec.samePerson.error),
+    JSON.stringify(dec.samePerson));
   check('validation is refused while the evidence gate is closed', !!(dec.blocked && dec.blocked.error), JSON.stringify(dec.blocked));
   check('a valid validation writes the §7.4 transition sandbox -> validated',
     dec.good.transition.from === 'sandbox' && dec.good.transition.to === 'validated' && dec.good.transition.gate === 'G3',
@@ -181,10 +182,12 @@ const check = (n, p, d) => results.push({ n, p, d });
     await val(`!!document.getElementById('g3-where') && !!document.getElementById('g3-how')`) === true);
   check('the workbench requires two distinct signatures',
     await val(`!!document.getElementById('g3-owner') && !!document.getElementById('g3-reviewer')`) === true);
-  check('the workbench explains why the reviewer must differ from the owner',
-    /not a review/.test(await val(`document.getElementById('g3-body').textContent`)));
-  check('a blocked validation states that I3 is the cause',
-    /Invariant I3 is not satisfied/.test(await val(`document.getElementById('g3-body').textContent`)));
+  /* The copy changed with the operating model: the judge is the COORD or the CIC, not a BLM, and
+     I3 is described by what it asks for rather than by its number. */
+  check('the workbench says the judge cannot be the person who ran it',
+    /not checked by anyone|not the owner/i.test(await val(`document.getElementById('g3-body').textContent`)));
+  check('a blocked validation says what is missing, not an invariant number',
+    /where the material is|how somebody else would repeat/i.test(await val(`document.getElementById('g3-body').textContent`)));
 
   check('no console errors', errs.length === 0, errs.slice(0, 2).join(' ; '));
 

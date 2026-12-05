@@ -182,8 +182,8 @@
           '<div class="gate2-verdict" data-outcome="' + (v.decision === 'validate' ? 'validated' : 'running') + '">' + ui.esc(v.decision_label) + '</div>' +
           '<div class="assessment-rows" style="margin-top:14px">' +
             '<div class="assessment-row"><span class="assessment-key">Outcome</span><span class="assessment-value">' + ui.esc(v.outcome) + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">BLM</span><span class="assessment-value">' + ui.esc(v.decided_by) + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Independent reviewer</span><span class="assessment-value">' + ui.esc(v.reviewed_by) + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Recorded by the owner</span><span class="assessment-value">' + ui.esc(v.decided_by) + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Judged by</span><span class="assessment-value">' + ui.esc(v.reviewed_by) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Peer review</span><span class="assessment-value">' + ui.esc((G.PEER[v.peer_review_state] || {}).label || v.peer_review_state) + '</span></div>' +
           '</div>' +
           '<p class="wb-sub" style="margin-top:14px">Reason</p>' +
@@ -201,9 +201,11 @@
             '<span class="gate2-rec-key">Spark Lab readiness</span>' +
             '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
             '<span class="gate2-rec-note">' + ui.esc(a.recommendation.reason) + '</span></div>' +
-          (a.i3_satisfied ? '' : '<p class="g3-blocker">Invariant I3 is not satisfied — validation is blocked until a reproducibility artefact exists.</p>') +
-          inputRow('BLM <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
-          inputRow('Independent Reviewer <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" placeholder="someone other than the owner"', '', 'A review by the same person who owns the result is not a review.') +
+          (a.i3_satisfied ? '' : '<p class="g3-blocker">Nothing says where the material is or how somebody else would repeat it, so the result cannot be checked yet.</p>') +
+          /* Two names, because the person who ran it and the person who judges it are different
+             roles: the owner records the result, the judge accepts or refuses it. */
+          inputRow('Who ran it <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
+          inputRow('Judged by — COORD or CIC <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" placeholder="the judge, not the owner"', '', 'The judge cannot be the person who ran the experiment: a result signed by its own owner is not checked by anyone.') +
           '<div class="field"><label>Peer review state</label><select class="wb-metric-input" id="g3-peer">' +
             Object.keys(G.PEER).map(function (k) {
               return '<option value="' + k + '"' + ((v.peer_review_state || 'not_reviewed') === k ? ' selected' : '') + '>' + ui.esc(G.PEER[k].label) + '</option>';

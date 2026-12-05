@@ -317,10 +317,13 @@
   function decide(code, experiment, decision) {
     var d = decision || {};
     if (!code) return { error: 'An experiment code is required.' };
-    if (!esc(d.decided_by).trim()) return { error: 'A validation must name the BLM.' };
-    if (!esc(d.reviewed_by).trim()) return { error: 'A validation must name the independent reviewer.' };
+    /* Two names: the person who ran the experiment, and the judge who accepts or refuses it.
+       Gate 3 is judged by the COORD for operational and commercial work, and by the CIC for
+       technical work - never by the person whose result it is. */
+    if (!esc(d.decided_by).trim()) return { error: 'A validation must name who ran the experiment.' };
+    if (!esc(d.reviewed_by).trim()) return { error: 'A validation must name the judge (COORD or CIC).' };
     if (esc(d.decided_by).trim().toLowerCase() === esc(d.reviewed_by).trim().toLowerCase()) {
-      return { error: 'The reviewer must be someone other than the BLM — otherwise the review is not independent.' };
+      return { error: 'The judge must be someone other than the person who ran it — a result signed by its own owner is not checked by anyone.' };
     }
     if (!esc(d.reason).trim()) return { error: 'A validation must record a reason.' };
 
