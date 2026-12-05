@@ -194,7 +194,7 @@
     };
   }
 
-  /* Who judges, by what the idea is about. Technical work goes to the CIC; work about the
+  /* Who validates, by what the idea is about. Technical work goes to the CIC; work about the
      operation and the commercial side goes to the TDM. The mapping is one table so it can be
      corrected in one place rather than guessed at in three. */
   var JUDGE_BY_CATEGORY = {
@@ -310,13 +310,13 @@
   function decide(code, experiment, decision) {
     var d = decision || {};
     if (!code) return { error: 'An experiment code is required.' };
-    /* Two names: the person who ran the experiment, and the judge who accepts or refuses it.
-       Gate 3 is judged by the COORD for operational and commercial work, and by the CIC for
-       technical work - never by the person whose result it is. */
+    /* Two names: the person who ran the experiment, and the person who validates it. Gate 3 is
+       validated by the COORD for operational and commercial work, and by the CIC for technical
+       work - never by the person whose result it is. */
     if (!esc(d.decided_by).trim()) return { error: 'A validation must name who ran the experiment.' };
-    if (!esc(d.reviewed_by).trim()) return { error: 'A validation must name the judge (COORD or CIC).' };
+    if (!esc(d.reviewed_by).trim()) return { error: 'A validation must name who validated it (COORD or CIC).' };
     if (esc(d.decided_by).trim().toLowerCase() === esc(d.reviewed_by).trim().toLowerCase()) {
-      return { error: 'The judge must be someone other than the person who ran it — a result signed by its own owner is not checked by anyone.' };
+      return { error: 'Whoever validates must be someone other than the person who ran it — a result signed by its own owner is not checked by anyone.' };
     }
     if (!esc(d.reason).trim()) return { error: 'A validation must record a reason.' };
 
