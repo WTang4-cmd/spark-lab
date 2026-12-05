@@ -169,11 +169,13 @@
       '</tr>';
     }).join('') : '<tr><td colspan="4" class="g3-empty">No run recorded. A single passing run is not enough — repetition is what makes it reproducible.</td></tr>';
 
+    /* Read, not typed. The baseline was fixed at Gate 2 and the reading was recorded during the
+       experiment; a reviewer typing either of them would be rewriting the evidence. */
     var beforeAfter = Object.keys(v.metrics_before || {});
     var metricRows = beforeAfter.length ? beforeAfter.map(function (k) {
       return '<tr><td>' + ui.esc(k) + '</td>' +
-        '<td><input class="wb-metric-input" data-metric-before="' + ui.esc(k) + '" value="' + ui.esc(v.metrics_before[k]) + '" readonly /></td>' +
-        '<td><input class="wb-metric-input" data-metric-after="' + ui.esc(k) + '" value="' + ui.esc((v.metrics_after || {})[k] || '') + '" /></td></tr>';
+        '<td>' + ui.esc(v.metrics_before[k]) + '</td>' +
+        '<td><strong>' + ui.esc((v.metrics_after || {})[k] || '—') + '</strong></td></tr>';
     }).join('') : '';
 
     var decided = !!v.decision;
@@ -206,14 +208,14 @@
              roles: the owner records the result, the judge accepts or refuses it. */
           inputRow('Who ran it <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
           inputRow('Judged by — COORD or CIC <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" placeholder="the judge, not the owner"', '', 'The judge cannot be the person who ran the experiment: a result signed by its own owner is not checked by anyone.') +
-          '<div class="field"><label>Peer review state</label><select class="wb-metric-input" id="g3-peer">' +
-            Object.keys(G.PEER).map(function (k) {
-              return '<option value="' + k + '"' + ((v.peer_review_state || 'not_reviewed') === k ? ' selected' : '') + '>' + ui.esc(G.PEER[k].label) + '</option>';
-            }).join('') + '</select></div>' +
-          (a.ops_facing ? '<div class="field"><label>HSE / Risk review <span class="gate2-req">required — ops-facing</span></label>' +
-            '<select class="wb-metric-input" id="g3-hse">' + Object.keys(G.HSE).map(function (k) {
-              return '<option value="' + k + '"' + ((v.hse_review_state || 'pending') === k ? ' selected' : '') + '>' + ui.esc(G.HSE[k].label) + '</option>';
-            }).join('') + '</select></div>' : '') +
+          /* Peer review and HSE were two more dropdowns asking what "Judged by" already answers:
+             the judge signs the page, and HSE is the OIC's question at Gate 5 - said here, so
+             nobody looks for the field and concludes it was forgotten. */
+          (a.ops_facing
+            ? '<p class="sbx-note" style="margin:8px 0 4px">This experiment touches the operation. ' +
+              'The HSE / Risk check belongs to the OIC at Gate 5, not here.</p>'
+            : '') +
+
           '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
             '<textarea class="wb-textarea" id="g3-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
           '<div class="wb-actions"><span class="wb-actions-key">Gate 3 Actions</span>' +
@@ -253,12 +255,17 @@
             'placeholder="job folder, report number, or a link"', repro.where) +
           inputRow('How to repeat it', 'id="g3-how" maxlength="600" ' +
             'placeholder="which data, which steps, which indicator to check"', repro.how) +
-          '<button class="btn btn-primary btn-sm" type="button" data-action="g3-save">Save Evidence</button>' +
+          '<div class="wb-actions" style="margin-top:16px">' +
+            '<button class="btn btn-primary btn-sm" type="button" data-action="g3-save">Save Evidence</button>' +
+          '</div>' +
         '</section>' +
 
-        (metricRows ? '<section class="wb-panel"><p class="wb-h">Metrics before / after</p>' +
+        (metricRows ? '<section class="wb-panel"><p class="wb-h">Metrics before / after ' +
+            '<span class="gate2-opt">from the record</span></p>' +
           '<table class="g3-table"><thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody>' +
-          metricRows + '</tbody></table></section>' : '') +
+          metricRows + '</tbody></table>' +
+          '<p class="sbx-note" style="margin-top:10px">The baseline was set when the experiment was ' +
+            'admitted; the after figure is the reading recorded while it ran. Neither is typed here.</p></section>' : '') +
       '</div><div>' +
         '<section class="wb-panel"><p class="wb-h">Evidence required at Gate 3</p>' +
           '<div class="gate2-ev-list">' + G.EVIDENCE.map(function (e) {

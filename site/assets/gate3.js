@@ -64,8 +64,7 @@
   var EVIDENCE = [
     { key: 'test_runs',      label: 'Runs',             question: 'Was it run, more than once, with the outcome recorded?' },
     { key: 'before_after',   label: 'Before and after', question: 'Is there a measurement from before, and one from after?' },
-    { key: 'reproducibility', label: 'Repeatable by someone else', question: 'Could another person repeat it from what is written here?' },
-    { key: 'peer_review',    label: 'A second person looked', question: 'Has somebody other than the owner checked the result?' }
+    { key: 'reproducibility', label: 'Repeatable by someone else', question: 'Could another person repeat it from what is written here?' }
   ];
 
   function esc(s) { return String(s == null ? '' : s); }
@@ -221,8 +220,8 @@
     var outcome = v.outcome_override || deriveOutcome(v);
     var levels = EVIDENCE.map(function (e) { return evidence[e.key].level; });
     var low = levels.filter(function (l) { return l === LEVELS.LOW; }).length;
-    var opsFacing = isOpsFacing(experiment);
-    var hse = v.hse_review_state || (opsFacing ? 'pending' : 'not_required');
+    /* HSE review is the OIC's at Gate 5, not a Gate 3 condition: Gate 3 asks whether the result
+       is real, and gate 5 asks whether operations can take it. */
 
     var recommendation;
     var canValidate = false;
@@ -245,22 +244,13 @@
       /* I3 is a hard gate: this is the one condition that cannot be talked around */
       recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
         reason: 'nothing says where the material is or how somebody else would repeat it, so the result cannot be checked' };
-    } else if (evidence.peer_review.level === LEVELS.LOW) {
-      recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
-        reason: 'an independent reviewer has not signed this off' };
     } else if (evidence.before_after.level === LEVELS.LOW) {
       recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
         reason: 'the before/after measurements are incomplete, so the result cannot be compared' };
-    } else if (hse === 'blocked') {
-      recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
-        reason: 'HSE/Risk review blocked this result, and it is ops-facing' };
-    } else if (hse === 'pending') {
-      recommendation = { key: 'rerun', label: RECOMMENDATION.rerun.label,
-        reason: 'this is ops-facing, so HSE/Risk clearance is required before validation' };
     } else if (low === 0 && levels.every(function (l) { return l === LEVELS.HIGH; })) {
       canValidate = true;
       recommendation = { key: 'validated', label: RECOMMENDATION.validated.label,
-        reason: 'a passing outcome, a reproducibility artefact and an independent review are all in place' };
+        reason: 'a passing outcome, and enough written down for somebody else to repeat it' };
     } else if (low === 0) {
       /* nothing is missing, but something is only partial — name it rather than
          claim the evidence is complete */
@@ -275,12 +265,15 @@
         reason: missing.length + ' of the four required evidence items are not in place: ' + missing.join(', ') };
     }
 
+    /* ops_facing is still reported - Gate 5 and the OIC need to know whether this touches the
+       operation - but it no longer decides anything at Gate 3. */
+    var opsFacing = isOpsFacing(experiment);
     return {
       evidence: evidence,
       outcome: outcome,
       ops_facing: opsFacing,
-      hse_review_state: hse,
-      hse_label: (HSE[hse] || HSE.not_required).label,
+      hse_review_state: 'deferred_to_gate5',
+      hse_label: 'Checked by the OIC at Gate 5',
       recommendation: recommendation,
       can_validate: canValidate,
       /* I3, stated explicitly so the UI can show why a gate is closed */

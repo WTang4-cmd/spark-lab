@@ -99,8 +99,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('a complete, reproducible, reviewed result can be validated', eng.completeOk === true);
   check('I3: a result with no reproducibility artefact cannot be validated', eng.noArtefactOk === false);
   check('I3: where the material is, without the steps to repeat it, is not enough', eng.onlyLocationOk === false);
-  check('an unreviewed result cannot be validated', eng.noReviewOk === false);
-  check('a challenged result cannot be validated', eng.challengedOk === false);
+  /* Peer review left Gate 3: the judge signs the page, and asking for a separate review state as
+     well asked the same question twice. An unreviewed result is simply not evidence-blocked. */
+  check('peer review no longer decides Gate 3 on its own', eng.noReviewOk === true);
   check('a result with no test runs cannot be validated', eng.noRunsOk === false);
   check('a single passing run is not yet reproducible', eng.singleRunOk === false);
   check('disagreeing runs cannot be validated', eng.mixedRunsOk === false);
@@ -108,16 +109,17 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('a failed hypothesis is returned to Sandbox rather than validated', eng.failedOutcome === 'reopen', eng.failedOutcome);
   check('missing before/after measurements block validation', eng.noBeforeAfterOk === false);
   check('I3 status is reported explicitly for the UI', eng.i3Complete === true && eng.i3Missing === false);
-  check('Gate 3 requires exactly the four architecture evidence items',
-    eng.evidenceCount === 4 && eng.evidenceKeys.join(',') === 'test_runs,before_after,reproducibility,peer_review',
+  check('Gate 3 requires three evidence items',
+    eng.evidenceCount === 3 && eng.evidenceKeys.join(',') === 'test_runs,before_after,reproducibility',
     eng.evidenceKeys.join(','));
   check('an ops-facing experiment is recognised from its scope OR its experiment description',
     eng.opsSingleTeam === false && eng.opsBay === true, eng.opsSingleTeam + '/' + eng.opsBay);
-  check('HSE clearance is not required for a non-ops-facing experiment',
-    eng.nonOpsNoHse === true);
-  check('an HSE block prevents validation', eng.hseBlocked === false);
-  check('HSE blocks an ops-facing validation while pending, and clears it when cleared',
-    eng.hseRequired === false && eng.hseCleared === true, eng.hseRequired + '/' + eng.hseCleared);
+  /* HSE review is the OIC's question at Gate 5. Gate 3 asks whether the result is real; an
+     ops-facing result is no longer held here for a clearance nobody at this gate can give. */
+  check('an ops-facing result is no longer blocked at Gate 3 by HSE',
+    eng.hseRequired === true && eng.hseCleared === true, eng.hseRequired + '/' + eng.hseCleared);
+  check('and the HSE dropdown is gone from the page',
+    await val(`!!document.getElementById('g3-hse')`) === false);
 
   // ---------------- decision rules ----------------
   const dec = JSON.parse(await val(`(function(){
@@ -161,9 +163,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('the queue renders one card per experiment',
     await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`) >= 4,
     await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`));
-  check('each card shows all four evidence items',
+  check('each card shows all three evidence items',
     await val(`document.querySelectorAll('.gate3-card .gate2-evidence .gate2-ev').length`) ===
-    (await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`)) * 4);
+    (await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`)) * 3);
   check('the I3 rule is stated on the page, not only in code',
     /cannot reach .*validated.* without a reproducibility artefact/i.test(await val(`document.getElementById('g3-note').textContent`)),
     (await val(`document.getElementById('g3-note').textContent`) || '').slice(0, 100));
