@@ -893,3 +893,14 @@
 }
 .engine-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .engine-card .engine-key { padding-right: 58px; }
+
+/* A section heading with its mark: the eye finds the shape before it reads the word. */
+.wb-h-icon {
+  display: inline-grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 6px;
+  background: rgba(37, 99, 235, .08);
+  color: var(--brand-600, #1d4ed8);
+  margin-right: 8px;
+  vertical-align: -4px;
+}
+.wb-h-row .g2-help { margin-left: 6px; }

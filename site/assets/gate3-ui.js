@@ -153,6 +153,17 @@
       (note ? '<p class="ad-field-note">' + ui.esc(note) + '</p>' : '') + '</div>';
   }
 
+  /* A heading with a mark: the page had five uppercase labels in a row and nothing to tell them
+     apart at a glance. */
+  function headed(text, iconName, note) {
+    /* A div, not a p: a <details> inside a <p> is invalid and the browser closes the paragraph, so
+       the help mark was thrown out of the heading and rendered on its own line below it. */
+    return '<div class="wb-h wb-h-row"><span class="wb-h-icon">' + ui.icon(iconName, 15, 1.7) + '</span>' +
+      '<span>' + ui.esc(text) + '</span>' +
+      (note ? '<details class="g2-help"><summary aria-label="What this is">?</summary><p>' + note + '</p></details>' : '') +
+      '</div>';
+  }
+
   function renderWorkbench() {
     var it = state.item;
     var v = it.validation || {};
@@ -167,7 +178,7 @@
         '<td>' + ui.esc(String(r.duration || '—')) + 's</td>' +
         '<td><button class="sbx-remove" type="button" data-action="g3-del-run" data-run="' + i + '">Remove</button></td>' +
       '</tr>';
-    }).join('') : '<tr><td colspan="4" class="g3-empty">No run recorded. A single passing run is not enough — repetition is what makes it reproducible.</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="g3-empty">No run recorded</td></tr>';
 
     /* Read, not typed. The baseline was fixed at Gate 2 and the reading was recorded during the
        experiment; a reviewer typing either of them would be rewriting the evidence. */
@@ -198,7 +209,7 @@
             ? '<p class="ad-field-note">Evidence attached: ' + ui.esc(v.transition.evidence_refs.join(', ')) + '</p>' : '') +
           '<div class="wb-actions"><span class="wb-actions-key">Gate 3 Actions</span>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g3-reopen">Reopen Validation</button></div></section>'
-      : '<section class="wb-panel"><p class="wb-h">Gate 3 decision</p>' +
+      : '<section class="wb-panel">' + headed('Gate 3 decision', 'i-shield') +
           '<div class="gate2-readiness" data-rec="' + ui.esc(a.recommendation.key) + '">' +
             '<span class="gate2-rec-key">Spark Lab readiness</span>' +
             '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
@@ -207,14 +218,10 @@
           /* Two names, because the person who ran it and the person who validates it are
              different roles: the owner records the result, the COORD or CIC validates it. */
           inputRow('Who ran it <span class="gate2-req">required</span>', 'id="g3-owner" maxlength="80" placeholder="Name"', '') +
-          inputRow('Validated by — COORD or CIC <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" placeholder="the validator, not the owner"', '', 'Whoever validates cannot be the person who ran the experiment: a result signed by its own owner is not checked by anyone.') +
+          inputRow('Validated by — COORD or CIC <span class="gate2-req">required</span>', 'id="g3-reviewer" maxlength="80" title="Whoever validates cannot be the person who ran the experiment: a result signed by its own owner is not checked by anyone." placeholder="the validator, not the owner"') +
           /* Peer review and HSE were two more dropdowns asking what "Validated by" already
              answers: the validator signs the page, and HSE is the OIC's question at Gate 5 - said here, so
              nobody looks for the field and concludes it was forgotten. */
-          (a.ops_facing
-            ? '<p class="sbx-note" style="margin:8px 0 4px">This experiment touches the operation. ' +
-              'The HSE / Risk check belongs to the OIC at Gate 5, not here.</p>'
-            : '') +
 
           '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
             '<textarea class="wb-textarea" id="g3-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
@@ -223,24 +230,24 @@
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g3-rerun">Require A Rerun</button>' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g3-reopen">Return To Sandbox</button>' +
           '</div>' +
-          '<p class="wb-disclaimer">Validation does not deploy anything. It records that the result is reproducible and independently reviewed.</p>' +
+          '<p class="wb-disclaimer">Validation deploys nothing. It records that the result can be checked.</p>' +
           '</section>';
 
     $('#g3-name').textContent = it.name;
     $('#g3-code').textContent = it.code + (it.isExample ? ' · example experiment' : ' · live experiment');
     $('#g3-body').innerHTML =
       '<div class="wb-grid"><div>' +
-        '<section class="wb-panel"><p class="wb-h">What was tested</p>' +
+        '<section class="wb-panel">' + headed('What was tested', 'i-target') +
           '<p class="wb-hyp">' + ui.esc(it.hypothesis) + '</p>' +
           '<p class="wb-sub">Smallest proving experiment</p>' +
           '<p class="wb-smallest">' + ui.esc(it.smallest || '—') + '</p>' +
           '<div class="assessment-rows">' +
             '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Scope</span><span class="assessment-value">' + ui.esc(it.scope || '—') + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Ops-facing</span><span class="assessment-value">' + (a.ops_facing ? 'Yes — HSE required' : 'No') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Ops-facing</span><span class="assessment-value">' + (a.ops_facing ? 'Yes — HSE is checked at Gate 5 by the OIC' : 'No') + '</span></div>' +
           '</div></section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Test runs</p>' +
+        '<section class="wb-panel">' + headed('Runs', 'i-flask', 'Repetition is what makes a result reproducible: one passing run is evidence of one run.') +
           '<table class="g3-table"><thead><tr><th>Params</th><th>Outcome</th><th>Duration</th><th></th></tr></thead>' +
           '<tbody id="g3-runs">' + runRows + '</tbody></table>' +
           /* No "Add run" here. A run is something the person who ran the experiment records;
@@ -249,8 +256,7 @@
             'adds them on the experiment page; they arrive here, they are not typed here.</p>') +
         '</section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Could somebody else repeat it? ' +
-            '<span class="gate2-req">I3 requires this</span></p>' +
+        '<section class="wb-panel">' + headed('Repeatable by someone else', 'i-layers', 'Nobody who was not in the room can check the result unless it says where the material is and what to do with it.') +
           inputRow('Where the material is', 'id="g3-where" maxlength="200" ' +
             'placeholder="job folder, report number, or a link"', repro.where) +
           inputRow('How to repeat it', 'id="g3-how" maxlength="600" ' +
@@ -260,12 +266,10 @@
           '</div>' +
         '</section>' +
 
-        (metricRows ? '<section class="wb-panel"><p class="wb-h">Metrics before / after ' +
-            '<span class="gate2-opt">from the record</span></p>' +
+        (metricRows ? '<section class="wb-panel">' + headed('Before and after', 'i-chart', 'The baseline was fixed at Gate 2; the after figure is the reading recorded while the experiment ran. Neither is typed here.') +
           '<table class="g3-table"><thead><tr><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody>' +
           metricRows + '</tbody></table>' +
-          '<p class="sbx-note" style="margin-top:10px">The baseline was set when the experiment was ' +
-            'admitted; the after figure is the reading recorded while it ran. Neither is typed here.</p></section>' : '') +
+          '</section>' : '') +
       '</div><div>' +
         '<section class="wb-panel"><p class="wb-h">Evidence required at Gate 3</p>' +
           '<div class="gate2-ev-list">' + G.EVIDENCE.map(function (e) {

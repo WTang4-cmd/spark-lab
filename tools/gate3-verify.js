@@ -186,8 +186,10 @@ const check = (n, p, d) => results.push({ n, p, d });
     await val(`!!document.getElementById('g3-owner') && !!document.getElementById('g3-reviewer')`) === true);
   /* The copy changed with the operating model: the judge is the COORD or the CIC, not a BLM, and
      I3 is described by what it asks for rather than by its number. */
-  check('the workbench says the judge cannot be the person who ran it',
-    /not checked by anyone|not the owner/i.test(await val(`document.getElementById('g3-body').textContent`)));
+  /* The sentence moved into the field's tooltip: it is the answer to a question people only ask
+     once, and it was a paragraph under every empty form. */
+  check('the validator field explains why it cannot be the owner',
+    /not checked by anyone/i.test(await val(`(document.getElementById('g3-reviewer')||{}).title || ''`)));
   check('a blocked validation says what is missing, not an invariant number',
     /where the material is|how somebody else would repeat/i.test(await val(`document.getElementById('g3-body').textContent`)));
 
