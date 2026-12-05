@@ -211,17 +211,24 @@
        is a one-page sheet: the number being decided on is the headline, the argument is a numbered
        dossier, and the decision sits in a dark docket of its own. */
     var bc = d.business_case || {};
-    var caseFrom = bc.baseline_value || '—';
-    var caseTo = bc.target_value || '—';
+    var caseFrom = bc.baseline_value || '';
+    var caseTo = bc.target_value || '';
     var caseUnit = bc.unit || '';
+    var hasCase = !!(caseFrom && caseTo);
     $('#g4-body').innerHTML =
       '<div class="g4-sheet">' +
         '<header class="g4-case">' +
           '<div class="g4-case-main">' +
             '<p class="g4-case-kicker">Product decision · Gate 4</p>' +
-            '<p class="g4-case-num">' + ui.esc(caseFrom) + '<span class="g4-case-arrow">→</span>' +
-              '<b>' + ui.esc(caseTo) + '</b>' + (caseUnit ? '<em>' + ui.esc(caseUnit) + '</em>' : '') + '</p>' +
-            '<p class="g4-case-thesis">' + ui.esc(bc.value_thesis || 'No value thesis yet — the TDM decides on a number and a reason, not on enthusiasm.') + '</p>' +
+            /* Only a written case has a number to lead with. An empty one used to render as
+               "— -> —", which reads as undecided rather than as unfinished. */
+            (hasCase
+              ? '<p class="g4-case-num">' + ui.esc(caseFrom) + '<span class="g4-case-arrow">→</span>' +
+                  '<b>' + ui.esc(caseTo) + '</b>' + (caseUnit ? '<em>' + ui.esc(caseUnit) + '</em>' : '') + '</p>'
+              : '<p class="g4-case-pending">No case written yet</p>') +
+            '<p class="g4-case-thesis">' + ui.esc(bc.value_thesis ||
+              (hasCase ? 'No value thesis yet.' : 'The TDM decides on a number and a reason — fill in 02 to give them one.')
+            ) + '</p>' +
           '</div>' +
           '<div class="g4-case-side">' +
             '<span class="g4-chip">' + ui.esc(d.type || 'digital_product') + '</span>' +
