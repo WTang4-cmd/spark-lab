@@ -281,11 +281,10 @@
   function decide(code, draft, decision) {
     var d = decision || {};
     if (!code) return { error: 'A record code is required.' };
-    if (!esc(d.product_owner).trim()) return { error: 'A productisation decision must name the Product Owner.' };
-    if (!esc(d.council_member).trim()) return { error: 'A productisation decision must name the Council member.' };
-    if (esc(d.product_owner).trim().toLowerCase() === esc(d.council_member).trim().toLowerCase()) {
-      return { error: 'The Council member must be someone other than the Product Owner — they are two separate decision rights.' };
-    }
+    /* One signature. Gate 4 is the TDM's decision - the same person decides whether the thing is
+       worth building and signs for it, so a second name here was a second signature the operating
+       model never asked for. */
+    if (!esc(d.product_owner).trim()) return { error: 'A productisation decision must name the TDM.' };
     if (!esc(d.reason).trim()) return { error: 'A productisation decision must record a reason.' };
 
     var a = assess(draft, {});
@@ -309,7 +308,7 @@
       approved: approving,
       decided_at: now,
       product_owner: esc(d.product_owner).trim(),
-      council_member: esc(d.council_member).trim(),
+      council_member: null,
       reason: esc(d.reason).trim(),
       /* §5.2.7 DigitalProduct, created on approval */
       product: approving ? {
@@ -330,7 +329,7 @@
         from: 'validated',
         to: approving ? 'productising' : 'validated',
         gate: 'G4',
-        decided_by: esc(d.product_owner).trim() + ' + ' + esc(d.council_member).trim(),
+        decided_by: esc(d.product_owner).trim(),
         reason: esc(d.reason).trim(),
         at: now
       }

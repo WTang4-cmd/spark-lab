@@ -147,12 +147,13 @@ const check = (n, p, d) => results.push({ n, p, d });
       rejected:  G.decide('T', base, { key:'reject', product_owner:'P. Owner', council_member:'C. Council', reason:'Not strategic' })
     });
   })()`));
-  check('a productisation without the Product Owner is refused', !!(dec.noOwner && dec.noOwner.error));
-  check('a productisation without the Council member is refused', !!(dec.noCouncil && dec.noCouncil.error));
+  check('a productisation without the TDM is refused', !!(dec.noOwner && dec.noOwner.error));
   check('a productisation without a reason is refused', !!(dec.noReason && dec.noReason.error));
-  check('the Council member must differ from the Product Owner',
-    !!(dec.samePerson && dec.samePerson.error) && /two separate decision rights/i.test(dec.samePerson.error),
-    JSON.stringify(dec.samePerson));
+  /* One signature: G4 is the TDM's decision. A second name was a second signature the operating
+     model never asked for, and it is gone from the form and from the rule. */
+  check('a second signature is no longer required',
+    !!(dec.good && !dec.good.error) && dec.good.transition.decided_by === 'P. Owner',
+    JSON.stringify(dec.good && dec.good.transition));
   check('approval is refused while an invariant gate is closed', !!(dec.blocked && dec.blocked.error), JSON.stringify(dec.blocked));
   check('an approval writes the §7.4 transition validated -> productising',
     dec.good.transition.from === 'validated' && dec.good.transition.to === 'productising' && dec.good.transition.gate === 'G4',
@@ -189,8 +190,8 @@ const check = (n, p, d) => results.push({ n, p, d });
     await val(`!!document.getElementById('g4-guard')`) === true);
   check('the workbench asks for trade compliance with DPM and restrictions',
     await val(`!!document.getElementById('g4-tcc') && !!document.getElementById('g4-dpm') && !!document.getElementById('g4-tccres')`) === true);
-  check('the workbench requires two distinct signatures',
-    await val(`!!document.getElementById('g4-owner') && !!document.getElementById('g4-council')`) === true);
+  check('the workbench asks the TDM to sign',
+    await val(`!!document.getElementById('g4-owner') && !document.getElementById('g4-council')`) === true);
   check('the record type selector can make a model card required',
     await val(`Array.from(document.querySelectorAll('#g4-type option')).map(function(o){return o.value;}).indexOf('ai_model') >= 0`) === true);
 

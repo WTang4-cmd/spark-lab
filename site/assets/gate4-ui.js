@@ -180,7 +180,6 @@
         '<div class="gate2-verdict" data-outcome="' + (d.approved ? 'validated' : 'running') + '">' + ui.esc(d.decision_label) + '</div>' +
         '<div class="assessment-rows" style="margin-top:14px">' +
           '<div class="assessment-row"><span class="assessment-key">Product Owner</span><span class="assessment-value">' + ui.esc(d.product_owner) + '</span></div>' +
-          '<div class="assessment-row"><span class="assessment-key">Council member</span><span class="assessment-value">' + ui.esc(d.council_member) + '</span></div>' +
           (d.product ? '<div class="assessment-row"><span class="assessment-key">Product status</span><span class="assessment-value">' + ui.esc(d.product.status) + '</span></div>' : '') +
           (d.product ? '<div class="assessment-row"><span class="assessment-key">TCC classification</span><span class="assessment-value">' + ui.esc(d.product.tcc_classification) + '</span></div>' : '') +
         '</div>' +
@@ -197,8 +196,7 @@
           '<span class="gate2-rec-key">Spark Lab readiness</span>' +
           '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
           '<span class="gate2-rec-note">' + ui.esc(a.recommendation.reason) + '</span></div>' +
-        field('Product Owner <span class="gate2-req">required</span>', 'id="g4-owner" maxlength="80" placeholder="Name"', '') +
-        field('Council member <span class="gate2-req">required</span>', 'id="g4-council" maxlength="80" placeholder="someone other than the Product Owner"', '', 'G4 carries two decision rights, so it needs two people.') +
+        field('TDM <span class="gate2-req">required</span>', 'id="g4-owner" maxlength="80" placeholder="Who decides, and signs"', '') +
         '<div class="field"><label>Reason <span class="gate2-req">required</span></label>' +
           '<textarea class="wb-textarea" id="g4-reason" rows="2" maxlength="400" placeholder="Why this decision — the audit record."></textarea></div>' +
         '<div class="wb-actions"><span class="wb-actions-key">Studio Actions</span>' +
@@ -209,8 +207,31 @@
 
     $('#g4-name').textContent = it.name;
     $('#g4-code').textContent = it.code + (it.isExample ? ' · example entry' : ' · live result');
+    /* Gate 4 is the TDM's decision, so it does not look like the four screens before it. The case
+       is a one-page sheet: the number being decided on is the headline, the argument is a numbered
+       dossier, and the decision sits in a dark docket of its own. */
+    var bc = d.business_case || {};
+    var caseFrom = bc.baseline_value || '—';
+    var caseTo = bc.target_value || '—';
+    var caseUnit = bc.unit || '';
     $('#g4-body').innerHTML =
-      '<div class="wb-grid"><div>' +
+      '<div class="g4-sheet">' +
+        '<header class="g4-case">' +
+          '<div class="g4-case-main">' +
+            '<p class="g4-case-kicker">Product decision · Gate 4</p>' +
+            '<p class="g4-case-num">' + ui.esc(caseFrom) + '<span class="g4-case-arrow">→</span>' +
+              '<b>' + ui.esc(caseTo) + '</b>' + (caseUnit ? '<em>' + ui.esc(caseUnit) + '</em>' : '') + '</p>' +
+            '<p class="g4-case-thesis">' + ui.esc(bc.value_thesis || 'No value thesis yet — the TDM decides on a number and a reason, not on enthusiasm.') + '</p>' +
+          '</div>' +
+          '<div class="g4-case-side">' +
+            '<span class="g4-chip">' + ui.esc(d.type || 'digital_product') + '</span>' +
+            '<span class="g4-chip' + ((d.tcc || {}).classification && (d.tcc || {}).classification !== 'unregistered' ? '' : ' g4-chip-warn') + '">TCC ' +
+              ui.esc(((d.tcc || {}).classification || 'unregistered')) + '</span>' +
+            '<span class="g4-chip' + (a.can_approve ? '' : ' g4-chip-warn') + '">' +
+              (a.can_approve ? 'Ready to decide' : 'Not ready') + '</span>' +
+          '</div>' +
+        '</header>' +
+        '<div class="g4-body"><div class="g4-dossier">' +
         '<section class="wb-panel"><p class="wb-h">What was validated</p>' +
           '<p class="wb-hyp">' + ui.esc(it.hypothesis || '—') + '</p>' +
           '<div class="assessment-rows">' +
@@ -247,8 +268,9 @@
         '</section>' +
 
         modelCardPanel +
-        '</div><div>' +
-        '<section class="wb-panel"><p class="wb-h">Evidence required at Gate 4</p>' +
+        '</div><aside class="g4-docket">' +
+        '<p class="g4-docket-k">What the TDM is signing against</p>' +
+        '<section class="wb-panel g4-docket-panel"><p class="wb-h">Evidence required at Gate 4</p>' +
           '<div class="gate2-ev-list">' + G.EVIDENCE.map(function (e) {
             var got = a.evidence[e.key];
             var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
@@ -269,7 +291,7 @@
           field('Restrictions', 'id="g4-tccres" maxlength="200" placeholder="comma-separated movement / use / support limits"', (tcc.restrictions || []).join(', ')) +
         '</section>' +
         decisionPanel +
-        '</div></div>';
+        '</aside></div></div>';
   }
 
   function readArtefacts() {
@@ -367,7 +389,6 @@
         var res = G.decide(state.item.code, state.item.draft, {
           key: a === 'g4-approve' ? 'productise' : 'reject',
           product_owner: ($('#g4-owner') || {}).value || '',
-          council_member: ($('#g4-council') || {}).value || '',
           reason: ($('#g4-reason') || {}).value || ''
         });
         if (res && res.error) { ui.toast('Cannot record that', res.error); return; }
@@ -393,7 +414,7 @@
             }
             state.item.state = res.approved ? 'productising' : 'rejected';
             ui.toast(res.decision_label,
-              res.product_owner + ' and ' + res.council_member + ' · ' + res.reason.slice(0, 60));
+              res.product_owner + ' · ' + res.reason.slice(0, 60));
             renderWorkbench();
           });
         return;
