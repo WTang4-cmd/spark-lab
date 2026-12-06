@@ -93,6 +93,26 @@
      sample data's counts no matter what, which is the sort of figure that is wrong the first time
      somebody compares it with the list below it. Samples are a fallback for an empty portal, and
      are labelled as samples when they are used. */
+  /* "Only mine" is a filter on the rendered cards, because the assignment lives on the record and
+     the card is where it is read. */
+  function applyMineFilter(host) {
+    if (!host) return;
+    Array.prototype.forEach.call(host.querySelectorAll('.experiment-card'), function (card) {
+      var mine = card.getAttribute('data-mine') === '1';
+      card.hidden = onlyMine && !mine;
+    });
+    var empty = host.querySelector('.exp-none');
+    var visible = Array.prototype.filter.call(host.querySelectorAll('.experiment-card'), function (c) { return !c.hidden; }).length;
+    if (!visible && !empty) {
+      var p = document.createElement('p');
+      p.className = 'exp-none';
+      p.textContent = 'Nothing is assigned to you in the sandbox.';
+      host.appendChild(p);
+    } else if (visible && empty) {
+      empty.remove();
+    }
+  }
+
   function renderKpis(counts) {
     var s = counts || P.stats();
     var sampled = !counts;
@@ -149,6 +169,15 @@
      here comes from the store: what is being measured, how many runs, and the readings
 
      against their targets. */
+
+  /* Who is looking. An experiment is assigned at Gate 2, so the page can say which of these are
+     yours - an assignment nobody can see is a sentence in a system, not a job. */
+  var ME = { actor: null };
+  fetch('./whoami', { headers: { accept: 'application/json' } })
+    .then(function (r) { return r.json(); })
+    .then(function (w) { ME.actor = w.actor || null; })
+    .catch(function () { });
+  var onlyMine = false;
 
   function renderLiveExperiments() {
 
@@ -230,9 +259,14 @@
 
               var kpis = (rec.kpis || []).filter(function (k) { return (x.kpi_ids || []).indexOf(k.id) >= 0; });
 
-              cards.push('<article class="experiment-card">' +
+              var assignee = (rec.decision && rec.decision.sandbox_engineer) || rec.owner_id || null;
+              var mine = !!(ME.actor && assignee &&
+                String(assignee).toLowerCase() === String(ME.actor).toLowerCase());
+              cards.push('<article class="experiment-card' + (mine ? ' is-mine' : '') + '"' +
+                ' data-mine="' + (mine ? '1' : '0') + '">' +
 
-                '<p class="exp-code">' + ui.esc(rec.code) + ' \u00b7 ' + ui.esc(rec.stage) + '</p>' +
+                '<p class="exp-code">' + ui.esc(rec.code) + ' \u00b7 ' + ui.esc(rec.stage) +
+                  (mine ? ' <span class="exp-mine">Assigned to you</span>' : '') + '</p>' +
 
                 '<h4 class="exp-title">' + ui.esc(x.hypothesis) + '</h4>' +
 
@@ -252,13 +286,16 @@
 
                 }).join('') + '</ul>' : '') +
 
-                '<p class="exp-foot">Recorded by the people who ran it. Gate 3 judges it.</p></article>');
+                '<p class="exp-foot">' +
+                  (assignee ? 'Assigned to ' + ui.esc(assignee) + '. ' : '') +
+                  'Recorded by the people who ran it. Gate 3 judges it.</p></article>');
 
             });
 
           });
 
           host.innerHTML = cards.join('');
+          applyMineFilter(host);
 
           /* The counts come from the same records the cards were built from, so the strip and the
              list cannot disagree - which is exactly what happened when the strip read the samples. */
@@ -563,6 +600,16 @@
       if (e.target && (e.target.id === 'wb-observations' || e.target.id === 'wb-blockers')) return live();
     });
   }
+
+  /* The toggle lives in the page markup; wire it once. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('#live-exp-mine') : null;
+    if (!b) return;
+    onlyMine = !onlyMine;
+    b.setAttribute('aria-pressed', onlyMine ? 'true' : 'false');
+    b.classList.toggle('is-on', onlyMine);
+    applyMineFilter(document.getElementById('live-exp-grid'));
+  });
 
   function boot() {
     renderLiveExperiments();
