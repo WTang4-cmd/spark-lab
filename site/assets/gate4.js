@@ -351,6 +351,9 @@
         components: draft.components || [],
         interfaces: draft.interfaces || [],
         guardrails: draft.guardrails || [],
+        /* who signed each section: 'me' (the owner) or 'cic'. Defaults come from the
+           Gate 3 validator, but the choice is part of the record. */
+        written_by: draft.written_by || null,
         model_card: a.model_card_required ? (draft.model_card || null) : null
       } : null,
       transition: {

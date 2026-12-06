@@ -129,9 +129,16 @@
   }
 
   /* ------------------------------------------------------------ workbench -- */
-  function field(label, attrs, value, note) {
-    return '<div class="field"><label>' + label + '</label>' +
-      '<input class="wb-metric-input" ' + attrs + ' value="' + ui.esc(value || '') + '" />' +
+  function field(label, attrs, value, note, hint) {
+    /* A hint belongs in a tooltip, not in the box: placeholder text inside an input
+       looks like an answer and disappears the moment someone types. */
+    /* A native title tooltip needs a hover and a wait; people click instead. The hint
+       travels in data-hint and is opened as a bubble by the click handler below. */
+    var help = hint
+      ? '<button type="button" class="field-help" data-hint="' + ui.esc(hint) + '" aria-label="' + ui.esc(hint) + '">?</button>'
+      : '';
+    return '<div class="field' + (hint ? ' field-has-help' : '') + '"><label>' + label + '</label>' +
+      '<input class="wb-metric-input" ' + attrs + ' value="' + ui.esc(value || '') + '" />' + help +
       (note ? '<p class="ad-field-note">' + ui.esc(note) + '</p>' : '') + '</div>';
   }
   function chipList(list, kind) {
@@ -145,9 +152,39 @@
   /* Every section names who writes it. The TDM signs the decision, and a decision signed by the
      only person who wrote the case is not a decision - so each block belongs to a different role,
      and the page says which. */
-  function partHead(title, who) {
+  /* Who signs a section. These panels used to say "Written by the CIC" as if it
+     were a fact, while anyone could type in them. The author is a choice now, and
+     it defaults to whoever validated at Gate 3 — that is the person the record
+     already says touched this idea last. */
+  var G3_KEY_FOR_AUTHOR = 'sparklab.gate3.validations.v1';
+
+  function gate3Author(code) {
+    try {
+      var raw = window.sessionStorage.getItem(G3_KEY_FOR_AUTHOR);
+      var rec = raw ? (JSON.parse(raw) || {})[code] : null;
+      var who = rec && rec.reviewed_by ? String(rec.reviewed_by) : '';
+      if (!who) return null;
+      return /\bcic\b/i.test(who) ? 'cic' : 'me';
+    } catch (e) { return null; }
+  }
+
+  function authorOf(part) {
+    var draft = (state.item && state.item.draft) || {};
+    var chosen = (draft.written_by || {})[part];
+    if (chosen === 'me' || chosen === 'cic') return chosen;
+    // The case belongs to the owner; the architecture, controls and model card are CIC work.
+    var fallback = part === 'case' ? 'me' : 'cic';
+    return gate3Author(state.item && state.item.code) || fallback;
+  }
+
+  function partHead(title, part) {
+    var cur = authorOf(part);
+    function opt(val, label) {
+      return '<button type="button" class="g4-who-opt' + (cur === val ? ' is-on' : '') +
+        '" data-action="g4-who" data-part="' + part + '" data-who="' + val + '">' + label + '</button>';
+    }
     return '<div class="wb-h wb-h-row"><span>' + title + '</span>' +
-      '<span class="g4-who">Written by ' + ui.esc(who) + '</span></div>';
+      '<span class="g4-who">Written by ' + opt('me', 'you') + opt('cic', 'the CIC') + '</span></div>';
   }
 
   /* Who may edit what. The page said "written by the idea owner" and then let anybody type in it,
@@ -214,7 +251,7 @@
     var decided = !!d.decision;
 
     var modelCardPanel = a.model_card_required
-      ? '<section class="wb-panel" data-g4part="model">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'the CIC') +
+      ? '<section class="wb-panel" data-g4part="model">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'model') +
         '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days. ' +
           '<a href="./models.html">Every model and its card</a> shows all of them and which are ageing.</p>' +
         '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
@@ -316,7 +353,7 @@
           '</div>' +
         '</header>' +
         '<div class="g4-body"><div class="g4-dossier">' +
-        '<section class="wb-panel" data-g4part="case">' + partHead('What was validated', 'the experiment owner') +
+        '<section class="wb-panel" data-g4part="case">' + partHead('What was validated', 'case') +
           '<p class="wb-hyp">' + ui.esc(it.hypothesis || '—') + '</p>' +
           '<div class="assessment-rows">' +
             '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
@@ -329,7 +366,7 @@
                 ui.esc(G.typeLabel(t)) + '</option>';
             }).join('') + '</select></div></section>' +
 
-        '<section class="wb-panel" data-g4part="case">' + partHead('Business case', 'the idea owner, with the tester') +
+        '<section class="wb-panel" data-g4part="case">' + partHead('Business case', 'case') +
           field('Value thesis', 'id="g4-thesis" maxlength="200" placeholder="What value does this create?"', (d.business_case || {}).value_thesis) +
           field('Baseline', 'id="g4-baseline" maxlength="40" placeholder="e.g. 4"', (d.business_case || {}).baseline_value) +
           field('Target', 'id="g4-target" maxlength="40" placeholder="e.g. 1"', (d.business_case || {}).target_value) +
@@ -339,7 +376,7 @@
         (isProcess
           ? /* A process change is written by somebody who has run the job for twenty years, not by
                somebody who draws components. Same three inputs, asked in their terms. */
-            '<section class="wb-panel" data-g4part="design">' + partHead('The change, in the workshop', 'the CIC') +
+            '<section class="wb-panel" data-g4part="design">' + partHead('The change, in the workshop', 'design') +
               field('How it runs today, and what changes', 'id="g4-arch" maxlength="300" placeholder="What happens now, step by step, and what will be different"', d.architecture_note) +
               '<p class="wb-h" style="margin-top:14px">What it needs to work</p>' + chipList(d.components || [], 'components') +
               '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="a tool · a checklist · training · a spare part" />' +
@@ -348,7 +385,7 @@
               '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="shift handover · planner to crew · store to bay" />' +
                 '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
             '</section>'
-          : '<section class="wb-panel" data-g4part="design">' + partHead('How it works', 'the CIC') +
+          : '<section class="wb-panel" data-g4part="design">' + partHead('How it works', 'design') +
               field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
               '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
               '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
@@ -358,7 +395,7 @@
                 '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
             '</section>') +
 
-        '<section class="wb-panel" data-g4part="guardrails">' + partHead('Controls', 'the CIC') +
+        '<section class="wb-panel" data-g4part="guardrails">' + partHead('Controls', 'guardrails') +
           '<p class="g4-controls-lede">What catches it when the change goes wrong — a check before ' +
             'sign-off, a hold point, an alert, or somebody who has to approve.</p>' +
           chipList(d.guardrails || [], 'guardrails') +
@@ -400,9 +437,9 @@
             '<select class="wb-metric-input" id="g4-tcc">' + Object.keys(G.TCC_STATES).map(function (k) {
               return '<option value="' + k + '"' + ((tcc.classification || 'unregistered') === k ? ' selected' : '') + '>' + ui.esc(G.TCC_STATES[k].label) + '</option>';
             }).join('') + '</select></div>' +
-          field('DPM id', 'id="g4-dpm" maxlength="60" placeholder="Digital Portfolio Management id"', tcc.dpm_id) +
-          field('TCC reference', 'id="g4-tccref" maxlength="60" placeholder="classification reference"', tcc.ref) +
-          field('Restrictions', 'id="g4-tccres" maxlength="200" placeholder="comma-separated movement / use / support limits"', (tcc.restrictions || []).join(', ')) +
+          field('DPM id', 'id="g4-dpm" maxlength="60"', tcc.dpm_id, null, 'Digital Portfolio Management id') +
+          field('TCC reference', 'id="g4-tccref" maxlength="60"', tcc.ref, null, 'classification reference') +
+          field('Restrictions', 'id="g4-tccres" maxlength="200"', (tcc.restrictions || []).join(', '), null, 'comma-separated movement / use / support limits') +
         '</section>' +
         decisionPanel +
         '</aside></div></div>';
@@ -466,12 +503,42 @@
       }
     });
 
+    /* The "?" opens its own bubble: click, read, click anywhere to dismiss. */
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.field-help');
+      var open = document.querySelector('.field-tip');
+      if (open) open.parentNode.removeChild(open);
+      if (!btn) return;
+      var tip = document.createElement('div');
+      tip.className = 'field-tip';
+      tip.textContent = btn.getAttribute('data-hint') || '';
+      var wrap = btn.closest('.field') || btn.parentNode;
+      wrap.appendChild(tip);
+      e.stopPropagation();
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var open = document.querySelector('.field-tip');
+      if (open) open.parentNode.removeChild(open);
+    });
+
     document.addEventListener('click', function (e) {
       var b = e.target.closest('[data-action]');
       if (!b) return;
       var a = b.getAttribute('data-action');
       if (a.indexOf('g4-') !== 0) return;
 
+      if (a === 'g4-who') {
+        var part = b.getAttribute('data-part');
+        var who = b.getAttribute('data-who');
+        var draft = state.item.draft || {};
+        var map = Object.assign({}, draft.written_by || {});
+        map[part] = who;
+        state.item.draft = G.save(state.item.code, Object.assign(readArtefacts(), { written_by: map }));
+        renderWorkbench();
+        return;
+      }
       if (a === 'g4-suggest') {
         var sug = target.getAttribute('data-value') || '';
         var box = $('#g4-guard');

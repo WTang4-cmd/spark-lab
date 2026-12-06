@@ -722,7 +722,7 @@
           '</div>' +
 
           '<div class="field">' +
-            '<label for="g2-engineer">Sandbox Engineer <span class="gate2-opt">if admitted</span></label>' +
+            '<label for="g2-engineer">Sandbox Engineer <span class="gate2-req">required to admit — who runs the experiment</span></label>' +
             '<input id="g2-engineer" class="wb-metric-input" type="text" maxlength="80" placeholder="Who runs the experiment" />' +
           '</div>' +
 

@@ -161,3 +161,43 @@
 /* A disabled input with an Add button beside it is furniture nobody can use: a reader who cannot
    write here should see what is recorded, not an empty form. */
 .g4-locked .g4-add { display: none; }
+
+/* The author is a choice now: two small options inside the same pill, so the
+   heading keeps its weight and the control still reads as metadata. */
+.g4-who { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; }
+.g4-who-opt {
+  font: inherit; color: inherit; background: transparent; border: 0;
+  padding: 1px 6px; border-radius: 999px; cursor: pointer; line-height: 1.6;
+}
+.g4-who-opt:hover { background: rgba(37, 99, 235, .10); }
+.g4-who-opt.is-on {
+  background: #fff; color: var(--brand-700, #1e40af); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(13, 27, 46, .12);
+}
+
+/* A hint belongs in a "?" beside the box, not inside it. */
+.field-has-help { position: relative; }
+.field-help {
+  position: absolute; right: 10px; top: 36px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 600 11px/1 inherit; color: var(--brand-700, #1e40af);
+  background: rgba(37, 99, 235, .10); border: 0; cursor: help;
+}
+.field-help:hover { background: rgba(37, 99, 235, .18); }
+.field-has-help .wb-metric-input { padding-right: 34px; }
+
+/* The bubble a "?" opens. Positioned under the badge, wide enough for a sentence. */
+.field-tip {
+  position: absolute; right: 34px; top: 36px; transform: translateY(-50%); z-index: 30;
+  max-width: 260px; padding: 8px 10px;
+  font-size: 12px; line-height: 1.45; color: #1f2937;
+  background: #fff; border: 1px solid rgba(37, 99, 235, .22);
+  border-radius: 10px; box-shadow: 0 10px 26px -12px rgba(13, 27, 46, .35);
+}
+.field-tip:before {
+  content: ""; position: absolute; right: -5px; top: 50%; margin-top: -5px;
+  width: 9px; height: 9px; background: #fff;
+  border-right: 1px solid rgba(37, 99, 235, .22); border-top: 1px solid rgba(37, 99, 235, .22);
+  transform: rotate(45deg);
+}

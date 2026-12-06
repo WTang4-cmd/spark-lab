@@ -1406,6 +1406,21 @@ const server = http.createServer((req, res) => {
            2. Some gates belong to a role.
            3. The DGM may decide any gate, with a reason, and the record says it was
               escalated rather than pretending the gate's roles agreed. */
+        /* An admission has to name the person who will run the experiment. The form asked for it
+           and nothing required it, so a record could enter the sandbox with nobody attached and
+           every later page had to guess whose work it was. */
+        if (body && body.stage === 'sandbox') {
+          const pre = store.getRecord(code) || {};
+          const eng = (body.decision && body.decision.sandbox_engineer) || pre.owner_id;
+          if (!eng || !String(eng).trim()) {
+            return json(422, {
+              error: 'an admission must name the sandbox engineer',
+              detail: 'Gate 2 admits a record to an experiment, and an experiment has to belong to ' +
+                'somebody. Name who runs it.'
+            });
+          }
+        }
+
         /* Which gate decides this move. A move to a stage with its own gate uses that one; a
            move that stops a record - parked, rejected - has no target gate, so it is decided at
            the gate the record is trying to leave. Without this, stopping a record from the
