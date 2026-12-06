@@ -191,6 +191,17 @@
         '<div class="wb-actions"><span class="wb-actions-key">Delivery Actions</span>' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="dl-g5-deploy">Approve Deployment</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="dl-g5-save">Save Readiness</button></div>' +
+        /* Finance is not at this gate, and people look for it here. Say where it is, and show the
+           numbers it will be held against, so the link is visible rather than remembered. */
+        (function () {
+          var bc = (it.draft && it.draft.business_case) || {};
+          if (!bc.baseline_value && !bc.target_value) return '';
+          return '<div class="dl-finance"><span class="dl-finance-k">What Finance will check at Gate 6</span>' +
+            '<span class="dl-finance-num">' + ui.esc(bc.baseline_value || '—') + ' → ' +
+              ui.esc(bc.target_value || '—') + (bc.unit ? ' ' + ui.esc(bc.unit) : '') + '</span>' +
+            '<span class="dl-finance-note">The FC signs the benefit realised, not the deployment. ' +
+              'This gate only asks whether operations can take it.</span></div>';
+        })() +
         '<p class="wb-disclaimer">Approving writes a §5.2.8 Release with the checklist result, a named operations owner and a rollback reference. ' +
           'It marks the product deployed — it does not change what runs on any rig.</p></section>';
 
@@ -237,10 +248,18 @@
               '<span class="level-chip" data-tier="' + tier + '">' + ui.esc(g.level) + '</span></div>' +
               '<p class="gate2-ev-note">' + ui.esc(g.note) + '</p>';
           }).join('') + '</div>' +
+          /* An invariant number on its own tells nobody anything. Each carries the rule in a
+             phrase, and the ? says what it is for. */
           '<div class="assessment-rows" style="margin-top:14px">' +
-            '<div class="assessment-row"><span class="assessment-key">Invariant I4</span><span class="assessment-value">' + (a.i4_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Invariant I7</span><span class="assessment-value">' + (a.i7_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
-          '</div></section>' +
+            '<div class="assessment-row"><span class="assessment-key">I4 — a named owner and a way back out</span>' +
+              '<span class="assessment-value">' + (a.i4_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">I7 — export classification registered</span>' +
+              '<span class="assessment-value">' + (a.i7_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
+          '</div>' +
+          '<p class="gate2-ev-note" style="margin-top:8px">I4: nothing goes live without somebody ' +
+            'accountable for it and a way to take it back out. I7: no release, including a beta, ' +
+            'before the trade classification is registered in DPM.</p>' +
+          '</section>' +
         decisionPanel + '</div></div>';
   }
 
