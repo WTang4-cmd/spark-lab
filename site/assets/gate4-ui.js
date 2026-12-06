@@ -289,10 +289,13 @@
             (hasCase
               ? '<p class="g4-case-num">' + ui.esc(caseFrom) + '<span class="g4-case-arrow">→</span>' +
                   '<b>' + ui.esc(caseTo) + '</b>' + (caseUnit ? '<em>' + ui.esc(caseUnit) + '</em>' : '') + '</p>'
-              : '<p class="g4-case-pending">No case written yet</p>') +
-            '<p class="g4-case-thesis">' + ui.esc(bc.value_thesis ||
-              (hasCase ? 'No value thesis yet.' : 'The TDM decides on a number and a reason — fill in 02 to give them one.')
-            ) + '</p>' +
+              : '<p class="g4-case-pending"><span class="g4-pill">Awaiting a business case</span>' +
+                  '<a class="g4-case-jump" href="#g4-thesis">Add the baseline and target in 02</a></p>') +
+            /* Nothing to say twice: when the case is empty the pill and its link already say what
+               is missing, so the line under them is only drawn when there is a thesis. */
+            (bc.value_thesis
+              ? '<p class="g4-case-thesis">' + ui.esc(bc.value_thesis) + '</p>'
+              : (hasCase ? '<p class="g4-case-thesis">No value thesis yet.</p>' : '')) +
           '</div>' +
           '<div class="g4-case-side">' +
             '<span class="g4-chip">' + ui.esc(d.type || 'digital_product') + '</span>' +
