@@ -359,10 +359,25 @@
             '</section>') +
 
         '<section class="wb-panel" data-g4part="guardrails">' + partHead('Controls', 'the CIC') +
+          '<p class="g4-controls-lede">What catches it when the change goes wrong — a check before ' +
+            'sign-off, a hold point, an alert, or somebody who has to approve.</p>' +
           chipList(d.guardrails || [], 'guardrails') +
-          '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="' +
-            (isProcess ? 'e.g. a second person checks the torque before the job is signed off'
-                       : 'e.g. a person reviews every output before use') + '" />' +
+          /* A blank box asks the CIC to invent a control from nothing. The list is what controls
+             actually look like on this site, so the first one is a click rather than a paragraph. */
+          '<div class="g4-sugs">' + (isProcess
+              ? ['A second person checks it before the job is signed off',
+                 'A hold point — the job stops until it is checked',
+                 'Written into the shift handover',
+                 'Stop-work authority if a limit is reached',
+                 'A sample audit once a month']
+              : ['A person reviews every output before it is used',
+                 'Access limited to named users',
+                 'An alert when a threshold is crossed',
+                 'A rollback if the error rate rises']
+            ).map(function (t) {
+              return '<button class="g4-sug" type="button" data-action="g4-suggest" data-value="' + ui.esc(t) + '">+ ' + ui.esc(t) + '</button>';
+            }).join('') + '</div>' +
+          '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="or write your own" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +
         '</section>' +
 
@@ -457,6 +472,16 @@
       var a = b.getAttribute('data-action');
       if (a.indexOf('g4-') !== 0) return;
 
+      if (a === 'g4-suggest') {
+        var sug = target.getAttribute('data-value') || '';
+        var box = $('#g4-guard');
+        if (sug && box) {
+          box.value = sug;
+          var addBtn = document.querySelector('[data-action="g4-add"][data-kind="guardrails"]');
+          if (addBtn) addBtn.click();
+        }
+        return;
+      }
       if (a === 'g4-add') {
         var kind = b.getAttribute('data-kind');
         var inputId = kind === 'components' ? 'g4-comp' : kind === 'interfaces' ? 'g4-iface' : 'g4-guard';

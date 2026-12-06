@@ -143,3 +143,21 @@
    is part of the record. */
 .g4-locked { opacity: .62; }
 .g4-locked .wb-metric-input, .g4-locked .wb-textarea, .g4-locked select { cursor: not-allowed; }
+
+/* Controls: one line of definition, then the shapes a control actually takes here. */
+.g4-controls-lede {
+  margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--ink-500, #4b5563); max-width: 62ch;
+}
+.g4-sugs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.g4-sug {
+  font-size: 11.5px; line-height: 1.2; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  background: rgba(37, 99, 235, .06); color: var(--brand-700, #0b2f6b);
+  border: 1px dashed rgba(37, 99, 235, .3);
+  transition: background .15s ease, border-color .15s ease;
+}
+.g4-sug:hover { background: rgba(37, 99, 235, .12); border-style: solid; }
+.g4-locked .g4-sug { display: none; }
+
+/* A disabled input with an Add button beside it is furniture nobody can use: a reader who cannot
+   write here should see what is recorded, not an empty form. */
+.g4-locked .g4-add { display: none; }
