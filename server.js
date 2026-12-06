@@ -755,7 +755,10 @@ const server = http.createServer((req, res) => {
        not echo anything else. */
     const r = resolveActor(req);
     const session = oidc ? oidc.sessionFromRequest(req) : null;
+    /* roles travel with the identity: a page that greys out a section has to know which seat the
+       reader holds, and asking a second endpoint for it invites the two answers to disagree. */
     return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
+      roles: rolesOf(r.actor),
       trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled,
       require_auth: REQUIRE_AUTH,
         demo_identity: DEMO_IDENTITY,

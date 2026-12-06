@@ -77,9 +77,11 @@
 }
 .g4-chip-warn { background: rgba(245, 158, 11, .12); color: #8a5a00; border-color: rgba(245, 158, 11, .32); }
 
-.g4-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .85fr); gap: 22px; margin-top: 18px; align-items: start; }
+.g4-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, .85fr); gap: 22px; margin-top: 18px; align-items: stretch; }
 .g4-dossier { display: flex; flex-direction: column; gap: 16px; counter-reset: g4part; }
 .g4-dossier > .wb-panel { counter-increment: g4part; position: relative; padding-left: 58px; }
+/* the last block in the case grows to meet the docket, so the two columns end level */
+.g4-dossier > .wb-panel:last-child { flex: 1 1 auto; }
 .g4-dossier > .wb-panel::before {
   content: counter(g4part, decimal-leading-zero);
   position: absolute; left: 20px; top: 20px;
@@ -126,3 +128,9 @@
   background: rgba(37, 99, 235, .06);
   padding: 2px 8px; border-radius: 999px;
 }
+
+/* A section the signed-in person may read but not write: greyed, controls disabled, and the
+   authorship chip says so. Disabled rather than removed, because knowing what you cannot change
+   is part of the record. */
+.g4-locked { opacity: .62; }
+.g4-locked .wb-metric-input, .g4-locked .wb-textarea, .g4-locked select { cursor: not-allowed; }

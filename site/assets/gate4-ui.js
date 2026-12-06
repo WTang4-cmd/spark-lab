@@ -150,6 +150,61 @@
       '<span class="g4-who">Written by ' + ui.esc(who) + '</span></div>';
   }
 
+  /* Who may edit what. The page said "written by the idea owner" and then let anybody type in it,
+     which is a label pretending to be a rule. Each section is tied to a role, and the server still
+     refuses what it does not like - this only stops people filling a form they cannot sign.
+     An anonymous session is left alone so the portal still works before sign-in exists. */
+  var PART_ROLES = { case: ['CIC'], design: ['CIC'], guardrails: ['CIC'], model: ['CIC'],
+                     tcc: ['CIC', 'ADMIN'], decision: ['TDM'] };
+
+  function identityNow() {
+    var id = (window.SPARKLAB && window.SPARKLAB.identity) || {};
+    return { actor: id.actor || null, roles: id.roles || [] };
+  }
+  function isOwnerOf(item) {
+    var me = identityNow();
+    return !!(me.actor && item && item.created_by &&
+      String(item.created_by).toLowerCase() === String(me.actor).toLowerCase());
+  }
+  function canEditPart(key, item) {
+    var me = identityNow();
+    if (!me.actor && !me.roles.length) return true;      /* no identity: nothing to enforce yet */
+    if (key === 'case' && isOwnerOf(item)) return true;  /* the idea owner writes the numbers */
+    var allowed = PART_ROLES[key] || [];
+    return (me.roles || []).some(function (r) { return allowed.indexOf(r) >= 0; });
+  }
+  /* The identity arrives from /whoami after the first paint, so a single check at render time
+     always ran against "nobody" and locked nothing. Ask for it ourselves, then paint once more. */
+  var identAsked = false;
+  function askIdentity(item, again) {
+    if (again) return;
+    var me = identityNow();
+    if (me.actor || me.roles.length) return;
+    if (identAsked) return;
+    identAsked = true;
+    fetch('./whoami', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (w) {
+        window.SPARKLAB = window.SPARKLAB || {};
+        window.SPARKLAB.identity = w;
+        applyPermissions(item, true);
+      })
+      .catch(function () { });
+  }
+
+  function applyPermissions(item, again) {
+    askIdentity(item, again);
+    var panels = $$('[data-g4part]');
+    panels.forEach(function (p) {
+      var key = p.getAttribute('data-g4part');
+      if (canEditPart(key, item)) return;
+      p.classList.add('g4-locked');
+      p.querySelectorAll('input,select,textarea,button').forEach(function (el) { el.disabled = true; });
+      var who = p.querySelector('.g4-who');
+      if (who) who.textContent = who.textContent + ' · you can read this, not edit it';
+    });
+  }
+
   function renderWorkbench() {
     var it = state.item;
     var d = it.draft || {};
@@ -159,7 +214,7 @@
     var decided = !!d.decision;
 
     var modelCardPanel = a.model_card_required
-      ? '<section class="wb-panel">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'the model owner') +
+      ? '<section class="wb-panel" data-g4part="model">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'the CIC') +
         '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days. ' +
           '<a href="./models.html">Every model and its card</a> shows all of them and which are ageing.</p>' +
         '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
@@ -199,7 +254,7 @@
           '<code>' + ui.esc(d.transition.to) + '</code><span class="gate2-transition-gate">' + ui.esc(d.transition.gate) + '</span></div>' +
         '<div class="wb-actions"><span class="wb-actions-key">Studio Actions</span>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-reopen">Reopen Decision</button></div></section>'
-      : '<section class="wb-panel"><p class="wb-h">Gate 4 decision</p>' +
+      : '<section class="wb-panel" data-g4part="decision"><p class="wb-h">Gate 4 decision</p>' +
         '<div class="gate2-readiness" data-rec="' + ui.esc(a.recommendation.key) + '">' +
           '<span class="gate2-rec-key">Spark Lab readiness</span>' +
           '<span class="gate2-rec-val">' + ui.esc(a.recommendation.label) + '</span>' +
@@ -213,6 +268,7 @@
           '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-save">Save Artefacts</button></div>' +
         '<p class="wb-disclaimer">Approving creates a <code>DigitalProduct</code> in status <code>build</code>. It does not deploy anything — that is Gate 5.</p></section>';
 
+    applyPermissions(it);
     $('#g4-name').textContent = it.name;
     $('#g4-code').textContent = it.code + (it.isExample ? ' · example entry' : ' · live result');
     /* Gate 4 is the TDM's decision, so it does not look like the four screens before it. The case
@@ -247,7 +303,7 @@
           '</div>' +
         '</header>' +
         '<div class="g4-body"><div class="g4-dossier">' +
-        '<section class="wb-panel">' + partHead('What was validated', 'the experiment owner') +
+        '<section class="wb-panel" data-g4part="case">' + partHead('What was validated', 'the experiment owner') +
           '<p class="wb-hyp">' + ui.esc(it.hypothesis || '—') + '</p>' +
           '<div class="assessment-rows">' +
             '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
@@ -259,14 +315,14 @@
               return '<option value="' + t + '"' + ((d.type || 'digital_product') === t ? ' selected' : '') + '>' + t + '</option>';
             }).join('') + '</select></div></section>' +
 
-        '<section class="wb-panel">' + partHead('Business case', 'the idea owner, with the tester') +
+        '<section class="wb-panel" data-g4part="case">' + partHead('Business case', 'the idea owner, with the tester') +
           field('Value thesis', 'id="g4-thesis" maxlength="200" placeholder="What value does this create?"', (d.business_case || {}).value_thesis) +
           field('Baseline', 'id="g4-baseline" maxlength="40" placeholder="e.g. 4"', (d.business_case || {}).baseline_value) +
           field('Target', 'id="g4-target" maxlength="40" placeholder="e.g. 1"', (d.business_case || {}).target_value) +
           field('Unit', 'id="g4-unit" maxlength="20" placeholder="hours · USD · %"', (d.business_case || {}).unit, 'Gate 6 will compare actual against this, so the unit matters.') +
         '</section>' +
 
-        '<section class="wb-panel">' + partHead('Architecture and interfaces', 'the technical lead') +
+        '<section class="wb-panel" data-g4part="design">' + partHead('Architecture and interfaces', 'the CIC') +
           field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
           '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
@@ -276,7 +332,7 @@
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
         '</section>' +
 
-        '<section class="wb-panel">' + partHead('Guardrails', 'the CIC, with the OIC where it touches operations') +
+        '<section class="wb-panel" data-g4part="guardrails">' + partHead('Guardrails', 'the CIC') +
           chipList(d.guardrails || [], 'guardrails') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="e.g. a person reviews every output before use" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +
@@ -295,7 +351,7 @@
               '<p class="gate2-ev-note">' + ui.esc(got.note) + '</p>';
           }).join('') + '</div></section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Trade compliance (TCC)</p>' +
+        '<section class="wb-panel" data-g4part="tcc"><p class="wb-h">Trade compliance (TCC)</p>' +
           '<p class="g4-required-note">Invariant I7: no export activity, including beta testing, before classification. TCC review takes 3–4 weeks. <a href="./admin.html">Ref §7.6</a></p>' +
           '<div class="field"><label>Classification state</label>' +
             '<select class="wb-metric-input" id="g4-tcc">' + Object.keys(G.TCC_STATES).map(function (k) {
