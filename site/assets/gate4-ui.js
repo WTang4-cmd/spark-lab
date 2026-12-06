@@ -269,11 +269,21 @@
         '<p class="wb-disclaimer">Approving creates a <code>DigitalProduct</code> in status <code>build</code>. It does not deploy anything — that is Gate 5.</p></section>';
 
     applyPermissions(it);
+    /* Changing the record type changes which questions are asked, so the page redraws at once
+       instead of waiting for a save nobody was going to press. */
+    var typeSel = $('#g4-type');
+    if (typeSel) {
+      typeSel.addEventListener('change', function () {
+        state.item.draft = Object.assign({}, state.item.draft || {}, { type: typeSel.value });
+        renderWorkbench();
+      });
+    }
     $('#g4-name').textContent = it.name;
     $('#g4-code').textContent = it.code + (it.isExample ? ' · example entry' : ' · live result');
     /* Gate 4 is the TDM's decision, so it does not look like the four screens before it. The case
        is a one-page sheet: the number being decided on is the headline, the argument is a numbered
        dossier, and the decision sits in a dark docket of its own. */
+    var isProcess = (d.type === 'process');
     var bc = d.business_case || {};
     var caseFrom = bc.baseline_value || '';
     var caseTo = bc.target_value || '';
@@ -325,19 +335,33 @@
           field('Unit', 'id="g4-unit" maxlength="20" placeholder="hours · USD · %"', (d.business_case || {}).unit, 'Gate 6 will compare actual against this, so the unit matters.') +
         '</section>' +
 
-        '<section class="wb-panel" data-g4part="design">' + partHead('How it works', 'the CIC') +
-          field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
-          '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
-          '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="components">Add</button></div>' +
-          '<p class="wb-h" style="margin-top:16px">Hand-offs and interfaces</p>' + chipList(d.interfaces || [], 'interfaces') +
-          '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="api · event · ui" />' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
-        '</section>' +
+        (isProcess
+          ? /* A process change is written by somebody who has run the job for twenty years, not by
+               somebody who draws components. Same three inputs, asked in their terms. */
+            '<section class="wb-panel" data-g4part="design">' + partHead('The change, in the workshop', 'the CIC') +
+              field('How it runs today, and what changes', 'id="g4-arch" maxlength="300" placeholder="What happens now, step by step, and what will be different"', d.architecture_note) +
+              '<p class="wb-h" style="margin-top:14px">What it needs to work</p>' + chipList(d.components || [], 'components') +
+              '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="a tool · a checklist · training · a spare part" />' +
+                '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="components">Add</button></div>' +
+              '<p class="wb-h" style="margin-top:16px">Hand-offs — who gives what to whom</p>' + chipList(d.interfaces || [], 'interfaces') +
+              '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="shift handover · planner to crew · store to bay" />' +
+                '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
+            '</section>'
+          : '<section class="wb-panel" data-g4part="design">' + partHead('How it works', 'the CIC') +
+              field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
+              '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
+              '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
+                '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="components">Add</button></div>' +
+              '<p class="wb-h" style="margin-top:16px">Hand-offs and interfaces</p>' + chipList(d.interfaces || [], 'interfaces') +
+              '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="api · event · ui" />' +
+                '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
+            '</section>') +
 
         '<section class="wb-panel" data-g4part="guardrails">' + partHead('Controls', 'the CIC') +
           chipList(d.guardrails || [], 'guardrails') +
-          '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="e.g. a person reviews every output before use" />' +
+          '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="' +
+            (isProcess ? 'e.g. a second person checks the torque before the job is signed off'
+                       : 'e.g. a person reviews every output before use') + '" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +
         '</section>' +
 
