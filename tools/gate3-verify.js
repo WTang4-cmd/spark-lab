@@ -166,8 +166,9 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('each card shows all three evidence items',
     await val(`document.querySelectorAll('.gate3-card .gate2-evidence .gate2-ev').length`) ===
     (await val(`document.querySelectorAll('#gate3-grid .gate3-card').length`)) * 3);
-  check('the I3 rule is stated on the page, not only in code',
-    /cannot reach .*validated.* without a reproducibility artefact/i.test(await val(`document.getElementById('g3-note').textContent`)),
+  /* The rule is stated in words a reader can act on; the invariant number is not shown. */
+  check('the rule is stated on the page, in plain words',
+    /cannot reach .*validated.* unless somebody else could repeat it/i.test(await val(`document.getElementById('g3-note').textContent`)),
     (await val(`document.getElementById('g3-note').textContent`) || '').slice(0, 100));
   check('example experiments are flagged', /Example experiments/.test(await val(`document.getElementById('g3-note').textContent`)));
   check('KPIs render four cards', await val(`document.querySelectorAll('#gate3-kpis .kpi-card').length`) === 4);

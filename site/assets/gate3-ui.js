@@ -103,7 +103,7 @@
     $('#g3-note').innerHTML =
       (examples ? '<strong>Example experiments.</strong> ' + examples + ' of these are seeded samples so the validation queue can be ' +
         'demonstrated before real pilots finish. Validations you record are stored for this session only. ' : '') +
-      'Gate 3 enforces invariant I3: a result cannot reach <em>validated</em> without a reproducibility artefact, ' +
+      'Gate 3 enforces one thing: a result cannot reach <em>validated</em> unless somebody else could repeat it, ' +
       'however good the outcome looks.';
 
     if (!shown.length) {

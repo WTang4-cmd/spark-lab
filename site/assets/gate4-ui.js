@@ -69,7 +69,7 @@
       kpi(list.length, 'Awaiting A Build Decision', 'validated results', 'i-flask') +
       kpi(list.filter(function (x) { return x.state === 'ready'; }).length, 'Ready To Productise', 'all artefacts in place', 'i-check') +
       kpi(list.filter(function (x) { return x.state === 'productising'; }).length, 'In Productisation', 'approved for build', 'i-cube') +
-      kpi(list.filter(function (x) { return x.assessment.model_card_required; }).length, 'Need A Model Card', 'AI models (invariant I6)', 'i-brain');
+      kpi(list.filter(function (x) { return x.assessment.model_card_required; }).length, 'Need A Model Card', 'AI models, each with a current card', 'i-brain');
   }
 
   function renderFilters() {
@@ -91,7 +91,7 @@
     var shown = state.filter === 'all' ? list : list.filter(function (x) { return x.state === state.filter; });
     $('#g4-note').innerHTML =
       '<strong>Example entries</strong> are seeded so this surface can be demonstrated before real validations exist. ' +
-      'Gate 4 enforces <strong>I6</strong> (an AI model carries a current model card) and <strong>I7</strong> ' +
+      'Gate 4 enforces two things: <strong>an AI model carries a current model card</strong> and ' +
       '(no productisation without DPM registration) — they are gates, not reminders.';
 
     if (!shown.length) { $('#gate4-grid').innerHTML = '<p class="sbx-note">Nothing with that state.</p>'; return; }
@@ -254,7 +254,7 @@
     var decided = !!d.decision;
 
     var modelCardPanel = a.model_card_required
-      ? '<section class="wb-panel" data-g4part="model">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'model') +
+      ? '<section class="wb-panel" data-g4part="model">' + partHead('Model card <span class="gate2-req">required for an AI model</span>', 'model') +
         '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days. ' +
           '<a href="./models.html">Every model and its card</a> shows all of them and which are ageing.</p>' +
         '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
@@ -435,7 +435,9 @@
           }).join('') + '</div></section>' +
 
         '<section class="wb-panel" data-g4part="tcc"><p class="wb-h">Trade compliance (TCC)</p>' +
-          '<p class="g4-required-note">Invariant I7: no export activity, including beta testing, before classification. TCC review takes 3–4 weeks. <a href="./admin.html">Ref §7.6</a></p>' +
+          '<p class="g4-required-note">No export activity — including a beta — before the classification ' +
+          'is registered. A TCC review takes 3–4 weeks, so this is usually the long pole. ' +
+          '<a href="./admin.html">Where classification is registered</a></p>' +
           '<div class="field"><label>Classification state</label>' +
             '<select class="wb-metric-input" id="g4-tcc">' + Object.keys(G.TCC_STATES).map(function (k) {
               return '<option value="' + k + '"' + ((tcc.classification || 'unregistered') === k ? ' selected' : '') + '>' + ui.esc(G.TCC_STATES[k].label) + '</option>';

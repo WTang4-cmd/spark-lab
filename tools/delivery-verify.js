@@ -265,8 +265,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('both gates are represented on the page',
     /Gate 5/.test(await val(`document.body.textContent`)) && /Gate 6/.test(await val(`document.body.textContent`)));
   check('KPIs render four cards', await val(`document.querySelectorAll('#delivery-kpis .kpi-card').length`) === 4);
-  check('the G5 note states that I4 requires a named owner',
-    /nobody owns/.test(await val(`document.getElementById('dl-g5-note').textContent`)));
+  check('the G5 note says a product needs somebody accountable before it can be released',
+    /accountable for running it/.test(await val(`document.getElementById('dl-g5-note').textContent`)));
   check('the page does not claim anything is deployed when nothing is',
     /No product has been released yet|can only be raised against a released product/.test(await val(`document.getElementById('dl-g6-note').textContent`)),
     (await val(`document.getElementById('dl-g6-note').textContent`) || '').slice(0, 80));

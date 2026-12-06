@@ -82,9 +82,9 @@
   function renderG5Queue() {
     var list = products();
     $('#dl-g5-note').innerHTML =
-      'Examples are seeded so the surface can be demonstrated. <strong>I4</strong> requires a Release, a rollback plan and a ' +
-      '<strong>named</strong> operational owner — software nobody owns is nobody\u2019s responsibility when it breaks. ' +
-      '<strong>I7</strong> requires a trade-compliance classification before any deployment.';
+      'Examples are seeded so the surface can be demonstrated. A product can only be approved for ' +
+      'deployment when somebody is named as accountable for running it, there is a way to take it ' +
+      'back out, and the trade classification is registered.';
 
     $('#dl-g5-grid').innerHTML = list.map(function (it, i) {
       var d = G5.forCode(it.code) || {};
@@ -100,7 +100,7 @@
           ' · ' + ui.esc(a.ops_facing ? 'ops-facing' : 'not ops-facing') + '</div>' +
         '<div class="gate2-status"><span class="exp-outcome" data-outcome="' + badge.t + '">' + ui.esc(badge.l) + '</span>' +
           '<span class="gate2-sla" data-sla="' + (a.i4_satisfied ? 'closed' : 'overdue') + '">' +
-            (a.i4_satisfied ? 'I4 satisfied' : 'I4 not satisfied') + '</span></div>' +
+            (a.i4_satisfied ? 'Ready to hand to operations' : 'Not ready to hand over') + '</span></div>' +
         evidenceStrip(G5.EVIDENCE.map(function (e) { return { label: e.label, grade: a.evidence[e.key] }; })) +
         '<div class="gate2-rec" data-rec="' + ui.esc(a.recommendation.key) + '">' +
           '<span class="gate2-rec-key">Spark Lab readiness</span>' +
@@ -218,9 +218,9 @@
           '<p class="dl-check-done">' + a.checklist_done + ' of ' + a.checklist_total + ' complete</p>' +
         '</section>' +
         '<section class="wb-panel"><p class="wb-h">Rollback and operations</p>' +
-          field('Rollback plan <span class="gate2-req">I4 requires this</span>', 'id="dl-rollback" maxlength="300" placeholder="How it is reverted if it goes wrong"', d.rollback_plan) +
+          field('Rollback plan <span class="gate2-req">required</span>', 'id="dl-rollback" maxlength="300" placeholder="How it is reverted if it goes wrong"', d.rollback_plan) +
           field('Rollback reference', 'id="dl-rollbackref" maxlength="80" placeholder="release or commit to revert to"', d.rollback_ref) +
-          field('Operational owner <span class="gate2-req">I4 requires a name</span>', 'id="dl-owner" maxlength="80" placeholder="Who is accountable in operation"', d.ops_owner) +
+          field('Operational owner <span class="gate2-req">required — a name, not a team</span>', 'id="dl-owner" maxlength="80" placeholder="Who is accountable in operation"', d.ops_owner) +
           field('Supporting team', 'id="dl-ownerteam" maxlength="80" placeholder="Optional"', d.ops_owner_team) +
         '</section>' +
         '<section class="wb-panel"><p class="wb-h">Telemetry and compliance</p>' +
@@ -231,7 +231,7 @@
               ['not_required', 'pending', 'cleared', 'blocked'].map(function (k) {
                 return '<option value="' + k + '"' + ((d.hse_review_state || (a.ops_facing ? 'pending' : 'not_required')) === k ? ' selected' : '') + '>' + k.replace('_', ' ') + '</option>';
               }).join('') + '</select></div>' +
-          '<div class="field"><label>Trade compliance <span class="gate2-req">I7</span></label>' +
+          '<div class="field"><label>Trade compliance <span class="gate2-req">required before any release</span></label>' +
             '<select class="wb-metric-input" id="dl-tcc">' +
               Object.keys((window.SPARKLAB_GATE4 || {}).TCC_STATES || { unregistered: 1 }).map(function (k) {
                 var label = (window.SPARKLAB_GATE4 && window.SPARKLAB_GATE4.TCC_STATES[k] || {}).label || k;
@@ -251,14 +251,14 @@
           /* An invariant number on its own tells nobody anything. Each carries the rule in a
              phrase, and the ? says what it is for. */
           '<div class="assessment-rows" style="margin-top:14px">' +
-            '<div class="assessment-row"><span class="assessment-key">I4 — a named owner and a way back out</span>' +
-              '<span class="assessment-value">' + (a.i4_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">I7 — export classification registered</span>' +
-              '<span class="assessment-value">' + (a.i7_satisfied ? 'Satisfied' : 'Not satisfied') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Somebody owns it, and it can be taken back out</span>' +
+              '<span class="assessment-value">' + (a.i4_satisfied ? 'Yes' : 'No') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Trade classification registered</span>' +
+              '<span class="assessment-value">' + (a.i7_satisfied ? 'Yes' : 'No') + '</span></div>' +
           '</div>' +
-          '<p class="gate2-ev-note" style="margin-top:8px">I4: nothing goes live without somebody ' +
-            'accountable for it and a way to take it back out. I7: no release, including a beta, ' +
-            'before the trade classification is registered in DPM.</p>' +
+          '<p class="gate2-ev-note" style="margin-top:8px">Nothing goes live without somebody ' +
+            'accountable for it and a way to take it back out, and nothing is released — not even a ' +
+            'beta — before the trade classification is registered.</p>' +
           '</section>' +
         decisionPanel + '</div></div>';
   }
