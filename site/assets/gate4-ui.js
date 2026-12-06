@@ -308,7 +308,7 @@
               : (hasCase ? '<p class="g4-case-thesis">No value thesis yet.</p>' : '')) +
           '</div>' +
           '<div class="g4-case-side">' +
-            '<span class="g4-chip">' + ui.esc(d.type || 'digital_product') + '</span>' +
+            '<span class="g4-chip">' + ui.esc(G.typeLabel(d.type || 'digital_product')) + '</span>' +
             '<span class="g4-chip' + ((d.tcc || {}).classification && (d.tcc || {}).classification !== 'unregistered' ? '' : ' g4-chip-warn') + '">TCC ' +
               ui.esc(((d.tcc || {}).classification || 'unregistered')) + '</span>' +
             '<span class="g4-chip' + (a.can_approve ? '' : ' g4-chip-warn') + '">' +
@@ -325,7 +325,8 @@
           '</div>' +
           '<div class="field" style="margin-top:14px"><label>Record type <span class="gate2-req">governs whether a model card is required</span></label>' +
             '<select class="wb-metric-input" id="g4-type">' + G.TYPES.map(function (t) {
-              return '<option value="' + t + '"' + ((d.type || 'digital_product') === t ? ' selected' : '') + '>' + t + '</option>';
+              return '<option value="' + t + '"' + ((d.type || 'digital_product') === t ? ' selected' : '') + '>' +
+                ui.esc(G.typeLabel(t)) + '</option>';
             }).join('') + '</select></div></section>' +
 
         '<section class="wb-panel" data-g4part="case">' + partHead('Business case', 'the idea owner, with the tester') +

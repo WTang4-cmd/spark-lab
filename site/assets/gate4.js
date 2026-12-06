@@ -33,6 +33,17 @@
   /* §5.2.1 type enum — the gate behaves differently for ai_model */
   var TYPES = ['digital_product', 'ai_model', 'automation', 'analytics', 'process'];
 
+  /* The key is what the store holds; this is what a person reads. "digital_product" in a dropdown
+     looks like a database column, because it is one. */
+  var TYPE_LABELS = {
+    digital_product: 'Digital product',
+    ai_model: 'AI model',
+    automation: 'Automation',
+    analytics: 'Analytics',
+    process: 'Process'
+  };
+  function typeLabel(t) { return TYPE_LABELS[t] || t; }
+
   var PRODUCT_TYPES = TYPES;
 
   /* §5.2.7 status */
@@ -427,6 +438,8 @@
     LEVELS: LEVELS, TYPES: TYPES, PRODUCT_TYPES: PRODUCT_TYPES, PRODUCT_STATUS: PRODUCT_STATUS,
     TCC_STATES: TCC_STATES, RECOMMENDATION: RECOMMENDATION, EVIDENCE: EVIDENCE,
     EVIDENCE_FOR: evidenceFor,
+    TYPE_LABELS: TYPE_LABELS,
+    typeLabel: typeLabel,
     MODEL_CARD_REQUIRED: MODEL_CARD_REQUIRED, MODEL_CARD_RECOMMENDED: MODEL_CARD_RECOMMENDED,
     MODEL_CARD_MAX_AGE_DAYS: MODEL_CARD_MAX_AGE_DAYS, G4_KEY: G4_KEY,
     gradeModelCard: gradeModelCard, assess: assess, save: save, forCode: forCode,
