@@ -741,6 +741,29 @@ const server = http.createServer((req, res) => {
 
   /* Who the caller is, and which seats they hold. The score form shows this instead of asking
      for a name, and the assignment decides the rest. */
+  /* The people list, for picking somebody rather than typing a name. Today it is the roles file -
+     everybody the platform knows by seat - and it is a small, replaceable shop window: when SSO is
+     live this becomes a search over the directory without the pages knowing the difference. */
+  if (pathname === '/api/v1/people') {
+    rolesFresh();
+    const q = String((url.searchParams.get('q') || '')).trim().toLowerCase();
+    const people = Object.keys(roleMap).map((alias) => {
+      const entry = roleMap[alias] || {};
+      return {
+        alias,
+        name: entry.name || alias,
+        title: entry.title || null,
+        email: /@/.test(alias) ? alias : alias + '@slb.com',
+        roles: (entry.roles || []).slice()
+      };
+    }).filter((p) => {
+      if (!q) return true;
+      return (p.alias + ' ' + p.name + ' ' + (p.title || '') + ' ' + p.email).toLowerCase().indexOf(q) >= 0;
+    }).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 20);
+    return send(res, 200, JSON.stringify({ people, total: people.length }),
+      { 'content-type': 'application/json' });
+  }
+
   if (pathname === '/api/v1/me') {
     const me = resolveActor(req);
     return send(res, 200, JSON.stringify({

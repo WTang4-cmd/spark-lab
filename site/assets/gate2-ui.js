@@ -721,9 +721,15 @@
               'placeholder="Why this decision, in a sentence someone can read a year from now."></textarea>' +
           '</div>' +
 
+          /* Picking a person, not typing a name: the record has to point at somebody the portal
+             knows, or "who runs this" is a sentence rather than an assignment. The list comes from
+             /api/v1/people, which is the directory when SSO is live and the roles file today. */
           '<div class="field">' +
             '<label for="g2-engineer">Sandbox Engineer <span class="gate2-req">required to admit — who runs the experiment</span></label>' +
-            '<input id="g2-engineer" class="wb-metric-input" type="text" maxlength="80" placeholder="Who runs the experiment" />' +
+            '<input id="g2-engineer" class="wb-metric-input" type="text" maxlength="80" list="g2-people" ' +
+              'placeholder="Search a name or an email" autocomplete="off" />' +
+            '<datalist id="g2-people"></datalist>' +
+            '<p class="ad-field-note" id="g2-engineer-picked">Nobody selected yet.</p>' +
           '</div>' +
 
           '<div class="wb-actions">' +
@@ -742,6 +748,26 @@
       ? 'Example admission — seeded so the queue can be demonstrated. Not a real governance record.'
       : 'Live admission — submitted from the Foundry in this session.';
 
+    /* People search for the assignment field. The datalist is filled once and the browser does the
+       filtering, so typing a name or an email works and nothing is sent per keystroke. */
+    var peopleLoaded = false;
+    function loadPeople() {
+      if (peopleLoaded) return;
+      peopleLoaded = true;
+      fetch('./api/v1/people', { headers: { accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var list = $('#g2-people');
+          if (!list) return;
+          list.innerHTML = (d.people || []).map(function (p) {
+            return '<option value="' + ui.esc(p.alias) + '">' + ui.esc(p.name) + ' · ' +
+              ui.esc(p.email) + (p.title ? ' · ' + ui.esc(p.title) : '') + '</option>';
+          }).join('');
+        })
+        .catch(function () { peopleLoaded = false; });
+    }
+
+    loadPeople();
     $('#g2-body').innerHTML =
       '<div class="wb-grid">' +
         '<div>' +
