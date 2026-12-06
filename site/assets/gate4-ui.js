@@ -142,6 +142,14 @@
     }).join('') + '</div>';
   }
 
+  /* Every section names who writes it. The TDM signs the decision, and a decision signed by the
+     only person who wrote the case is not a decision - so each block belongs to a different role,
+     and the page says which. */
+  function partHead(title, who) {
+    return '<div class="wb-h wb-h-row"><span>' + title + '</span>' +
+      '<span class="g4-who">Written by ' + ui.esc(who) + '</span></div>';
+  }
+
   function renderWorkbench() {
     var it = state.item;
     var d = it.draft || {};
@@ -151,7 +159,7 @@
     var decided = !!d.decision;
 
     var modelCardPanel = a.model_card_required
-      ? '<section class="wb-panel"><p class="wb-h">Model card <span class="gate2-req">required — invariant I6</span></p>' +
+      ? '<section class="wb-panel">' + partHead('Model card <span class="gate2-req">required — invariant I6</span>', 'the model owner') +
         '<p class="g4-required-note">An AI model must carry a card stating what it is for, what it is <em>not</em> for, and who is accountable. The card must be current within ' + G.MODEL_CARD_MAX_AGE_DAYS + ' days. ' +
           '<a href="./models.html">Every model and its card</a> shows all of them and which are ageing.</p>' +
         '<div class="g4-card"><span class="g4-card-key">Purpose</span>' +
@@ -239,7 +247,7 @@
           '</div>' +
         '</header>' +
         '<div class="g4-body"><div class="g4-dossier">' +
-        '<section class="wb-panel"><p class="wb-h">What was validated</p>' +
+        '<section class="wb-panel">' + partHead('What was validated', 'the experiment owner') +
           '<p class="wb-hyp">' + ui.esc(it.hypothesis || '—') + '</p>' +
           '<div class="assessment-rows">' +
             '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' + ui.esc(it.business_line || '—') + '</span></div>' +
@@ -251,14 +259,14 @@
               return '<option value="' + t + '"' + ((d.type || 'digital_product') === t ? ' selected' : '') + '>' + t + '</option>';
             }).join('') + '</select></div></section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Business case</p>' +
+        '<section class="wb-panel">' + partHead('Business case', 'the idea owner, with the tester') +
           field('Value thesis', 'id="g4-thesis" maxlength="200" placeholder="What value does this create?"', (d.business_case || {}).value_thesis) +
           field('Baseline', 'id="g4-baseline" maxlength="40" placeholder="e.g. 4"', (d.business_case || {}).baseline_value) +
           field('Target', 'id="g4-target" maxlength="40" placeholder="e.g. 1"', (d.business_case || {}).target_value) +
           field('Unit', 'id="g4-unit" maxlength="20" placeholder="hours · USD · %"', (d.business_case || {}).unit, 'Gate 6 will compare actual against this, so the unit matters.') +
         '</section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Architecture and interfaces</p>' +
+        '<section class="wb-panel">' + partHead('Architecture and interfaces', 'the technical lead') +
           field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
           '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
@@ -268,7 +276,7 @@
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
         '</section>' +
 
-        '<section class="wb-panel"><p class="wb-h">Guardrails</p>' +
+        '<section class="wb-panel">' + partHead('Guardrails', 'the CIC, with the OIC where it touches operations') +
           chipList(d.guardrails || [], 'guardrails') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="e.g. a person reviews every output before use" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +

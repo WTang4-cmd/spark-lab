@@ -117,3 +117,12 @@
   margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -.02em;
   color: var(--ink-400, #5a6272);
 }
+
+/* Who writes each section. Small, right-aligned, never competing with the heading. */
+.g4-who {
+  margin-left: auto;
+  font-size: 10px; font-weight: 500; letter-spacing: .04em; text-transform: none;
+  color: var(--ink-400, #5a6272);
+  background: rgba(37, 99, 235, .06);
+  padding: 2px 8px; border-radius: 999px;
+}
