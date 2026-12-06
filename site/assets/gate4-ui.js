@@ -137,8 +137,11 @@
     var help = hint
       ? '<button type="button" class="field-help" data-hint="' + ui.esc(hint) + '" aria-label="' + ui.esc(hint) + '">?</button>'
       : '';
-    return '<div class="field' + (hint ? ' field-has-help' : '') + '"><label>' + label + '</label>' +
-      '<input class="wb-metric-input" ' + attrs + ' value="' + ui.esc(value || '') + '" />' + help +
+    /* The ? sits beside the label, not on top of the box: inside the input it read as part of the
+       answer, and it covered the text somebody was typing. */
+    return '<div class="field' + (hint ? ' field-has-help' : '') + '">' +
+      '<div class="field-head"><label>' + label + '</label>' + help + '</div>' +
+      '<input class="wb-metric-input" ' + attrs + ' value="' + ui.esc(value || '') + '" />' +
       (note ? '<p class="ad-field-note">' + ui.esc(note) + '</p>' : '') + '</div>';
   }
   function chipList(list, kind) {
