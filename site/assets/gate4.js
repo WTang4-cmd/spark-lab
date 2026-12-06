@@ -54,13 +54,29 @@
   };
 
   /* The five things Gate 4 asks for, straight from §7.3. */
+  /* The five questions were written for a software team. Most of what comes through here is a
+     continuous-improvement or field change, where a model card does not exist and "architecture"
+     means the steps somebody follows. The list is filtered by record type, and the words are the
+     ones people use: "how it works", "controls". */
   var EVIDENCE = [
-    { key: 'business_case', label: 'Business Case',   question: 'Is the value case stated with a baseline and a target?' },
-    { key: 'design',        label: 'Architecture & Interfaces', question: 'Are the components and interfaces specified?' },
-    { key: 'model_card',    label: 'Model Card',      question: 'For an AI model: purpose, limits, oversight and review date?' },
-    { key: 'guardrails',    label: 'Guardrails',      question: 'What stops this causing harm in operation?' },
-    { key: 'trade_compliance', label: 'Trade Compliance', question: 'Is it registered in DPM and is classification requested?' }
+    { key: 'business_case', label: 'Business case',
+      question: 'Is the value stated with a baseline, a target and a unit?' },
+    { key: 'design', label: 'How it works',
+      question: 'Is it written down well enough for somebody else to run it - the parts, the steps, the hand-offs?' },
+    { key: 'model_card', label: 'Model card', types: ['ai_model'],
+      question: 'For an AI model: purpose, limits, oversight and review date?' },
+    { key: 'guardrails', label: 'Controls',
+      question: 'What stops this going wrong once people are using it?' },
+    { key: 'trade_compliance', label: 'Trade compliance',
+      question: 'Is it registered in DPM and is the classification requested?' }
   ];
+
+  /* Which questions apply to a record of this type. A process improvement is not asked for a model
+     card, and the page does not show the item it will not ask for. */
+  function evidenceFor(type) {
+    var t = esc(type) || 'digital_product';
+    return EVIDENCE.filter(function (e) { return !e.types || e.types.indexOf(t) >= 0; });
+  }
 
   var MODEL_CARD_REQUIRED = ['purpose', 'intended_use', 'out_of_scope_use', 'approved_by'];
   var MODEL_CARD_RECOMMENDED = ['training_data_lineage', 'evaluation_metrics', 'bias_checks', 'drift_policy'];
@@ -218,7 +234,8 @@
       trade_compliance: trade_compliance
     };
 
-    var levels = EVIDENCE.map(function (e) { return evidence[e.key].level; });
+    var applicable = evidenceFor(type);
+    var levels = applicable.map(function (e) { return evidence[e.key].level; });
     var low = levels.filter(function (l) { return l === LEVELS.LOW; }).length;
 
     var recommendation;
@@ -409,6 +426,7 @@
   window.SPARKLAB_GATE4 = {
     LEVELS: LEVELS, TYPES: TYPES, PRODUCT_TYPES: PRODUCT_TYPES, PRODUCT_STATUS: PRODUCT_STATUS,
     TCC_STATES: TCC_STATES, RECOMMENDATION: RECOMMENDATION, EVIDENCE: EVIDENCE,
+    EVIDENCE_FOR: evidenceFor,
     MODEL_CARD_REQUIRED: MODEL_CARD_REQUIRED, MODEL_CARD_RECOMMENDED: MODEL_CARD_RECOMMENDED,
     MODEL_CARD_MAX_AGE_DAYS: MODEL_CARD_MAX_AGE_DAYS, G4_KEY: G4_KEY,
     gradeModelCard: gradeModelCard, assess: assess, save: save, forCode: forCode,

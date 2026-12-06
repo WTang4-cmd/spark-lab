@@ -56,7 +56,7 @@
   }
 
   function renderLegend() {
-    $('#g4-legend').innerHTML = G.EVIDENCE.map(function (e) {
+    $('#g4-legend').innerHTML = G.EVIDENCE_FOR('digital_product').map(function (e) {
       return '<div class="reuse-step">' +
         '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
         '<span>' + ui.esc(e.label) + '<em>' + ui.esc(e.question) + '</em></span></div>';
@@ -109,7 +109,7 @@
           ' · ' + ui.esc(it.draft.type || 'type not set') + '</div>' +
         '<div class="gate2-status"><span class="exp-outcome" data-outcome="' + badge.t + '">' + ui.esc(badge.l) + '</span>' +
           (it.assessment.model_card_required ? '<span class="gate2-sla" data-sla="due-soon">Model card required</span>' : '') + '</div>' +
-        '<div class="gate2-evidence">' + G.EVIDENCE.map(function (e) {
+        '<div class="gate2-evidence">' + G.EVIDENCE_FOR(it.type || 'digital_product').map(function (e) {
           var got = it.assessment.evidence[e.key];
           var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
           return '<div class="gate2-ev" title="' + ui.esc(e.label + ': ' + got.note) + '">' +
@@ -325,17 +325,17 @@
           field('Unit', 'id="g4-unit" maxlength="20" placeholder="hours · USD · %"', (d.business_case || {}).unit, 'Gate 6 will compare actual against this, so the unit matters.') +
         '</section>' +
 
-        '<section class="wb-panel" data-g4part="design">' + partHead('Architecture and interfaces', 'the CIC') +
+        '<section class="wb-panel" data-g4part="design">' + partHead('How it works', 'the CIC') +
           field('Architecture note', 'id="g4-arch" maxlength="300" placeholder="How the pieces fit together"', d.architecture_note) +
           '<p class="wb-h" style="margin-top:14px">Components</p>' + chipList(d.components || [], 'components') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-comp" placeholder="model · automation · ui · connector" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="components">Add</button></div>' +
-          '<p class="wb-h" style="margin-top:16px">Interfaces</p>' + chipList(d.interfaces || [], 'interfaces') +
+          '<p class="wb-h" style="margin-top:16px">Hand-offs and interfaces</p>' + chipList(d.interfaces || [], 'interfaces') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-iface" placeholder="api · event · ui" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="interfaces">Add</button></div>' +
         '</section>' +
 
-        '<section class="wb-panel" data-g4part="guardrails">' + partHead('Guardrails', 'the CIC') +
+        '<section class="wb-panel" data-g4part="guardrails">' + partHead('Controls', 'the CIC') +
           chipList(d.guardrails || [], 'guardrails') +
           '<div class="g4-add"><input class="wb-metric-input" id="g4-guard" placeholder="e.g. a person reviews every output before use" />' +
             '<button class="btn btn-ghost btn-sm" type="button" data-action="g4-add" data-kind="guardrails">Add</button></div>' +
@@ -345,7 +345,7 @@
         '</div><aside class="g4-docket">' +
         '<p class="g4-docket-k">What the TDM is signing against</p>' +
         '<section class="wb-panel g4-docket-panel"><p class="wb-h">Evidence required at Gate 4</p>' +
-          '<div class="gate2-ev-list">' + G.EVIDENCE.map(function (e) {
+          '<div class="gate2-ev-list">' + G.EVIDENCE_FOR(d.type || 'digital_product').map(function (e) {
             var got = a.evidence[e.key];
             var tier = got.level === 'High' ? '1' : got.level === 'Medium' ? '2' : '3';
             return '<div class="assessment-row" title="' + ui.esc(e.question) + '">' +

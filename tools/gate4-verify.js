@@ -172,9 +172,17 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('route /gate4 serves Cognitive Studio', /Should we build it for real/.test(await val(`document.body.textContent`)));
   check('the queue renders cards', await val(`document.querySelectorAll('#gate4-grid .gate3-card').length`) >= 1,
     await val(`document.querySelectorAll('#gate4-grid .gate3-card').length`));
-  check('each card shows all five Gate 4 artefacts',
-    await val(`document.querySelectorAll('.gate3-card .gate2-evidence .gate2-ev').length`) ===
-    (await val(`document.querySelectorAll('#gate4-grid .gate3-card').length`)) * 5);
+  /* Five questions per record was the software shape. A process improvement is asked four, and the
+     card shows exactly the ones that apply to it. */
+  check('each card shows the artefacts that apply to its type',
+    await val(`(function(){
+      var G = window.SPARKLAB_GATE4;
+      var cards = Array.from(document.querySelectorAll('#g4-grid .gate3-card'));
+      return cards.every(function (c) {
+        var type = c.getAttribute('data-type') || 'digital_product';
+        return c.querySelectorAll('.gate2-ev').length === G.EVIDENCE_FOR(type).length;
+      });
+    })()`) === true);
   check('the page states that I6 and I7 are gates, not reminders',
     /are gates, not reminders/.test(await val(`document.getElementById('g4-note').textContent`)));
   check('KPIs render four cards', await val(`document.querySelectorAll('#gate4-kpis .kpi-card').length`) === 4);
