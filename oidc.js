@@ -277,6 +277,9 @@ function createOidc(config, dataDir) {
       email,
       name: claims.name || null,
       actor,
+      /* Group membership, when the application is configured to emit it. The portal decides who
+         may come in from this, rather than from "has a corporate email", which everybody has. */
+      groups: Array.isArray(claims.groups) ? claims.groups : [],
       exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
     });
 
@@ -293,7 +296,8 @@ function createOidc(config, dataDir) {
     const cookies = parseCookies(req.headers.cookie);
     const held = verify(cookies[SESSION_COOKIE]);
     if (!held) return null;
-    return { actor: held.actor, email: held.email, name: held.name, source: 'oidc-session' };
+    return { actor: held.actor, email: held.email, name: held.name,
+      groups: Array.isArray(held.groups) ? held.groups : [], source: 'oidc-session' };
   }
 
   async function logoutUrl(req) {

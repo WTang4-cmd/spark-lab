@@ -151,6 +151,32 @@ const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
    say who did. A record that cannot name its author cannot be governed. */
 const REQUIRE_AUTH = process.env.SPARKLAB_REQUIRE_AUTH === '1';
 
+/* Who may come in at all. Sign-in answers "who are you"; this answers "are you allowed here".
+   Without it, SPARKLAB_REQUIRE_AUTH admits every employee, which is a door with a corporate logo
+   on it rather than a restriction. Either list may be empty, and an empty list means "no
+   restriction" so that a deployment does not lock itself out by forgetting to set one. */
+const ALLOWED_GROUPS = String(process.env.SPARKLAB_ALLOWED_GROUPS || '')
+  .split(',').map((g) => g.trim().toLowerCase()).filter(Boolean);
+const ALLOWED_USERS = String(process.env.SPARKLAB_ALLOWED_USERS || '')
+  .split(',').map((u) => u.trim().toLowerCase()).filter(Boolean);
+
+/* The denial page prints an email from the identity provider; it is escaped rather than trusted. */
+function escapeHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function isAllowedIdentity(ident) {
+  if (!ALLOWED_GROUPS.length && !ALLOWED_USERS.length) return true;
+  if (!ident) return false;
+  const email = String(ident.email || '').toLowerCase();
+  const actor = String(ident.actor || '').toLowerCase();
+  if (ALLOWED_USERS.some((u) => u === email || u === actor || u === email.split('@')[0])) return true;
+  const held = (ident.groups || []).map((g) => String(g).toLowerCase());
+  return held.some((g) => ALLOWED_GROUPS.indexOf(g) >= 0);
+}
+
 /* A demonstration switch, off unless the environment turns it on. When it is on, a cookie names
    the person you are acting as, so a demo can show the screen a treasurer sees without signing in
    as the treasurer. It must never be on in a deployment: the top of every page says so in red,
@@ -804,7 +830,26 @@ const server = http.createServer((req, res) => {
      to load is a locked door with the key behind it. Everything else - pages, API,
      projections - requires a signed-in actor. Pages redirect to the cover so a
      person sees the door; API calls answer 401 so a script knows what happened. */
-  if (REQUIRE_AUTH && !isPublicPath(pathname) && !resolveActor(req).actor) {
+  /* Signed in, but not on the list: say so instead of bouncing them back to the door, where they
+     would sign in again successfully and be sent back again, forever. */
+  const gateIdent = resolveActor(req);
+  if (REQUIRE_AUTH && !isPublicPath(pathname) && gateIdent.actor && !isAllowedIdentity(gateIdent)) {
+    console.log(`${log} → 403 ${gateIdent.actor} signed in but not on the access list`);
+    res.writeHead(403, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(
+      '<!doctype html><meta charset="utf-8"><title>Not authorised</title>' +
+      '<div style="font-family:system-ui;max-width:34rem;margin:18vh auto;padding:0 1.5rem">' +
+      '<p style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#1d4ed8">Spark Lab</p>' +
+      '<h1 style="font-size:1.6rem;margin:.4rem 0 1rem">This portal is not open to your account</h1>' +
+      '<p style="line-height:1.6;color:#374151">You are signed in as <b>' +
+      escapeHtml(gateIdent.email || gateIdent.actor) +
+      '</b>, but access is limited to the CHG region and Asia HQ. If you believe you should have ' +
+      'access, ask the application owner to add you to the group.</p>' +
+      '<p style="margin-top:1.5rem"><a href="/auth/logout" style="color:#1d4ed8">Sign out</a></p></div>'
+    );
+  }
+
+  if (REQUIRE_AUTH && !isPublicPath(pathname) && !gateIdent.actor) {
     if (pathname.startsWith('/api/')) {
       console.log(`${log} → 401 (read without an identified actor)`);
       return send(res, 401, JSON.stringify({
