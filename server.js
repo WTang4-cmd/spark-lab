@@ -581,7 +581,13 @@ function resolveActor(req) {
      stay below it so the seam does not have to change again when hosting lands. */
   if (oidc) {
     const session = oidc.sessionFromRequest(req);
-    if (session) return { actor: session.actor, source: session.source };
+    /* The email and the groups travel with the actor: without them the access list can only match
+       a bare alias, and an allow-list written with @slb.com addresses would reject everybody who
+       was in fact on it. */
+    if (session) {
+      return { actor: session.actor, email: session.email || null,
+        groups: session.groups || [], source: session.source };
+    }
   }
   const forwarded = req.headers['x-sparklab-actor'] || req.headers['x-remote-user'] || null;
   if (forwarded) {
