@@ -1,0 +1,8 @@
+# /etc/sparklab/access.conf - who may use the portal.
+# Either line may be used; with both empty the portal is open to anybody who can sign in.
+
+# By email or alias, comma separated. Quick to set, needs a person to maintain it.
+SPARKLAB_ALLOWED_USERS=WTang4@slb.com
+
+# By Entra security group object id, comma separated. The lasting form: the group is the list.
+# SPARKLAB_ALLOWED_GROUPS=00000000-0000-0000-0000-000000000000

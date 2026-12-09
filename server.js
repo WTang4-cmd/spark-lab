@@ -130,7 +130,11 @@ const OIDC = {
   enabled: process.env.SPARKLAB_OIDC === '1',
   issuer: process.env.SPARKLAB_OIDC_ISSUER || null,
   client_id: process.env.SPARKLAB_OIDC_CLIENT_ID || null,
-  client_secret: process.env.SPARKLAB_OIDC_CLIENT_SECRET || null,
+  /* The secret can come from a file instead of the environment. Not a preference: the only route
+     onto this host that allows no paste is a PSM terminal, and a forty-character secret typed into
+     an environment line is a typo waiting to lock everybody out - including whoever deployed it. */
+  client_secret: (process.env.SPARKLAB_OIDC_CLIENT_SECRET
+    || readSecretFile(process.env.SPARKLAB_OIDC_CLIENT_SECRET_FILE)) || null,
   redirect_uri: process.env.SPARKLAB_OIDC_REDIRECT_URI || null,
   scopes: process.env.SPARKLAB_OIDC_SCOPES || 'openid profile email'
 };
@@ -149,6 +153,17 @@ const oidc = OIDC.enabled ? createOidc(OIDC, store.DATA_DIR) : null;
    Reads stay open either way. What is worth protecting is not who can look at
    an idea, it is who can move it, score it, decide it - and the record has to
    say who did. A record that cannot name its author cannot be governed. */
+function readSecretFile(path) {
+  if (!path) return null;
+  try {
+    const v = require('fs').readFileSync(path, 'utf8').trim();
+    return v || null;
+  } catch (e) {
+    console.log(`  the secret file ${path} could not be read: ${e.message}`);
+    return null;
+  }
+}
+
 const REQUIRE_AUTH = process.env.SPARKLAB_REQUIRE_AUTH === '1';
 
 /* Who may come in at all. Sign-in answers "who are you"; this answers "are you allowed here".
