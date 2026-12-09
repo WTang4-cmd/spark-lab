@@ -348,6 +348,28 @@ Restart, and the page scores as that alias. **This makes anyone who can reach th
 as that person** - acceptable for a demo behind the corporate firewall, not acceptable once the
 store holds anything real. Remove the line when sign-in is switched on.
 
+### What is live on the VM now (9 Dec)
+
+    https://chg.portal.wec.slb.com
+      certificate   SLB Issuing CA1, valid to 2028-01-02, fullchain in deploy/certs/
+                    private key generated on the VM and never left it
+      nginx         443 terminates, 80 redirects, app on 127.0.0.1:8080 under systemd
+      sign-in       Entra OIDC, client id 4c3cadaf-...; secret in /etc/sparklab/oidc-secret
+                    (chmod 600, owned by sparklab) because the PSM terminal cannot paste
+      who may in    /etc/sparklab/access.conf - SPARKLAB_ALLOWED_GROUPS with WEC-CHG-All
+                    (2fcb2c24-91dd-4ac5-a9fb-c4d3d82b99e9) and a small Asia HQ group;
+                    SPARKLAB_ALLOWED_USERS kept as one emergency door
+
+**Open question worth settling before the audience widens**: WEC-CHG-All is 800+ people, so
+"CHG region + Asia HQ" as implemented means every one of them can read every idea, score and
+rejection. That is a management decision, not a technical one - ask the DGM whether the list should
+be the region's leadership instead.
+
+**Two credentials facts to carry forward**: the client secret expires 2027-11-04, and its value now
+sits in the Azure activity log (it was written through Run Command, because typing 40 characters
+into PSM produced three wrong variants). Rotating it is cheap; moving the app to certificate
+credentials removes the class of problem entirely.
+
 ### The loop to use until 22 exists
 
 Develop on the laptop, deploy through the repository:
