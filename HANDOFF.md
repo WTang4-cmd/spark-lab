@@ -360,6 +360,14 @@ store holds anything real. Remove the line when sign-in is switched on.
                     (2fcb2c24-91dd-4ac5-a9fb-c4d3d82b99e9) and a small Asia HQ group;
                     SPARKLAB_ALLOWED_USERS kept as one emergency door
 
+**How access is actually decided** (settled 10 Dec): not by the groups claim. WEC-CHG-All is a
+Microsoft 365 group and the users are in enough groups that Entra stops emitting the claim at all
+(overage - `groups: []` in the token, with groups claim set to `All` in the manifest). So the gate
+moved to where Entra enforces it anyway: both groups are assigned to the enterprise application, and
+`Assignment required? = Yes`. Nobody outside them can obtain a token - they see `AADSTS50105`. The
+portal's own list in `/etc/sparklab/access.conf` is therefore empty on purpose: a token means the
+person was assigned. `/whoami` reports the caller's groups, which is how the overage was found.
+
 **Open question worth settling before the audience widens**: WEC-CHG-All is 800+ people, so
 "CHG region + Asia HQ" as implemented means every one of them can read every idea, score and
 rejection. That is a management decision, not a technical one - ask the DGM whether the list should
