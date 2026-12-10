@@ -829,6 +829,9 @@ const server = http.createServer((req, res) => {
        reader holds, and asking a second endpoint for it invites the two answers to disagree. */
     return send(res, 200, JSON.stringify({ actor: r.actor, source: r.source,
       roles: rolesOf(r.actor),
+      /* Only the caller's own groups, and only their ids: without this the answer to "why was she
+         refused" is guesswork, and the guess costs a round trip with the person. */
+      groups: r.groups || [],
       trusted_peer: isTrustedPeer(req), oidc_enabled: OIDC.enabled,
       require_auth: REQUIRE_AUTH,
         demo_identity: DEMO_IDENTITY,
