@@ -808,6 +808,39 @@ function stakeholderAddresses() {
   return Array.from(new Set(out));
 }
 
+/* The panel is complete when the assessments the rules ask for exist. At that moment the record is
+   decidable, and the DGM is the person who has to know - not on a dashboard he has to remember to
+   open, but in a message. Fires only on the score that completes the panel. */
+function notifyPanelComplete(record) {
+  if (!record || !record.code) return Promise.resolve(false);
+  const a = Review.assess(record, {});
+  const have = (record.scores || []).length;
+  const need = (a && a.i2 && a.i2.required) || 3;
+  if (!a || !a.i2 || !a.i2.satisfied || have !== need) return Promise.resolve(false);
+  const dgm = [];
+  rolesFresh();
+  Object.keys(roleMap).forEach((alias) => {
+    if (((roleMap[alias] || {}).roles || []).indexOf('DGM') >= 0) {
+      dgm.push(/@/.test(alias) ? alias : alias + '@slb.com');
+    }
+  });
+  if (!dgm.length) return Promise.resolve(false);
+  const body = [
+    'The panel has finished. This idea is ready for a Gate 1 decision.',
+    '',
+    'Code        ' + record.code,
+    'Title       ' + (record.title || '(no title)'),
+    'Scores      ' + have + ' of ' + need,
+    'Panel       ' + (a.panel && a.panel.average != null ? a.panel.average.toFixed(2) : 'not computed'),
+    'Position    ' + (a.recommendation ? a.recommendation.label : 'not computed'),
+    '',
+    'Decide here:',
+    'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code),
+    ''
+  ].join('\n');
+  return mailer.mail('Panel complete: ' + record.code + ' - ' + (record.title || 'untitled'), body, dgm);
+}
+
 function notifyNewIdea(record) {
   if (!record || !record.code) return Promise.resolve(false);
   const audience = stakeholderAddresses();
@@ -1398,6 +1431,7 @@ function notifyNewIdea(record) {
       return store.addScore(scoreCode, body, actor).then((out) => {
         if (out.error) return json(out.status || 400, out);
         console.log(log + ' → 201 score on ' + scoreCode + ' by ' + actor);
+        notifyPanelComplete(out.record).catch(() => {});
         return json(201, { score: out.score, record: out.record });
       });
     }).catch((e) => json(500, { error: 'could not record the score: ' + e.message }));
