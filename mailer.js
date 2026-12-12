@@ -159,8 +159,8 @@ function layout(opts) {
   const brand = '#0014DC';
   const rows = (opts.rows || []).map(([k, v]) => (
     '<tr>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:600 11px/1.4 \'SLB Sans\',Arial,sans-serif;' +
-        'letter-spacing:.08em;text-transform:uppercase;color:#6b7280;width:180px;vertical-align:top">' + esc(k) + '</td>' +
+      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:700 11px/1.4 \'SLB Sans\',Arial,sans-serif;' +
+        'letter-spacing:.08em;text-transform:uppercase;color:#111827;width:180px;vertical-align:top">' + esc(k) + '</td>' +
       '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:400 13px/1.5 \'SLB Sans\',Arial,sans-serif;color:#0a1020">' + esc(v) + '</td>' +
     '</tr>'
   )).join('');
@@ -172,11 +172,17 @@ function layout(opts) {
     '<table cellspacing="0" cellpadding="0" width="640" style="border-collapse:collapse;background:#ffffff;' +
       'border:1px solid #e6e9f2">' +
       '<tr><td style="background:' + brand + ';padding:20px 26px">' +
-        '<img src="cid:' + LOGO_ID + '" alt="SLB" width="96" height="58" ' +
-          'style="display:block;border:0;outline:none;text-decoration:none" />' +
-        '<div style="margin-top:14px;font:700 11px/1 \'SLB Sans\',Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bfd0ff">Well Construction</div>' +
-        '<div style="margin-top:6px;font:700 22px/1.2 \'SLB Sans\',Arial,sans-serif;color:#ffffff">Spark Lab</div>' +
-        (opts.kicker ? '<div style="margin-top:6px;font:400 12px/1.4 \'SLB Sans\',Arial,sans-serif;color:#dbe4ff">' + esc(opts.kicker) + '</div>' : '') +
+        '<table cellspacing="0" cellpadding="0" width="100%" style="border-collapse:collapse"><tr>' +
+          '<td style="vertical-align:middle">' +
+            '<div style="font:700 11px/1 \'SLB Sans\',Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bfd0ff">Well Construction</div>' +
+            '<div style="margin-top:7px;font:700 22px/1.2 \'SLB Sans\',Arial,sans-serif;color:#ffffff">Spark Lab</div>' +
+            (opts.kicker ? '<div style="margin-top:6px;font:400 12px/1.4 \'SLB Sans\',Arial,sans-serif;color:#dbe4ff">' + esc(opts.kicker) + '</div>' : '') +
+          '</td>' +
+          '<td align="right" style="vertical-align:middle;width:120px">' +
+            '<img src="cid:' + LOGO_ID + '" alt="SLB" width="96" height="58" ' +
+              'style="display:block;border:0;outline:none;text-decoration:none" />' +
+          '</td>' +
+        '</tr></table>' +
       '</td></tr>' +
       '<tr><td style="padding:24px 26px 6px">' + para + '</td></tr>' +
       (rows ? '<tr><td style="padding:0 26px 8px"><table cellspacing="0" cellpadding="0" width="100%" ' +
