@@ -838,7 +838,19 @@ function notifyPanelComplete(record) {
     'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code),
     ''
   ].join('\n');
-  return mailer.mail('Panel complete: ' + record.code + ' - ' + (record.title || 'untitled'), body, dgm);
+  const html = mailer.layout({
+    kicker: 'Ready for a decision',
+    paragraphs: ['The panel has finished. This idea is ready for a Gate 1 decision.'],
+    rows: [
+      ['Code', record.code],
+      ['Title', record.title || '(no title)'],
+      ['Scores', have + ' of ' + need],
+      ['Panel average', (a.panel && a.panel.average != null) ? a.panel.average.toFixed(2) : 'not computed'],
+      ['Position', a.recommendation ? a.recommendation.label : 'not computed']
+    ],
+    cta: { label: 'Open the record', url: 'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code) }
+  });
+  return mailer.mail('Panel complete: ' + record.code + ' - ' + (record.title || 'untitled'), body, dgm, html);
 }
 
 function notifyNewIdea(record) {
@@ -860,7 +872,20 @@ function notifyNewIdea(record) {
     'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code),
     ''
   ].join('\n');
-  return mailer.mail('New idea: ' + record.code + ' - ' + (record.title || 'untitled'), body, audience);
+  const html = mailer.layout({
+    kicker: 'New submission',
+    paragraphs: ['An idea has been submitted and is waiting for Gate 1 assessments.'],
+    rows: [
+      ['Code', record.code],
+      ['Title', record.title || '(no title)'],
+      ['Submitted by', record.created_by || 'unknown'],
+      ['Domain', record.domain || 'not set'],
+      ['Type', record.type || 'not set'],
+      ['Problem', record.problem_statement || '(not recorded)']
+    ],
+    cta: { label: 'Assess this idea', url: 'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code) }
+  });
+  return mailer.mail('New idea: ' + record.code + ' - ' + (record.title || 'untitled'), body, audience, html);
 }
 
 /* The people list, for picking somebody rather than typing a name. Today it is the roles file -
