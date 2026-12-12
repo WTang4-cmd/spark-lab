@@ -580,3 +580,21 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
 }
 .ib-element-text { color: var(--ink-900, #0a1020); }
 .ib-element-text.is-empty { color: var(--ink-300, #98a2b3); font-style: italic; }
+
+/* Photographs read like a thread, not like a file list: a row of thumbnails you can see without
+   opening anything. This block deliberately ignores the column alignment the rest of the record
+   uses - a picture is not a field. */
+.ib-photos { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ib-photos li { position: relative; width: 168px; }
+.ib-photos img {
+  display: block; width: 168px; height: 120px; object-fit: cover;
+  border-radius: 10px; border: 1px solid rgba(37, 99, 235, .14);
+  background: #fff;
+}
+.ib-photo-cap { display: block; margin-top: 4px; font-size: 10.5px; color: var(--ink-500, #4b5563); }
+.ib-photo-x {
+  position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%;
+  border: 0; background: rgba(10, 16, 32, .55); color: #fff; font-size: 13px; line-height: 1;
+  cursor: pointer; display: grid; place-items: center;
+}
+.ib-photos-panel[open] .ib-photos { margin-top: 10px; }

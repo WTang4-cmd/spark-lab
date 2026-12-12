@@ -292,7 +292,7 @@
     if (!exps.length) {
       parts.push('<p class="sbx-note">No experiment yet. State what would prove this wrong; Gate 3 ' +
         'judges the result, so the person who runs it does not also grade it.</p>');
-      parts.push('<div class="ib-field" style="margin-top:10px"><label for="ib-exp-hyp">What we expect to change</label>' +
+      parts.push('<div class="ib-field" style="margin-top:10px"><label for="ib-exp-hyp">Expectations</label>' +
         '<input class="wb-metric-input" id="ib-exp-hyp" maxlength="300" ' +
         'placeholder="If we do X, then Y should move from its baseline towards its target" /></div>');
       parts.push('<div class="wb-actions" style="margin-top:10px">' +
@@ -898,7 +898,7 @@
                 (corrected ? ' <span class="ib-corrected">corrected by the submitter</span>' : '') + '</p>' +
               '<p class="ib-element-text">' + ui.esc(v || 'Not recorded.') + '</p></div>';
           }).join('') +
-          (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">What we expect to change</p>' +
+          (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">Expectations</p>' +
             '<p class="ib-element-text">' + ui.esc(rec.hypothesis) + '</p></div>' : '') +
           (rec.source_text
             ? '<details class="ib-source"><summary>As submitted, in the author\u2019s words</summary>' +
@@ -931,9 +931,28 @@
      them when they submit; the panel sees them here and can add what the author
      did not, because a reviewer often has a picture of the same problem. Same
      store, same caption requirement, one more door. */
+  /* Attaching is an act of authorship: the person who submitted the record and the people named on
+     it. A reader adds nothing, which is also what makes the button meaningful when it is there. */
+  function files0(rec) {
+    return (Array.isArray(rec && rec.files) && rec.files.length) ||
+           (Array.isArray(rec && rec.photos) && rec.photos.length) ? 1 : 0;
+  }
+  function canAttach(rec) {
+    var me = (window.SPARKLAB && window.SPARKLAB.identity && window.SPARKLAB.identity.actor) || null;
+    /* No identity at all (a local run, or before sign-in exists): nothing to enforce. On the
+       deployed portal every reader has an actor, so the rule bites there. */
+    if (!me) return true;
+    var mine = [rec && rec.created_by, rec && rec.owner_id]
+      .concat((rec && rec.contributors) || [])
+      .filter(Boolean)
+      .map(function (x) { return String(x).toLowerCase(); });
+    return mine.indexOf(String(me).toLowerCase()) >= 0;
+  }
+
   function photosPanel(rec) {
     var ph = Array.isArray(rec.photos) ? rec.photos : [];
     var full = ph.length >= 5;
+    var nothing = !ph.length && !files0(rec);
     var items = ph.length
       ? '<ul class="ib-photos">' + ph.map(function (x) {
           return '<li>' +
@@ -943,7 +962,7 @@
               '" aria-label="Remove this photograph">&times;</button>' +
           '</li>';
         }).join('') + '</ul>'
-      : '<p class="ib-empty-note">None attached.</p>';
+      : (files0(rec) ? '' : '<p class="ib-empty-note">Nothing attached yet.</p>');
 
     var files = Array.isArray(rec.files) ? rec.files : [];
     var docRows = files.length
@@ -961,12 +980,14 @@
 
     /* Folded away: a reviewer comes to the record to score it, and the attachments are reference
        rather than the work. The count stays visible so nothing looks hidden. */
-    return '<details class="wb-panel ib-photos-panel ib-fold">' +
+    /* Open when something is attached: the count was visible but the content was one click away,
+       and a record with a photograph in it should show the photograph. */
+    return '<details class="wb-panel ib-photos-panel ib-fold"' + ((ph.length || files.length) ? ' open' : '') + '>' +
       '<summary class="ib-fold-sum">Attachments ' +
         '<span class="gate2-opt">' + ph.length + ' image(s) · ' + files.length + ' file(s)' +
           (totalMb ? ' · ' + totalMb.toFixed(1) + ' MB' : '') + '</span></summary>' +
       items + docRows +
-      ((full && files.length >= 5) ? '' :
+      ((!canAttach(rec) || (full && files.length >= 5)) ? '' :
         '<div class="ib-photo-add">' +
           '<input type="file" id="ib-photo-input" class="ib-photo-input" accept="image/*,.pdf,.docx,.xlsx,.pptx" />' +
           '<label class="ib-photo-pick" for="ib-photo-input">Add file</label>' +
