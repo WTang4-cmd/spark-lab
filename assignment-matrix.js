@@ -17,14 +17,15 @@ const path = require('path');
 const DEFAULT_MATRIX = {
   fixed_seats: ['BLM', 'TDM'],
   /* The category decides which seat the record needs. CIC sits beside TLM on the workshop because
-     the CI programme is the same judgement; FC and HR sit beside OIC on HSE and compliance because
-     the money and the people are the other two things a function leader owns. */
+     the CI programme is the same judgement. HSE and service quality is the OIC's alone. What falls
+     outside every category still needs an owner, so "other" asks the finance controller and the HR
+     manager - the two function leaders who own money and people. */
   categories: {
     workshop: { label: 'Workshop', seats: ['TLM', 'CIC'] },
     operations: { label: 'Field and operations', seats: ['OUPSD'] },
     digital: { label: 'Digital, data and AI', seats: ['DA'] },
-    hse: { label: 'HSE and compliance', seats: ['OIC', 'FC', 'HR'] },
-    other: { label: 'Other', seats: [] }
+    hse: { label: 'HSE and service quality', seats: ['OIC'] },
+    other: { label: 'Other', seats: ['FC', 'HR'] }
   },
   minimum: 3
 };
