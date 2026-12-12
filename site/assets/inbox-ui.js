@@ -692,8 +692,12 @@
 
   function scoringAsText(rec) {
     if (!ME.actor) return 'Sign in to score — a score has to belong to somebody.';
-    var seats = (ME.roles || []).join(', ') || 'no seat';
-    return 'Scoring as ' + ME.actor + ' (' + seats + ')';
+    /* "no seat" reads like a demotion. The fact being reported is only whether this person is one
+       of the assessing roles for this panel, so that is what it says. */
+    if (!(ME.roles || []).length) {
+      return 'Scoring as ' + ME.actor + ' — no panel role is assigned to this account';
+    }
+    return 'Scoring as ' + ME.actor + ' · ' + (ME.roles || []).join(', ');
   }
 
   function renderScoringAs(rec) {

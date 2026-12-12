@@ -444,7 +444,10 @@ loadRoles();
 /* The seats that assess. Which of them assesses a given record is decided by the assignment
    matrix, not by this list - this is only the vocabulary. TLM joined because the workshop is a
    category; FC left because finance verifies a number at Gate 6 rather than scoring ideas. */
-const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'OUPSD', 'TLM', 'OIC'];
+/* Who may score an idea at Gate 1. CIC joined beside TLM: the CI programme is that person's, and
+   the shop-floor judgement is the same judgement. FC and HR joined beside OIC because the DGM names
+   them as potential function leaders and project owners - they carry the money and the people. */
+const SCORING_ROLES = ['TDM', 'BLM', 'DA', 'OUPSD', 'TLM', 'CIC', 'OIC', 'FC', 'HR'];
 /* Finance does not assess - it verifies a number at Gate 6 - but it is still a panel seat,
    because Gate 6 is decided there. Being a panel seat is what allows a stage move; assessing is
    what the assignment matrix controls. */
