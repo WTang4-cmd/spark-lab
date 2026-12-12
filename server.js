@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store.js');
+const mailer = require('./mailer');
 const ASSIGNMENT = require('./assignment-matrix');
 /* The same exit rules the browser uses. One implementation, so a greyed button and a
    refused request cannot disagree. */
@@ -791,7 +792,45 @@ const server = http.createServer((req, res) => {
 
   /* Who the caller is, and which seats they hold. The score form shows this instead of asking
      for a name, and the assignment decides the rest. */
-  /* The people list, for picking somebody rather than typing a name. Today it is the roles file -
+  /* Who hears about a new idea: the assessing roles that the matrix can ask for, by alias, plus the
+   coordinator. Built from the roster rather than a list in the code, so a change of seat changes the
+   audience without an edit here. */
+function stakeholderAddresses() {
+  rolesFresh();
+  const wanted = ['BLM', 'TDM', 'DA', 'TLM', 'CIC', 'OIC', 'FC', 'HR', 'COORD', 'DGM'];
+  const out = [];
+  Object.keys(roleMap).forEach((alias) => {
+    const held = (roleMap[alias] && roleMap[alias].roles) || [];
+    if (held.some((r) => wanted.indexOf(r) >= 0)) {
+      out.push(/@/.test(alias) ? alias : alias + '@slb.com');
+    }
+  });
+  return Array.from(new Set(out));
+}
+
+function notifyNewIdea(record) {
+  if (!record || !record.code) return Promise.resolve(false);
+  const audience = stakeholderAddresses();
+  const body = [
+    'A new idea was submitted to Spark Lab.',
+    '',
+    'Code      ' + record.code,
+    'Title     ' + (record.title || '(no title)'),
+    'Submitted ' + (record.created_by || 'unknown'),
+    'Domain    ' + (record.domain || 'not set'),
+    'Type      ' + (record.type || 'not set'),
+    '',
+    'Problem',
+    (record.problem_statement || '(not recorded)'),
+    '',
+    'It is waiting for Gate 1 assessments in the Foundry:',
+    'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code),
+    ''
+  ].join('\n');
+  return mailer.mail('New idea: ' + record.code + ' - ' + (record.title || 'untitled'), body, audience);
+}
+
+/* The people list, for picking somebody rather than typing a name. Today it is the roles file -
      everybody the platform knows by seat - and it is a small, replaceable shop window: when SSO is
      live this becomes a search over the directory without the pages knowing the difference. */
   if (pathname === '/api/v1/people') {
@@ -1309,6 +1348,9 @@ const server = http.createServer((req, res) => {
           return store.createRecord(body, actor).then((result) => {
             if (result && result.error) return json(422, { error: result.error, problems: result.problems });
             console.log(`${log} → 201 ${result.code}`);
+            /* After the answer, never before it: a slow relay must not slow a submission, and a
+               dead relay must not fail one. */
+            notifyNewIdea(result).catch(() => {});
             return json(201, { record: result });
           });
         }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
