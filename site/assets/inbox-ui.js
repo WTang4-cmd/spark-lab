@@ -893,11 +893,23 @@
             var v = el.key === 'problem_statement' ? rec.problem_statement
               : (rec.derived || {})[el.key];
             var corrected = ((rec.derived || {}).field_corrections || {})[el.key];
+            var body = editingProfile
+              ? '<textarea class="wb-textarea ib-edit" rows="4" data-ib-edit="' + ui.esc(el.key) + '" ' +
+                  'maxlength="4000">' + ui.esc(v || '') + '</textarea>'
+              : '<p class="ib-element-text">' + ui.esc(v || 'Not recorded.') + '</p>';
             return '<div class="ib-element">' +
               '<p class="wb-sub">' + ui.esc(el.label) +
                 (corrected ? ' <span class="ib-corrected">corrected by the submitter</span>' : '') + '</p>' +
-              '<p class="ib-element-text">' + ui.esc(v || 'Not recorded.') + '</p></div>';
+              body + '</div>';
           }).join('') +
+          (editingProfile || canAttach(rec)
+            ? '<div class="ib-actions">' +
+                (editingProfile
+                  ? '<button class="btn btn-primary btn-sm" type="button" data-action="ib-profile-save">Save changes</button>' +
+                    '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-profile-cancel">Cancel</button>'
+                  : '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-profile-edit">Edit profile</button>') +
+              '</div>'
+            : '') +
           (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">Expectations</p>' +
             '<p class="ib-element-text">' + ui.esc(rec.hypothesis) + '</p></div>' : '') +
           (rec.source_text
@@ -949,6 +961,41 @@
     return mine.indexOf(String(me).toLowerCase()) >= 0;
   }
 
+  /* Only the fields that actually changed are marked as corrected; the rest keep their provenance. */
+  var editingProfile = false;
+  function saveProfileEdits() {
+    var rec = state.rec || {};
+    var mine = {};
+    document.querySelectorAll('[data-ib-edit]').forEach(function (el) {
+      mine[el.getAttribute('data-ib-edit')] = el.value.trim();
+    });
+    var before = rec.derived || {};
+    var derived = Object.assign({}, before);
+    var corrections = Object.assign({}, before.field_corrections || {});
+    var changed = [];
+    Object.keys(mine).forEach(function (k) {
+      if (String(before[k] || '') === mine[k]) return;
+      derived[k] = mine[k];
+      corrections[k] = true;
+      changed.push(k);
+    });
+    if (!changed.length) { editingProfile = false; renderWorkbench(); return; }
+    derived.field_corrections = corrections;
+    fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ derived: derived, problem_statement: mine.problem_statement || rec.problem_statement })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (out) {
+      editingProfile = false;
+      if (out && out.record) state.rec = out.record;
+      if (state.rec && out && out.record) {
+        Object.keys(out.record).forEach(function (k) { state.rec[k] = out.record[k]; });
+      }
+      renderWorkbench();
+      ui.toast('Saved', changed.length + ' field(s) corrected by the submitter.');
+    }).catch(function () { ui.toast('Not saved', 'The record could not be updated.'); });
+  }
+
   function photosPanel(rec) {
     var ph = Array.isArray(rec.photos) ? rec.photos : [];
     var full = ph.length >= 5;
@@ -958,8 +1005,8 @@
           return '<li>' +
             '<img src="./api/v1/photos/' + encodeURIComponent(rec.code) + '/' + x.id + '" alt="" />' +
             '<span class="ib-photo-cap">' + ui.esc(x.caption) + '</span>' +
-            '<button class="ib-photo-x" type="button" data-action="ib-photo-remove" data-id="' + ui.esc(x.id) +
-              '" aria-label="Remove this photograph">&times;</button>' +
+            (canAttach(rec) ? '<button class="ib-photo-x" type="button" data-action="ib-photo-remove" data-id="' + ui.esc(x.id) +
+              '" aria-label="Remove this photograph">&times;</button>' : '') +
           '</li>';
         }).join('') + '</ul>'
       : (files0(rec) ? '' : '<p class="ib-empty-note">Nothing attached yet.</p>');
@@ -971,8 +1018,8 @@
             '<a class="ib-file-name" href="./api/v1/records/' + encodeURIComponent(rec.code) +
               '/files/' + encodeURIComponent(f.id) + '" download>' + ui.esc(f.name) + '</a>' +
             '<span class="ib-file-size">' + ((Number(f.bytes) || 0) / (1024 * 1024)).toFixed(1) + ' MB</span>' +
-            '<button class="ib-file-x" type="button" data-action="ib-file-remove" data-id="' +
-              ui.esc(f.id) + '" aria-label="Remove ' + ui.esc(f.name) + '">Remove</button>' +
+            (canAttach(rec) ? '<button class="ib-file-x" type="button" data-action="ib-file-remove" data-id="' +
+              ui.esc(f.id) + '" aria-label="Remove ' + ui.esc(f.name) + '">Remove</button>' : '') +
           '</div>';
         }).join('') + '</div>'
       : '';
@@ -1162,6 +1209,12 @@
         if (pick) pick.click();
         return;
       }
+      /* The author correcting their own profile after submission. The intake page allowed it
+         before submitting; there was no way back afterwards, so a wrong business line had to be
+         fixed by whoever had database access. */
+      if (a === 'ib-profile-edit') { editingProfile = true; renderWorkbench(); return; }
+      if (a === 'ib-profile-cancel') { editingProfile = false; renderWorkbench(); return; }
+      if (a === 'ib-profile-save') { saveProfileEdits(); return; }
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
       /* The capital figure decides whether the six pages are needed at all. Saved on its own, so a
          half-typed figure is never sent with a decision. */

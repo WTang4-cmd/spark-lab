@@ -598,3 +598,8 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
   cursor: pointer; display: grid; place-items: center;
 }
 .ib-photos-panel[open] .ib-photos { margin-top: 10px; }
+
+/* The author's edit controls sit under the fields they change, not in a toolbar at the top: after
+   reading "Expected Business Value" the eye knows where the fix belongs. */
+.ib-actions { display: flex; gap: 8px; margin-top: 14px; }
+.ib-edit { width: 100%; font: inherit; line-height: 1.5; }
