@@ -12,6 +12,8 @@
 'use strict';
 
 const net = require('net');
+const fs = require('fs');
+const path = require('path');
 
 function config() {
   return {
@@ -51,35 +53,7 @@ function send(msg) {
       }
       if (step === 4) {
         step = 5;
-        const boundary = 'sparklab-' + Date.now().toString(36);
-        /* Both parts, always: the HTML for the people who will see it, the text for the clients that
-           refuse HTML and for anybody reading the raw message. An email that exists only as HTML is
-           an email that cannot be read in half the places it lands. */
-        const parts = [
-          'From: ' + cfg.from,
-          'To: ' + msg.recipients.join(', '),
-          'Subject: ' + msg.subject,
-          'Date: ' + new Date().toUTCString(),
-          'MIME-Version: 1.0',
-          'Content-Type: multipart/alternative; boundary="' + boundary + '"',
-          '',
-          '--' + boundary,
-          'Content-Type: text/plain; charset=utf-8',
-          'Content-Transfer-Encoding: 8bit',
-          '',
-          msg.body,
-          '',
-          '--' + boundary,
-          'Content-Type: text/html; charset=utf-8',
-          'Content-Transfer-Encoding: 8bit',
-          '',
-          msg.html || ('<pre style="font: 13px/1.5 Consolas,monospace">' +
-            String(msg.body).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>'),
-          '',
-          '--' + boundary + '--',
-          ''
-        ].join('\r\n').replace(/^\./gm, '..');
-        socket.write(parts + '\r\n.\r\n');
+        socket.write(buildMessage(msg) + '\r\n.\r\n');
         return;
       }
       if (step === 5) { step = 6; socket.write('QUIT\r\n'); return; }
@@ -87,6 +61,65 @@ function send(msg) {
     });
     socket.on('connect', () => { /* the banner arrives, handled by the same handler */ });
   });
+}
+
+
+/* The logo travels with the message as an inline part and is referenced as cid:..., because the
+   alternative - a link to https://... - makes Outlook ask the reader to "download images" before the
+   mail looks like anything, and a data: URI is blocked outright. A CID part shows up immediately and
+   keeps working offline. */
+const LOGO_ID = 'sparklab-logo@chg.portal.wec.slb.com';
+const LOGO_PATH = path.join(__dirname, 'site', 'assets', 'email-logo.png');
+
+function logoPart(boundary) {
+  let bytes;
+  try { bytes = fs.readFileSync(LOGO_PATH); } catch (e) { return null; }
+  const b64 = bytes.toString('base64').replace(/(.{76})/g, '$1\r\n');
+  return '--' + boundary + '\r\n' +
+    'Content-Type: image/png; name="sparklab-logo.png"\r\n' +
+    'Content-ID: <' + LOGO_ID + '>\r\n' +
+    'Content-Transfer-Encoding: base64\r\n' +
+    'Content-Disposition: inline; filename="sparklab-logo.png"\r\n\r\n' +
+    b64 + '\r\n';
+}
+
+function buildMessage(msg) {
+  const cfg = config();
+  const headers = [
+    'From: ' + cfg.from,
+    'To: ' + msg.recipients.join(', '),
+    'Subject: ' + msg.subject,
+    'Date: ' + new Date().toUTCString(),
+    'MIME-Version: 1.0'
+  ];
+  const alt = 'sparklab-alt-' + Date.now().toString(36);
+  const text = msg.body;
+  const html = msg.html || ('<pre style="font:13px/1.5 Consolas,monospace">' +
+    String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>');
+
+  const altPart =
+    'Content-Type: multipart/alternative; boundary="' + alt + '"\r\n\r\n' +
+    '--' + alt + '\r\nContent-Type: text/plain; charset=utf-8\r\n' +
+    'Content-Transfer-Encoding: 8bit\r\n\r\n' + text + '\r\n' +
+    '--' + alt + '\r\nContent-Type: text/html; charset=utf-8\r\n' +
+    'Content-Transfer-Encoding: 8bit\r\n\r\n' + html + '\r\n' +
+    '--' + alt + '--\r\n';
+
+  const logo = msg.html ? logoPart('sparklab-rel-' + Date.now().toString(36)) : null;
+  if (!logo) {
+    /* No logo on disk: send the alternative part on its own rather than a broken related wrapper. */
+    return headers.concat(['Content-Type: multipart/alternative; boundary="' + alt + '"', '', altPart])
+      .join('\r\n').replace(/^\./gm, '..');
+  }
+  const rel = 'sparklab-rel-' + Date.now().toString(36);
+  return headers.concat([
+    'Content-Type: multipart/related; boundary="' + rel + '"',
+    '',
+    '--' + rel + '\r\n' + altPart.replace(/^/gm, ''),
+    '--' + rel + '\r\n' + logoPart(rel),
+    '--' + rel + '--',
+    ''
+  ]).join('\r\n').replace(/^\./gm, '..');
 }
 
 /* Never throws into the caller: a notification that fails must not fail the submission. */
@@ -126,36 +159,38 @@ function layout(opts) {
   const brand = '#0014DC';
   const rows = (opts.rows || []).map(([k, v]) => (
     '<tr>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:600 11px/1.4 Arial,sans-serif;' +
+      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:600 11px/1.4 \'SLB Sans\',Arial,sans-serif;' +
         'letter-spacing:.08em;text-transform:uppercase;color:#6b7280;width:180px;vertical-align:top">' + esc(k) + '</td>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:400 13px/1.5 Arial,sans-serif;color:#0a1020">' + esc(v) + '</td>' +
+      '<td style="padding:10px 14px;border-bottom:1px solid #e6e9f2;font:400 13px/1.5 \'SLB Sans\',Arial,sans-serif;color:#0a1020">' + esc(v) + '</td>' +
     '</tr>'
   )).join('');
   const para = (opts.paragraphs || []).map((t) => (
-    '<p style="margin:0 0 12px;font:400 13px/1.6 Arial,sans-serif;color:#374151">' + t + '</p>'
+    '<p style="margin:0 0 12px;font:400 13px/1.6 \'SLB Sans\',Arial,sans-serif;color:#374151">' + t + '</p>'
   )).join('');
   return '' +
   '<div align="center" style="background:#f2f5fb;padding:24px 12px">' +
     '<table cellspacing="0" cellpadding="0" width="640" style="border-collapse:collapse;background:#ffffff;' +
       'border:1px solid #e6e9f2">' +
-      '<tr><td style="background:' + brand + ';padding:22px 26px">' +
-        '<div style="font:700 11px/1 Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bfd0ff">SLB &middot; Well Construction</div>' +
-        '<div style="margin-top:8px;font:700 22px/1.2 Arial,sans-serif;color:#ffffff">Spark Lab</div>' +
-        (opts.kicker ? '<div style="margin-top:6px;font:400 12px/1.4 Arial,sans-serif;color:#dbe4ff">' + esc(opts.kicker) + '</div>' : '') +
+      '<tr><td style="background:' + brand + ';padding:20px 26px">' +
+        '<img src="cid:' + LOGO_ID + '" alt="SLB" width="96" height="58" ' +
+          'style="display:block;border:0;outline:none;text-decoration:none" />' +
+        '<div style="margin-top:14px;font:700 11px/1 \'SLB Sans\',Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bfd0ff">Well Construction</div>' +
+        '<div style="margin-top:6px;font:700 22px/1.2 \'SLB Sans\',Arial,sans-serif;color:#ffffff">Spark Lab</div>' +
+        (opts.kicker ? '<div style="margin-top:6px;font:400 12px/1.4 \'SLB Sans\',Arial,sans-serif;color:#dbe4ff">' + esc(opts.kicker) + '</div>' : '') +
       '</td></tr>' +
       '<tr><td style="padding:24px 26px 6px">' + para + '</td></tr>' +
       (rows ? '<tr><td style="padding:0 26px 8px"><table cellspacing="0" cellpadding="0" width="100%" ' +
         'style="border-collapse:collapse;border:1px solid #e6e9f2">' + rows + '</table></td></tr>' : '') +
       (opts.cta ? '<tr><td style="padding:18px 26px 6px">' +
         '<a href="' + esc(opts.cta.url) + '" style="display:inline-block;background:' + brand + ';color:#ffffff;' +
-        'font:600 13px/1 Arial,sans-serif;text-decoration:none;padding:12px 20px">' + esc(opts.cta.label) + '</a>' +
+        'font:600 13px/1 \'SLB Sans\',Arial,sans-serif;text-decoration:none;padding:12px 20px">' + esc(opts.cta.label) + '</a>' +
         '</td></tr>' : '') +
       '<tr><td style="padding:18px 26px 24px">' +
-        '<p style="margin:0;font:400 11px/1.6 Arial,sans-serif;color:#6b7280">' +
+        '<p style="margin:0;font:400 11px/1.6 \'SLB Sans\',Arial,sans-serif;color:#6b7280">' +
           'CHG WEC Spark Lab Team &middot; ' +
           '<a href="https://chg.portal.wec.slb.com" style="color:' + brand + ';text-decoration:none">chg.portal.wec.slb.com</a>' +
         '</p>' +
-        '<p style="margin:6px 0 0;font:400 10.5px/1.6 Arial,sans-serif;color:#9aa3b2">' +
+        '<p style="margin:6px 0 0;font:400 10.5px/1.6 \'SLB Sans\',Arial,sans-serif;color:#9aa3b2">' +
           'You receive this because you hold a role in the Spark Lab panel.</p>' +
       '</td></tr>' +
     '</table>' +
