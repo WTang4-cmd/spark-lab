@@ -89,4 +89,12 @@ function mail(subject, body, recipients) {
     .catch((e) => { console.log('  Mail failed : ' + e.message); return false; });
 }
 
-module.exports = { mail, config };
+/* The startup banner asks this, so the answer is in the log rather than in a guess. */
+function describe() {
+  const cfg = config();
+  return cfg.enabled
+    ? 'on  ' + cfg.host + ':' + cfg.port + '  from ' + cfg.from
+    : 'off (set SPARKLAB_SMTP_HOST and SPARKLAB_MAIL_FROM to enable)';
+}
+
+module.exports = { mail, config, describe };
