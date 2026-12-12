@@ -148,7 +148,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     await val(`document.getElementById('sandbox-pack').hidden === false`) === true);
   const packTitles = JSON.parse(await val(`JSON.stringify(Array.from(document.querySelectorAll('#sbx-pack-body .sixpager-h')).map(function(h){return h.textContent.replace(/^[0-9]+/,'').trim();}))`));
   check('pack contains the seven specified sections',
-    packTitles.join('|') === 'Executive Summary|Hypothesis|Pilot Scope|Success Metrics|Resources Required|Sandbox Readiness|Recommendation',
+    packTitles.join('|') === 'Executive Summary|What we expect to change|Pilot Scope|Success Metrics|Resources Required|Sandbox Readiness|Recommendation',
     packTitles.join(' | '));
   check('pack states the recommendation and the sandbox framing',
     /Ready For Sandbox/.test(await val(`document.getElementById('sbx-pack-body').textContent`)) &&

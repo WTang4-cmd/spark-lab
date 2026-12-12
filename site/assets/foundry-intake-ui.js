@@ -134,7 +134,10 @@
       problem_statement: r.problem_statement,
       hypothesis: r.hypothesis,
       priority_id: r.priority_id,
-      domain: d.suggested_business_line || null,
+      /* What the person chose, not what the model proposed. The suggestion stays in derived as
+         evidence; the domain is a decision, and a decision taken by the submitter must not be
+         overwritten by the assistant's guess. */
+      domain: d.chosen_business_line || d.suggested_business_line || null,
       type: r.type === 'idea' ? 'process' : r.type,
       stage: 'idea',
       status: 'draft',

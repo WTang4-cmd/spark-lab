@@ -301,7 +301,7 @@
           ]
         },
         {
-          key: 'hypothesis', title: 'Hypothesis',
+          key: 'hypothesis', title: 'What we expect to change',
           body: [a.hypothesis],
           list: ['Smallest experiment that would prove it: ' + a.smallest_experiment]
         },

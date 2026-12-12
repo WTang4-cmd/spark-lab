@@ -17,6 +17,26 @@
 
   /* The five structured elements, in the intake's own order and wording, so the
      panel reads exactly what the submitter reviewed. */
+  /* The record type is stored as a key; this is what somebody reads. */
+  var TYPE_LABELS = {
+    digital_product: 'Digital Product', ai_model: 'AI Model', automation: 'Automation',
+    analytics: 'Analytics', process: 'Process'
+  };
+  function typeLabel(t) {
+    if (!t) return '—';
+    return TYPE_LABELS[t] || String(t).replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  /* When the submitter picked a line the assistant had suggested otherwise, say both: a record
+     that silently replaces a decision with a guess is the kind of detail that turns into an
+     argument six months later. */
+  function domainNote(rec) {
+    var d = (rec && rec.derived) || {};
+    var chosen = d.chosen_business_line, said = d.suggested_business_line;
+    if (chosen && said && chosen !== said) return ' (chosen by the submitter; the assistant suggested ' + said + ')';
+    return '';
+  }
+
   var ELEMENTS = [
     { key: 'overview',          label: 'Overview' },
     { key: 'problem_statement', label: 'Problem Statement' },
@@ -272,7 +292,7 @@
     if (!exps.length) {
       parts.push('<p class="sbx-note">No experiment yet. State what would prove this wrong; Gate 3 ' +
         'judges the result, so the person who runs it does not also grade it.</p>');
-      parts.push('<div class="ib-field" style="margin-top:10px"><label for="ib-exp-hyp">Hypothesis</label>' +
+      parts.push('<div class="ib-field" style="margin-top:10px"><label for="ib-exp-hyp">What we expect to change</label>' +
         '<input class="wb-metric-input" id="ib-exp-hyp" maxlength="300" ' +
         'placeholder="If we do X, then Y should move from its baseline towards its target" /></div>');
       parts.push('<div class="wb-actions" style="margin-top:10px">' +
@@ -878,7 +898,7 @@
                 (corrected ? ' <span class="ib-corrected">corrected by the submitter</span>' : '') + '</p>' +
               '<p class="ib-element-text">' + ui.esc(v || 'Not recorded.') + '</p></div>';
           }).join('') +
-          (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">Hypothesis</p>' +
+          (rec.hypothesis ? '<div class="ib-element"><p class="wb-sub">What we expect to change</p>' +
             '<p class="ib-element-text">' + ui.esc(rec.hypothesis) + '</p></div>' : '') +
           (rec.source_text
             ? '<details class="ib-source"><summary>As submitted, in the author\u2019s words</summary>' +
@@ -887,8 +907,9 @@
           '<div class="assessment-rows" style="margin-top:16px">' +
             '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' + ui.esc(rec.created_by || 'not recorded') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Priority</span><span class="assessment-value">' + ui.esc(alignmentLabel(rec.priority_id)) + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(rec.type || '—') + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Domain</span><span class="assessment-value">' + ui.esc(rec.domain || '—') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(typeLabel(rec.type)) + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Domain</span><span class="assessment-value">' +
+              ui.esc(rec.domain || '—') + domainNote(rec) + '</span></div>' +
           '</div>' +
           /* Two different reasons these are read-only, said plainly rather than
              hidden behind an edit button that should never have been there. */

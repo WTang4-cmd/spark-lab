@@ -38,7 +38,7 @@ window.SPARKLAB_DATA = {
       evidence: ['Problem statement', 'Priority alignment', 'Domain'], count: 234 },
     { key: 'foundry',    name: 'Foundry',           engine: 'Foundry',           icon: 'i-shield', desc: 'Idea validated and prioritized',
       detail: 'The Foundry panel challenges the idea, checks for existing solutions in the Catalog and produces a falsifiable hypothesis.',
-      evidence: ['Prioritisation score (≥3 reviewers)', 'Hypothesis', 'Value thesis'], count: 148 },
+      evidence: ['Prioritisation score (≥3 reviewers)', 'Expected change', 'Value thesis'], count: 148 },
     { key: 'sandbox',    name: 'Sandbox',           engine: 'Sandbox',           icon: 'i-box',    desc: 'Solution prototyped and tested',
       detail: 'A six-week experiment in a governed environment. Gate 3 asks for the runs, a before and an after measurement, a note of how somebody else would repeat it, and a second person who has looked.',
       evidence: ['Experiment plan', 'Test runs', 'Reproducibility artefact'], count: 96 },

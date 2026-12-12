@@ -56,7 +56,7 @@
 
   /* Gate 2 evidence, straight from §7.3. Each is graded and explained. */
   var EVIDENCE = [
-    { key: 'hypothesis', label: 'Hypothesis',      question: 'Is it a falsifiable statement?' },
+    { key: 'hypothesis', label: 'What we expect to change', question: 'Does it say what will be different, and what would prove it wrong?' },
     { key: 'data_access', label: 'Data Access',    question: 'Is the data reachable inside the pilot window?' },
     { key: 'environment', label: 'Environment',    question: 'Is there somewhere reversible to run it?' },
     { key: 'effort',      label: 'Effort Estimate', question: 'Could this be tested within six weeks?' }

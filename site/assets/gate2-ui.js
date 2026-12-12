@@ -401,7 +401,7 @@
   }
 
   var PROPOSAL_FIELDS = [
-    { key: 'hypothesis',  label: 'Hypothesis',        top: true,  placeholder: 'What would prove this wrong?', rows: 3 },
+    { key: 'hypothesis',  label: 'What we expect to change', top: true, placeholder: 'If we do this, then that — and here is how we would know it failed', rows: 3 },
     /* The header block says "smallest proving experiment", and until now only the seeded
        examples carried one - a real record showed a dash there. The BLM is deciding exactly
        this question, so the field belongs on the form that decides it. */

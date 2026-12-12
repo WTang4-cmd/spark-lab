@@ -36,7 +36,7 @@
     push('Problem', r.problem_statement);
     push('Current state', r.current_state);
     push('Proposed solution', r.proposed_solution);
-    push('Hypothesis', r.hypothesis);
+    push('What we expect to change', r.hypothesis);
     push('Expected business value', r.business_value);
     if (r.capex_usd != null) push('Capital needed (USD)', r.capex_usd);
     if (r.priority_id) push('Strategic priority', r.priority_id);
