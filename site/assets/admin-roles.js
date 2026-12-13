@@ -72,7 +72,8 @@
     var mine = state.actor && person.alias.toLowerCase() === String(state.actor).toLowerCase();
     return '<tr data-person="' + esc(person.alias) + '">' +
       '<td class="ad-alias">' + esc(person.alias) + (mine ? '<span class="ad-you">you</span>' : '') + '</td>' +
-      '<td>' + esc(person.name || '—') + '</td>' +
+      '<td>' + esc(person.name || '—') +
+        (person.email ? '<span class="ad-alias-sub">' + esc(person.email) + '</span>' : '') + '</td>' +
       '<td class="ad-title">' + esc(person.title || '—') + '</td>' +
       '<td>' + rolesCell(person) + '</td>' +
       '<td class="ad-actions">' +
@@ -125,6 +126,7 @@
       '<div class="ad-add-grid">' +
         '<label class="ad-field"><span>Alias</span><input id="ad-add-alias" type="text" placeholder="e.g. Jliu19" autocomplete="off"></label>' +
         '<label class="ad-field"><span>Name</span><input id="ad-add-name" type="text" placeholder="Full name" autocomplete="off"></label>' +
+        '<label class="ad-field"><span>Email <em>optional</em></span><input id="ad-add-email" type="text" placeholder="Defaults to alias@slb.com" autocomplete="off"></label>' +
         '<label class="ad-field"><span>Title</span><input id="ad-add-title" type="text" placeholder="TDM, D&A Lead…" autocomplete="off"></label>' +
       '</div>' +
       '<div class="role-chips role-chips--add">' + state.vocabulary.map(function (role) {
@@ -167,11 +169,13 @@
     var alias = ($('#ad-add-alias') || {}).value || '';
     var name = ($('#ad-add-name') || {}).value || '';
     var title = ($('#ad-add-title') || {}).value || '';
+    var email = ($('#ad-add-email') || {}).value || '';
     var roles = Array.prototype.map.call(document.querySelectorAll('[data-role-new]'), function (box) {
       return box.checked ? box.value : null;
     }).filter(Boolean);
 
-    api('POST', { action: 'add', alias: alias.trim(), name: name.trim(), title: title.trim(), roles: roles })
+    api('POST', { action: 'add', alias: alias.trim(), name: name.trim(),
+      title: title.trim(), email: email.trim(), roles: roles })
       .then(function (payload) {
         apply(payload);
         toast('Added', alias.trim() + ' → ' + (roles.join(', ') || 'no roles'));
