@@ -218,6 +218,20 @@ function readRoster() {
   return JSON.parse(raw);
 }
 
+/* An address someone actually receives mail at. Empty means "alias@slb.com", which is right for
+   almost everybody here, so the field is optional rather than required. */
+function cleanEmail(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t) ? t : '';
+}
+
+/* The address for a person: what the roster says, else the standard form. */
+function personEmail(alias) {
+  const entry = roleMap[alias] || {};
+  return entry.email || (/@/.test(alias) ? alias : alias + '@slb.com');
+}
+
 function roleVocabulary(roster) {
   const list = Array.isArray(roster._roles) ? roster._roles : [];
   return list.map((r) => String(r));
@@ -232,6 +246,7 @@ function rosterPeople(roster) {
         alias,
         name: person.name || '',
         title: person.title || '',
+        email: person.email || '',
         roles: Array.isArray(person.roles) ? person.roles.slice() : []
       };
     })
@@ -328,7 +343,8 @@ function applyRoleChange(body, actor) {
     }
     const next = Object.assign({}, roster, { [alias]: Object.assign({}, existing, {
       roles: parsed.roles,
-      title: body.title !== undefined ? String(body.title) : existing.title
+      title: body.title !== undefined ? String(body.title) : existing.title,
+      email: body.email !== undefined ? cleanEmail(body.email) : existing.email
     }) });
     if (before.indexOf('DGM') >= 0 && parsed.roles.indexOf('DGM') < 0 && dgmCountAfter(next) === 0) {
       return { status: 400, error: 'last_dgm', detail: 'this is the last DGM. Give the seat to somebody else first, or role changes can no longer be made.' };
@@ -343,7 +359,7 @@ function applyRoleChange(body, actor) {
     if (existing) return { status: 409, error: 'already_exists', detail: alias + ' is already in the roster; use set to change their roles' };
     const parsed = cleanRoles(body.roles);
     if (parsed.error) return { status: 400, error: 'bad_request', detail: parsed.error };
-    const person = { name: String(body.name || alias), title: String(body.title || ''), roles: parsed.roles };
+    const person = { name: String(body.name || alias), title: String(body.title || ''), email: cleanEmail(body.email), roles: parsed.roles };
     const next = Object.assign({}, roster, { [alias]: person });
     writeRoster(next);
     const change = { action: 'add', alias, from: [], to: parsed.roles, changed_by: actor };
@@ -814,7 +830,7 @@ function stakeholderAddresses() {
   Object.keys(roleMap).forEach((alias) => {
     const held = (roleMap[alias] && roleMap[alias].roles) || [];
     if (held.some((r) => wanted.indexOf(r) >= 0)) {
-      out.push(/@/.test(alias) ? alias : alias + '@slb.com');
+      out.push(personEmail(alias));
     }
   });
   return Array.from(new Set(out));
@@ -833,7 +849,7 @@ function notifyPanelComplete(record) {
   rolesFresh();
   Object.keys(roleMap).forEach((alias) => {
     if (((roleMap[alias] || {}).roles || []).indexOf('DGM') >= 0) {
-      dgm.push(/@/.test(alias) ? alias : alias + '@slb.com');
+      dgm.push(personEmail(alias));
     }
   });
   if (!dgm.length) return Promise.resolve(false);
