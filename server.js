@@ -243,8 +243,12 @@ function rosterPayload() {
   return { vocabulary: roleVocabulary(roster), people: rosterPeople(roster) };
 }
 
+/* Who may edit the roster. The DGM owns the panel, and the coordinator runs it - the person who
+   knows that somebody changed team this morning. Every change is audited either way, which is what
+   makes a second hand acceptable. */
 function canAdministerRoles(actor) {
-  return rolesOf(actor).indexOf('DGM') >= 0;
+  const held = rolesOf(actor);
+  return held.indexOf('DGM') >= 0 || held.indexOf('COORD') >= 0;
 }
 
 /* Written whole and renamed into place: a half-written roster is a system where
@@ -795,6 +799,14 @@ const server = http.createServer((req, res) => {
   /* Who hears about a new idea: the assessing roles that the matrix can ask for, by alias, plus the
    coordinator. Built from the roster rather than a list in the code, so a change of seat changes the
    audience without an edit here. */
+/* An alias is what the store keeps; an address is what a reader recognises. Both appear, so the
+   message is readable and the record can still be found by alias. */
+function addressOf(who) {
+  const a = String(who || '').trim();
+  if (!a) return '';
+  return /@/.test(a) ? a : a + '@slb.com';
+}
+
 function stakeholderAddresses() {
   rolesFresh();
   const wanted = ['BLM', 'TDM', 'DA', 'TLM', 'CIC', 'OIC', 'FC', 'HR', 'COORD', 'DGM'];
@@ -846,7 +858,8 @@ function notifyPanelComplete(record) {
       ['Title', record.title || '(no title)'],
       ['Scores', have + ' of ' + need],
       ['Panel average', (a.panel && a.panel.average != null) ? a.panel.average.toFixed(2) : 'not computed'],
-      ['Position', a.recommendation ? a.recommendation.label : 'not computed']
+      ['Position', a.recommendation ? a.recommendation.label : 'not computed'],
+      ['Submitted by', addressOf(record.created_by)]
     ],
     cta: { label: 'Open the record', url: 'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code) }
   });
@@ -878,7 +891,7 @@ function notifyNewIdea(record) {
     rows: [
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
-      ['Submitted by', record.created_by || 'unknown'],
+      ['Submitted by', addressOf(record.created_by) || 'unknown'],
       ['Domain', record.domain || 'not set'],
       ['Type', record.type || 'not set'],
       ['Problem', record.problem_statement || '(not recorded)']
