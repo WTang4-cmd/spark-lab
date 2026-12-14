@@ -516,9 +516,9 @@
   }
   function renderLegend() {
     $('#ib-legend').innerHTML = [
-      { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
-      { t: 'Foundry Evaluation scores it', d: 'The assessment seats score value, feasibility, effort, risk and confidence' },
-      { t: 'The DGM decides', d: 'Advance or park, with a reason — and can override Foundry Evaluation' }
+      { t: 'Colleagues Submit', d: 'One free-text description, structured automatically' },
+      { t: 'Foundry Evaluation Scores It', d: 'The assessment seats score value, feasibility, effort, risk and confidence' },
+      { t: 'The DGM Decides', d: 'Advance or park, with a reason — and can override Foundry Evaluation' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
         '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
