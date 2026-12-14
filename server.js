@@ -823,6 +823,18 @@ function addressOf(who) {
   return /@/.test(a) ? a : a + '@slb.com';
 }
 
+/* The addresses of everybody holding any of these seats. One person holding two seats appears once. */
+function addressesForSeats(seats) {
+  rolesFresh();
+  const wanted = (seats || []).map((x) => String(x));
+  const out = [];
+  Object.keys(roleMap).forEach((alias) => {
+    const held = (roleMap[alias] && roleMap[alias].roles) || [];
+    if (held.some((r) => wanted.indexOf(r) >= 0)) out.push(personEmail(alias));
+  });
+  return Array.from(new Set(out));
+}
+
 function stakeholderAddresses() {
   rolesFresh();
   const wanted = ['BLM', 'TDM', 'DA', 'TLM', 'CIC', 'OIC', 'FC', 'HR', 'COORD', 'DGM'];
@@ -884,7 +896,12 @@ function notifyPanelComplete(record) {
 
 function notifyNewIdea(record) {
   if (!record || !record.code) return Promise.resolve(false);
-  const audience = stakeholderAddresses();
+  /* Who hears about a submission: the seats the matrix asks for on this record, plus the
+     coordinator. Sending it to every seat meant the finance controller and HR read about ideas that
+     are not theirs to assess, and an audience that is always copied stops being read. */
+  const matrix = ASSIGNMENT.load(store.DATA_DIR);
+  const seats = ASSIGNMENT.seatsFor(record, matrix);
+  const audience = addressesForSeats(seats.concat(['COORD']));
   const body = [
     'A new idea was submitted to Spark Lab.',
     '',
