@@ -28,7 +28,8 @@ the portal, which is exactly this group.
 | | |
 |---|---|
 | Permission | `Sites.Selected` (application), granted read/write on one site only |
-| Site | to be confirmed by the SharePoint owner |
+| Site | `https://slb001.sharepoint.com/sites/SparkLab` |
+| List | a new list in that site, `Spark Lab Register` (the site's existing `Project Register` is a different thing and is left alone) |
 | Used for | Keeping the register in SharePoint so Copilot Studio can read it and write back |
 
 **Why.** The portal stays the system of record; SharePoint is the store Copilot can reach. The
