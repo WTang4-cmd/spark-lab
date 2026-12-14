@@ -190,6 +190,22 @@ function createRecord(input, actor) {
         'value_thesis', 'kpis', 'linked_assets', 'artefacts', 'external_refs', 'source_text'];
       /* `scores` is absent on purpose: a score names the person who gave it and when, and
          both come from the session. It is appended through addScore(). */
+    /* Which seats must assess this record comes from the categories it carries, and the intake has
+       no category picker - so every record arrived with none, which left BLM and TDM able to score
+       and nobody else: two scores, when the rule asks for three. The category is derived from the
+       type here, and can still be overridden by a later patch. */
+    const DEFAULT_CATEGORY = {
+      process: 'workshop',
+      automation: 'digital',
+      analytics: 'digital',
+      digital_product: 'digital',
+      ai_model: 'digital'
+    };
+    if (input && (!Array.isArray(input.categories) || !input.categories.length)) {
+      const guessed = DEFAULT_CATEGORY[String(input.type || '').trim()];
+      if (guessed) input.categories = [guessed];
+    }
+
     const clean = {};
     CLIENT_FIELDS.forEach((k) => { if (k in input) clean[k] = input[k]; });
     const record = Object.assign({}, clean, {
