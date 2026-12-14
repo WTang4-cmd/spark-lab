@@ -139,6 +139,8 @@
          overwritten by the assistant's guess. */
       domain: d.chosen_business_line || d.suggested_business_line || null,
       type: r.type === 'idea' ? 'process' : r.type,
+      /* Which seats assess this. The picker is on the intake form; the matrix reads the value. */
+      categories: [(document.getElementById('idea-assess') || {}).value || 'workshop'],
       stage: 'idea',
       status: 'draft',
       sensitivity: 'open',
