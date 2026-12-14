@@ -742,10 +742,10 @@
     var scoringPanel =
       (experimentView
         ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Foundry Evaluation ' +
-            '<span class="gate2-opt">' + (rec.scores || []).length + ' of 3 seats</span></summary>'
+            '<span class="gate2-opt">' + (rec.scores || []).length + ' of 3 votes</span></summary>'
         : '<section class="wb-panel"><p class="wb-h wb-h-row">Foundry Evaluation ' +
             '<span class="gate2-req">' +
-              ((rec.scores || []).length ? (rec.scores || []).length + ' of 3 seats' : '0 of 3 seats') +
+              ((rec.scores || []).length ? (rec.scores || []).length + ' of 3 votes' : '0 of 3 votes') +
             '</span>' +
             '<details class="g2-help"><summary aria-label="Why scores are hidden">?</summary>' +
               '<p>Scores stay hidden until every assessing seat has scored, so nobody is anchored by ' +
@@ -832,7 +832,7 @@
               'Park &lt; ' + panel.threshold + '.0</span>' +
             '<span class="ib-band-marker">' + (panelReady
               ? 'you are here: ' + panel.average
-              : 'needs ' + (i2.required || 3) + ' seats first') + '</span>' +
+              : 'needs ' + (i2.required || 3) + ' votes first') + '</span>' +
           '</div>' +
           (panel.spread > 1
             ? '<p class="sbx-note" style="margin-top:6px">The scores disagree by ' + panel.spread +
@@ -850,7 +850,7 @@
             'so it is never mistaken for a normal pass.</p></details>' +
         '<div class="wb-actions"><span class="wb-actions-key">Foundry Actions</span>' +
           '<button class="btn btn-primary btn-sm" type="button" data-action="ib-advance"' +
-            (panelReady ? '' : ' disabled title="I2 needs three seats, one of them the D&A Lead, before a record can advance"') +
+            (panelReady ? '' : ' disabled title="I2 needs three votes before a record can advance"') +
             '>Approve</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-park">Park</button>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-action="ib-reject">Reject</button></div>' +
@@ -906,6 +906,21 @@
                 (corrected ? ' <span class="ib-corrected">corrected by the submitter</span>' : '') + '</p>' +
               body + '</div>';
           }).join('') +
+          (editingProfile
+            ? '<div class="ib-element"><p class="wb-sub">Domain</p>' +
+                '<select class="wb-select" id="ib-edit-domain">' +
+                  ['WCD', 'WCF', 'WCM', 'WCE'].map(function (d) {
+                    return '<option' + (rec.domain === d ? ' selected' : '') + '>' + d + '</option>';
+                  }).join('') +
+                '</select></div>' +
+              '<div class="ib-element"><p class="wb-sub">Type</p>' +
+                '<select class="wb-select" id="ib-edit-type">' +
+                  ['process', 'automation', 'analytics', 'digital_product', 'ai_model'].map(function (t) {
+                    return '<option value="' + t + '"' + (rec.type === t ? ' selected' : '') + '>' +
+                      ui.esc(typeLabel(t)) + '</option>';
+                  }).join('') +
+                '</select></div>'
+            : '') +
           (editingProfile || canAttach(rec)
             ? '<div class="ib-actions">' +
                 (editingProfile
@@ -933,8 +948,8 @@
             '<p class="ib-provenance">Identity comes from the submitter\u2019s SLB account once sign-in is ' +
             'wired up. Until then it is left unrecorded rather than typed in by hand.</p>') +
           '<details class="g2-help" style="margin-top:10px"><summary aria-label="Why these fields cannot be edited">?</summary>' +
-            '<p>Priority, type and domain are fixed when the idea is captured. Foundry Evaluation scores against ' +
-            'them, so they cannot be edited after the fact.</p></details>' +
+            '<p>Priority, type and domain decide which seats assess the idea. The submitter can correct them ' +
+            'while it is in the Foundry; after that they are fixed.</p></details>' +
           (experimentView ? '</details>' : '</section>') +
           photosPanel(rec) +
 
@@ -954,7 +969,7 @@
            (Array.isArray(rec && rec.photos) && rec.photos.length) ? 1 : 0;
   }
   function canAttach(rec) {
-    var me = (window.SPARKLAB && window.SPARKLAB.identity && window.SPARKLAB.identity.actor) || null;
+    var me = ME.actor || (window.SPARKLAB && window.SPARKLAB.identity && window.SPARKLAB.identity.actor) || null;
     /* No identity at all (a local run, or before sign-in exists): nothing to enforce. On the
        deployed portal every reader has an actor, so the rule bites there. */
     if (!me) return true;
@@ -983,12 +998,24 @@
       corrections[k] = true;
       changed.push(k);
     });
+    var domEl = document.getElementById('ib-edit-domain');
+    var typEl = document.getElementById('ib-edit-type');
+    var dom = domEl ? domEl.value : null;
+    var typ = typEl ? typEl.value : null;
+    if (dom && rec.domain !== dom) changed.push('domain');
+    if (typ && rec.type !== typ) changed.push('type');
     if (!changed.length) { editingProfile = false; renderWorkbench(); return; }
     derived.field_corrections = corrections;
     fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ derived: derived, problem_statement: mine.problem_statement || rec.problem_statement })
+      body: JSON.stringify(Object.assign(
+        { derived: derived, problem_statement: mine.problem_statement || rec.problem_statement },
+        (document.getElementById('ib-edit-domain') || {}).value
+          ? { domain: document.getElementById('ib-edit-domain').value } : {},
+        (document.getElementById('ib-edit-type') || {}).value
+          ? { type: document.getElementById('ib-edit-type').value } : {}
+      ))
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (out) {
       editingProfile = false;
       if (out && out.record) state.rec = out.record;
@@ -1434,6 +1461,10 @@
   function boot() {
     loadMe().then(function () {
     renderScoringAs(state.current);
+    /* The first paint happened before /whoami answered, so the permission checks in it ran against
+       "nobody signed in" - which is the one case where they allow everything. Now that the person is
+       known, paint again. */
+    if (state.current) renderWorkbench(); else render();
     var banner = document.getElementById('demo-banner');
     if (banner && ME.demo) {
       banner.hidden = false;
