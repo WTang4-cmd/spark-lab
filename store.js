@@ -293,6 +293,30 @@ function getRecord(code) {
 /* `escalated` is not a field a client may write. It is set by the server when the actor
    holds the DGM seat, and passed in here as an instruction rather than arriving on the patch -
    otherwise anybody could send it and skip the signatures a gate requires. */
+
+/* The estimate is two numbers and a unit; the third is arithmetic. Computed on the server so the
+   record cannot carry a saving that is not the difference, whatever the page sent. */
+const ESTIMATE_UNITS = ['KUSD per year', 'Hours per year', 'Days per year', 'Percent',
+  'Count per year', 'tCO2e per year'];
+
+function normaliseEstimate(input) {
+  if (!input || typeof input !== 'object') return null;
+  const unit = String(input.unit || '').trim();
+  const current = Number(input.current);
+  const expected = Number(input.expected);
+  if (ESTIMATE_UNITS.indexOf(unit) < 0) return null;
+  if (!isFinite(current) || !isFinite(expected)) return null;
+  const value = Math.round((current - expected) * 100) / 100;
+  return {
+    unit,
+    measure: String(input.measure || '').trim(),
+    current, expected,
+    saving: value,
+    method: String(input.method || '').trim(),
+    source: String(input.source || '').trim()
+  };
+}
+
 function updateRecord(code, patch, actor, opts) {
   return serialise(() => {
     const file = loadRecords();
@@ -300,6 +324,13 @@ function updateRecord(code, patch, actor, opts) {
     if (idx < 0) return { error: 'No record with code ' + code };
 
     const before = file.records[idx];
+    if (patch && patch.estimate !== undefined) {
+      const e = normaliseEstimate(patch.estimate);
+      if (!e) {
+        return { error: 'an estimate needs a unit from the list and two numbers', status: 422 };
+      }
+      patch = Object.assign({}, patch, { estimate: e });
+    }
     /* Scores arrive by their own endpoint. A patch that carries them is refused rather than
        quietly dropped: the caller was told the save succeeded and nothing was stored, which is
        the worst of both answers. */
@@ -327,7 +358,7 @@ function updateRecord(code, patch, actor, opts) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
-      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets',
+      'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets', 'estimate',
         /* The six-page document, when somebody pasted one in. It is authored text, so unlike
            readings and experiments it is editable: the author owns it and may rewrite it. */
         'six_pager',
