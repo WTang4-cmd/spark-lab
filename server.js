@@ -925,7 +925,7 @@ function notifyNewIdea(record) {
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
       ['Submitted by', addressOf(record.created_by) || 'unknown'],
-      ['Domain', record.domain || 'not set'],
+      ['Business Line', record.domain || 'not set'],
       ['Type', record.type || 'not set'],
       ['Problem', record.problem_statement || '(not recorded)']
     ],
