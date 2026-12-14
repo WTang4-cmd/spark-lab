@@ -342,6 +342,18 @@
               fields and you review them — nothing here invents a value.</p>
           </div>
                   <div class="field">
+            <label for="idea-assess">Who should assess this</label>
+            <select id="idea-assess" class="foundry-select">
+              <option value="workshop">Workshop and continuous improvement (TLM, CIC)</option>
+              <option value="operations">Field operations (Operations Sponsor)</option>
+              <option value="digital">Digital, data and automation (D&amp;A Lead)</option>
+              <option value="hse">HSE and service quality (OIC)</option>
+              <option value="other">None of these (Finance Controller, HR)</option>
+            </select>
+            <p class="idea-path-note">It decides which seats assess the idea. Every idea is also
+              assessed by the business line manager and the technical domain manager.</p>
+          </div>
+                  <div class="field">
 <label for="idea-text">The record, or your own words</label>
             <textarea id="idea-text" name="idea" rows="9" maxlength="12000"
               placeholder="Paste the JSON from Ace, or describe the idea yourself. Both work: a paragraph is read as a paragraph, and JSON is taken field by field." required></textarea>
