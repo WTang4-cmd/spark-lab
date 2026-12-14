@@ -907,7 +907,7 @@
               body + '</div>';
           }).join('') +
           (editingProfile
-            ? '<div class="ib-element"><p class="wb-sub">Domain</p>' +
+            ? '<div class="ib-element"><p class="wb-sub">Business Line</p>' +
                 '<select class="wb-select" id="ib-edit-domain">' +
                   ['WCD', 'WCF', 'WCM', 'WCE'].map(function (d) {
                     return '<option' + (rec.domain === d ? ' selected' : '') + '>' + d + '</option>';
@@ -939,7 +939,7 @@
             '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' + ui.esc(rec.created_by || 'not recorded') + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Priority</span><span class="assessment-value">' + ui.esc(alignmentLabel(rec.priority_id)) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(typeLabel(rec.type)) + '</span></div>' +
-            '<div class="assessment-row"><span class="assessment-key">Domain</span><span class="assessment-value">' +
+            '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' +
               ui.esc(rec.domain || '—') + domainNote(rec) + '</span></div>' +
           '</div>' +
           /* Two different reasons these are read-only, said plainly rather than
