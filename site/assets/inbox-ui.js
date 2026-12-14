@@ -517,7 +517,7 @@
   function renderLegend() {
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
-      { t: 'The panel scores', d: 'TDM, BLM, D&A Lead and Finance Controller score value, feasibility, effort, risk and confidence' },
+      { t: 'Foundry Evaluation scores it', d: 'The assessment seats score value, feasibility, effort, risk and confidence' },
       { t: 'The DGM decides', d: 'Advance or park, with a reason — and can override Foundry Evaluation' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
@@ -933,7 +933,7 @@
             '<p class="ib-provenance">Identity comes from the submitter\u2019s SLB account once sign-in is ' +
             'wired up. Until then it is left unrecorded rather than typed in by hand.</p>') +
           '<details class="g2-help" style="margin-top:10px"><summary aria-label="Why these fields cannot be edited">?</summary>' +
-            '<p>Priority, type and domain are fixed when the idea is captured. The panel scores against ' +
+            '<p>Priority, type and domain are fixed when the idea is captured. Foundry Evaluation scores against ' +
             'them, so they cannot be edited after the fact.</p></details>' +
           (experimentView ? '</details>' : '</section>') +
           photosPanel(rec) +
