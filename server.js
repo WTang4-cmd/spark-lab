@@ -854,7 +854,7 @@ function notifyPanelComplete(record) {
   });
   if (!dgm.length) return Promise.resolve(false);
   const body = [
-    'Foundry Evaluation is complete. This idea is ready for a decision.',
+    'Foundry Evaluation is complete. This idea is ready for DGM decision.',
     '',
     'Code        ' + record.code,
     'Title       ' + (record.title || '(no title)'),
@@ -868,7 +868,7 @@ function notifyPanelComplete(record) {
   ].join('\n');
   const html = mailer.layout({
     kicker: 'Ready for a decision',
-    paragraphs: ['Foundry Evaluation is complete. This idea is ready for a decision.'],
+    paragraphs: ['Foundry Evaluation is complete. This idea is ready for DGM decision.'],
     rows: [
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
