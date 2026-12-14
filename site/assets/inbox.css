@@ -603,3 +603,31 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
    reading "Expected Business Value" the eye knows where the fix belongs. */
 .ib-actions { display: flex; gap: 8px; margin-top: 14px; }
 .ib-edit { width: 100%; font: inherit; line-height: 1.5; }
+
+/* Submit For Evaluation — the numbers a draft needs before a seat is asked to score it. */
+.ib-submit-panel { border:1px solid #dfe7f4; }
+.ib-submit-grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px 18px; margin:14px 0 4px; }
+.ib-submit-field { min-width:0; }
+.ib-submit-field label { display:block; margin-bottom:5px; }
+.ib-submit-wide { grid-column:1 / -1; }
+.ib-submit-field .wb-input, .ib-submit-field .wb-select { width:100%; box-sizing:border-box; }
+.ib-submit-field input[readonly] { background:#f6f8fc; font-weight:700; }
+@media (max-width: 720px) { .ib-submit-grid { grid-template-columns: 1fr; } }
+
+/* The submit panel's controls are the same shape as the rest of the workbench: one border, one
+   radius, no browser chrome. */
+.ib-submit-field .wb-input,
+.ib-submit-field .wb-select {
+  padding: 9px 11px;
+  font: inherit; font-size: 12.5px;
+  color: var(--ink-800);
+  background: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  border-radius: 8px;
+}
+.ib-submit-field .wb-input:focus,
+.ib-submit-field .wb-select:focus { outline: none; border-color: var(--brand-400); }
+
+/* Labels read as words, not shouted capitals - the workbench was the last place they were not. */
+.ib-submit-panel .wb-h,
+.ib-submit-panel .wb-sub { text-transform: none; }
