@@ -763,3 +763,22 @@ header[id], section[id] { scroll-margin-top: calc(var(--header-h) + 22px); }
 button.kpi-card.kpi-compact { cursor: pointer; border: 0; text-align: left; font: inherit; }
 button.kpi-card.kpi-compact:hover { transform: translateY(-1px); }
 button.kpi-card.kpi-compact:focus-visible { outline: 2px solid var(--brand-500, #2563eb); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+   Labels are words, not headings. They were set in shouted capitals across the
+   interface - "PROBLEM STATEMENT", "EVALUATION AVERAGE" - which reads as a form
+   from 2009 and fights the Title Case the copy is actually written in. The
+   small caps stay as letter-spacing and weight; the shouting goes.
+   --------------------------------------------------------------------------- */
+.wb-h,
+.wb-sub,
+.assessment-key,
+.ib-element .wb-sub,
+.ib-score-form label,
+.field > label,
+.ad-field > span,
+.ib-dim-key,
+th,
+label:not(.btn):not(.ib-photo-pick) {
+  text-transform: none;
+}
