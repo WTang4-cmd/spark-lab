@@ -652,3 +652,13 @@ details.ib-fold[open] > .ib-fold-sum::before { content: '▾'; }
 }
 .ib-combo-item:hover { background: #eef3fb; }
 .ib-combo-empty { padding: 10px; font-size: 12px; color: #6b7280; }
+
+/* The workbench labels read as words: base.css unsets the capitals, but this file loads after it
+   and its own rules put them back. Restated here, where it wins. */
+body.is-workbench .wb-h,
+body.is-workbench .wb-sub,
+body.is-workbench .assessment-key,
+body.is-workbench th,
+body.is-workbench label {
+  text-transform: none;
+}
