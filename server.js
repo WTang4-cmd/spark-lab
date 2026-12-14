@@ -873,7 +873,7 @@ function notifyPanelComplete(record) {
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
       ['Scores', have + ' of ' + need],
-      ['Evaluation average', (a.panel && a.panel.average != null) ? a.panel.average.toFixed(2) : 'not computed'],
+      ['Evaluation Average', (a.panel && a.panel.average != null) ? a.panel.average.toFixed(2) : 'not computed'],
       ['Position', a.recommendation ? a.recommendation.label : 'not computed'],
       ['Submitted by', addressOf(record.created_by)]
     ],
