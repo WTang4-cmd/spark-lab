@@ -740,7 +740,12 @@
     'WEC Data Portal', 'ACE', 'Mimir', 'Cockpit'];
 
   function submitPanel(rec) {
-    if (!rec || rec.status === 'active' || rec.stage !== 'idea') return '';
+    if (!rec || rec.stage !== 'idea') return '';
+    /* Submitted before the estimate existed: the numbers are still missing and the record cannot
+       leave Foundry without them, so the panel stays until they arrive. Once they do, it is gone -
+       the estimate is fixed from that moment. */
+    var backfill = rec.status === 'active' && !rec.estimate;
+    if (rec.status === 'active' && rec.estimate) return '';
     var e = rec.estimate || {};
     var unit = e.unit || 'KUSD per year';
     var opts = ESTIMATE_UNITS.map(function (u) {
@@ -799,7 +804,8 @@
           }).join('') + '</datalist></div>' +
       '</div>' +
       '<div class="ib-actions"><button class="btn btn-primary btn-sm" type="button" ' +
-        'data-action="ib-submit-eval">Submit For Evaluation</button></div>' +
+        'data-action="ib-submit-eval">' +
+        (backfill ? 'Save The Estimate' : 'Submit For Evaluation') + '</button></div>' +
       '</section>';
   }
 
@@ -1419,8 +1425,8 @@
         var recNow = state.rec || state.current;
         var val = function (id) { return ((document.getElementById(id) || {}).value || '').trim(); };
         var unit = val('ib-est-unit');
+        var alreadyActive = (recNow.status === 'active');
         var body = {
-          status: 'active',
           domain: val('ib-est-domain'),
           categories: [val('ib-est-category')],
           estimate: {
@@ -1432,6 +1438,7 @@
             source: val('ib-est-source')
           }
         };
+        if (!alreadyActive) body.status = 'active';
         fetch('./api/v1/records/' + encodeURIComponent(recNow.code), {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
@@ -1443,7 +1450,8 @@
               return;
             }
             if (out.body.record) state.rec = out.body.record;
-            ui.toast('Submitted', recNow.code + ' is with Foundry Evaluation.');
+            ui.toast(alreadyActive ? 'Saved' : 'Submitted',
+              alreadyActive ? 'The estimate is on the record.' : recNow.code + ' is with Foundry Evaluation.');
             renderWorkbench();
           })
           .catch(function () { ui.toast('Not submitted', 'The record could not be reached.'); });
