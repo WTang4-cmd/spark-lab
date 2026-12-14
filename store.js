@@ -466,6 +466,24 @@ function updateRecord(code, patch, actor, opts) {
   });
 }
 
+
+/* Removing a record removes it whole: the experiments, the scores, the attachments and the
+   photographs go with it, because half a record is worse than either. The audit line is written here,
+   so the deletion is recorded even if the caller forgets. */
+function deleteRecord(code, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const idx = file.records.findIndex((r) => r.code === code);
+    if (idx < 0) return { error: 'not_found', detail: 'no record with code ' + code, status: 404 };
+    const gone = file.records[idx];
+    file.records.splice(idx, 1);
+    writeJsonAtomic(RECORDS_FILE, file);
+    appendAudit({ at: new Date().toISOString(), action: 'record.deleted', code,
+      by: actor || null, title: gone.title || null });
+    return { removed: gone };
+  });
+}
+
 /* ------------------------------------------------------------------ audit --- */
 function appendAudit(entry) {
   try {
@@ -1013,6 +1031,7 @@ module.exports = {
   DATA_DIR, RECORDS_FILE, AUDIT_FILE,
   STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
+  deleteRecord,
   addReading,
   addScore,
   startExperiment, addRun, closeExperiment, applyApproval,
