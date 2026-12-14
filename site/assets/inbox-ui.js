@@ -608,8 +608,8 @@
           '<span>' + (age === null ? '—' : age + 'd old') + '</span></div>' +
         '<div class="ib-progress"><span class="ib-sla" data-state="' + (overdue ? 'overdue' : 'ok') + '">' +
           (overdue ? 'Past the 10-day SLA' : 'Within SLA') + '</span></div>' +
-        '<div class="exp-foot"><span class="exp-meta">' + ui.esc(r.type || '—') + '</span>' +
-          '<a class="exp-link" href="./inbox.html?code=' + encodeURIComponent(r.code) + '">Open and triage ' +
+        '<div class="exp-foot"><span class="exp-meta">' + ui.esc(typeLabel(r.type)) + '</span>' +
+          '<a class="exp-link" href="./inbox.html?code=' + encodeURIComponent(r.code) + '">Open and review ' +
           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-r"/></svg></a></div>' +
       '</article>';
     }).join('') + '</div>';
