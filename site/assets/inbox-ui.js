@@ -705,6 +705,76 @@
     if (el) el.textContent = scoringAsText(rec);
   }
 
+
+  /* Submit For Evaluation. The record exists from the moment it is read; submitting it is a
+     separate act, because it needs numbers the paragraph cannot give. Until it happens the idea is
+     a draft and no seat is asked to score it. */
+  var ESTIMATE_UNITS = ['KUSD per year', 'Hours per year', 'Days per year', 'Percent',
+    'Count per year', 'tCO2e per year'];
+  var ESTIMATE_SOURCES = ['PBI Dashboard', 'Quest', 'Maximo', 'FDP', 'SAP', 'GAP', 'InTouch',
+    'WEC Data Portal', 'ACE', 'Mimir', 'Cockpit'];
+
+  function submitPanel(rec) {
+    if (!rec || rec.status === 'active' || rec.stage !== 'idea') return '';
+    var e = rec.estimate || {};
+    var unit = e.unit || 'KUSD per year';
+    var opts = ESTIMATE_UNITS.map(function (u) {
+      return '<option' + (unit === u ? ' selected' : '') + '>' + ui.esc(u) + '</option>';
+    }).join('');
+    var cats = [
+      ['workshop', 'Workshop And Continuous Improvement (TLM, CIC)'],
+      ['operations', 'Field Operations (Operations Sponsor)'],
+      ['digital', 'Digital, Data And Automation (D&A Lead)'],
+      ['hse', 'HSE And Service Quality (OIC)'],
+      ['other', 'Finance And HR Related (Finance Controller, HR)']
+    ];
+    var picked = (rec.categories || [])[0] || 'workshop';
+    var catOpts = cats.map(function (c) {
+      return '<option value="' + c[0] + '"' + (picked === c[0] ? ' selected' : '') + '>' +
+        ui.esc(c[1]) + '</option>';
+    }).join('');
+    var domains = ['WCD', 'WCF', 'WCM', 'WCE'];
+    var domainOpts = domains.map(function (d) {
+      return '<option' + (rec.domain === d ? ' selected' : '') + '>' + d + '</option>';
+    }).join('');
+    return '<section class="wb-panel ib-submit-panel" id="ib-submit-panel">' +
+      '<p class="wb-h">Submit For Evaluation</p>' +
+      '<div class="ib-submit-grid">' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-unit">Unit</label>' +
+          '<select class="wb-select" id="ib-est-unit">' + opts + '</select></div>' +
+        '<div class="ib-submit-field" id="ib-est-measure-row"' + (unit === 'Percent' ? '' : ' style="display:none"') + '>' +
+          '<label class="wb-sub" for="ib-est-measure">Measure</label>' +
+          '<input class="wb-input" id="ib-est-measure" type="text" placeholder="What the percentage measures" ' +
+          'value="' + ui.esc(e.measure || '') + '"></div>' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-current">Current</label>' +
+          '<input class="wb-input" id="ib-est-current" type="number" step="any" value="' +
+          ui.esc(e.current == null ? '' : e.current) + '"></div>' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-expected">Expected</label>' +
+          '<input class="wb-input" id="ib-est-expected" type="number" step="any" value="' +
+          ui.esc(e.expected == null ? '' : e.expected) + '"></div>' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-saving" id="ib-est-saving-label">' +
+          (unit === 'Percent' ? 'Estimated Improvement' : 'Estimated Saving') + '</label>' +
+          '<input class="wb-input" id="ib-est-saving" type="text" readonly value="' +
+          (e.saving == null ? '' : ui.esc(e.saving + ' ' + (e.unit === 'Percent' ? 'points' : (e.unit || '')))) +
+          '"></div>' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-domain">Business Line</label>' +
+          '<select class="wb-select" id="ib-est-domain">' + domainOpts + '</select></div>' +
+        '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-category">Assessed By</label>' +
+          '<select class="wb-select" id="ib-est-category">' + catOpts + '</select></div>' +
+        '<div class="ib-submit-field ib-submit-wide"><label class="wb-sub" for="ib-est-method">Calculation Method</label>' +
+          '<input class="wb-input" id="ib-est-method" type="text" value="' + ui.esc(e.method || '') + '"></div>' +
+        '<div class="ib-submit-field ib-submit-wide"><label class="wb-sub" for="ib-est-source">Source</label>' +
+          '<input class="wb-input" id="ib-est-source" type="text" list="ib-est-sources" value="' +
+          ui.esc(e.source || '') + '">' +
+          '<datalist id="ib-est-sources">' + ESTIMATE_SOURCES.map(function (x) {
+            return '<option>' + ui.esc(x) + '</option>';
+          }).join('') + '</datalist></div>' +
+      '</div>' +
+      '<div class="ib-actions"><button class="btn btn-primary btn-sm" type="button" ' +
+        'data-action="ib-submit-eval">Submit For Evaluation</button></div>' +
+      '</section>';
+  }
+
   function renderWorkbench() {
     /* When the server withholds the panel's scores, say so. A page that simply shows none
 
@@ -954,7 +1024,7 @@
           photosPanel(rec) +
 
         '</div><div>' +
-        scoringPanel + decisionPanel +
+        submitPanel(rec) + scoringPanel + decisionPanel +
         '</div></div>';
   }
 
@@ -1208,6 +1278,23 @@
   function initWorkbench() {
     /* the file picker inside the photos panel */
     document.addEventListener('change', function (e) {
+      /* Percent is the one unit where the label and the word "points" change, and where the
+         question "of what?" has to be asked. Everything else is a quantity already. */
+      if (e.target && (e.target.id === 'ib-est-unit' || e.target.id === 'ib-est-current' || e.target.id === 'ib-est-expected')) {
+        var unitEl = document.getElementById('ib-est-unit');
+        var pct = unitEl && unitEl.value === 'Percent';
+        var mWrap = document.getElementById('ib-est-measure-row');
+        if (mWrap) mWrap.style.display = pct ? '' : 'none';
+        var lbl = document.getElementById('ib-est-saving-label');
+        if (lbl) lbl.textContent = pct ? 'Estimated Improvement' : 'Estimated Saving';
+        var cur = Number(((document.getElementById('ib-est-current') || {}).value));
+        var exp = Number(((document.getElementById('ib-est-expected') || {}).value));
+        var out = document.getElementById('ib-est-saving');
+        if (out && isFinite(cur) && isFinite(exp) && String(((document.getElementById('ib-est-current') || {}).value || '')).trim() !== '') {
+          out.value = (Math.round((cur - exp) * 100) / 100) + (pct ? ' points' : ' ' + (unitEl ? unitEl.value : ''));
+        }
+        return;
+      }
       if (e.target && e.target.id === 'ib-file-input') {
         if (e.target.files && e.target.files[0]) inboxUploadAttachment(e.target.files[0]);
         e.target.value = '';
@@ -1244,6 +1331,40 @@
          before submitting; there was no way back afterwards, so a wrong business line had to be
          fixed by whoever had database access. */
       if (a === 'ib-profile-edit') { editingProfile = true; renderWorkbench(); return; }
+      if (a === 'ib-submit-eval') {
+        var recNow = state.rec || state.current;
+        var val = function (id) { return ((document.getElementById(id) || {}).value || '').trim(); };
+        var unit = val('ib-est-unit');
+        var body = {
+          status: 'active',
+          domain: val('ib-est-domain'),
+          categories: [val('ib-est-category')],
+          estimate: {
+            unit: unit,
+            measure: val('ib-est-measure'),
+            current: val('ib-est-current'),
+            expected: val('ib-est-expected'),
+            method: val('ib-est-method'),
+            source: val('ib-est-source')
+          }
+        };
+        fetch('./api/v1/records/' + encodeURIComponent(recNow.code), {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+          .then(function (out) {
+            if (!out.ok) {
+              ui.toast('Not submitted', (out.body && (out.body.detail || out.body.error)) || 'refused');
+              return;
+            }
+            if (out.body.record) state.rec = out.body.record;
+            ui.toast('Submitted', recNow.code + ' is with Foundry Evaluation.');
+            renderWorkbench();
+          })
+          .catch(function () { ui.toast('Not submitted', 'The record could not be reached.'); });
+        return;
+      }
       if (a === 'ib-profile-cancel') { editingProfile = false; renderWorkbench(); return; }
       if (a === 'ib-profile-save') { saveProfileEdits(); return; }
       if (a === 'ib-photo-remove') { inboxRemovePhoto(state.rec || {}, b.getAttribute('data-id')); return; }
