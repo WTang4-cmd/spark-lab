@@ -1542,6 +1542,27 @@ function notifyNewIdea(record) {
       return readBody().then((body) => {
         if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
 
+        /* Submitting is not a status flag. The panel cannot evaluate a number that is not there, so
+           a record cannot become active without its estimate: a unit, two numbers, a method and a
+           source. Told which one is missing, not "invalid". */
+        if (body && body.status === 'active') {
+          const now = store.getRecord(code);
+          const e = (body.estimate && typeof body.estimate === 'object')
+            ? body.estimate : ((now && now.record && now.record.estimate) || null);
+          const missing = [];
+          if (!e) missing.push('the estimate');
+          else {
+            if (!e.unit) missing.push('Unit');
+            if (e.current === '' || e.current == null) missing.push('Current');
+            if (e.expected === '' || e.expected == null) missing.push('Expected');
+            if (e.unit === 'Percent' && !String(e.measure || '').trim()) missing.push('Measure');
+            if (!String(e.method || '').trim()) missing.push('Calculation Method');
+            if (!String(e.source || '').trim()) missing.push('Source');
+          }
+          if (missing.length) {
+            return json(422, { error: 'this idea is not ready to submit', detail: 'Missing: ' + missing.join(', ') });
+          }
+        }
 
           /* Anything the server decides itself is removed from what the client sent, before
              anything reads it. `escalated` is the dangerous one: it used to skip a gate's
