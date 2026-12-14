@@ -799,7 +799,7 @@
         (a.i2.scores && a.i2.scores.length && rec.__override
           ? '<p class="ib-override" style="margin-top:12px">Overridden by the DGM</p>' : '') +
         '<div class="assessment-rows" style="margin-top:14px">' +
-          '<div class="assessment-row"><span class="assessment-key">Evaluation average</span><span class="assessment-value">' + ui.esc(String(panel.average == null ? '—' : panel.average)) + ' of 5</span></div>' +
+          '<div class="assessment-row"><span class="assessment-key">Evaluation Average</span><span class="assessment-value">' + ui.esc(String(panel.average == null ? '—' : panel.average)) + ' of 5</span></div>' +
           '<div class="assessment-row"><span class="assessment-key">Panel verdict</span><span class="assessment-value">' + ui.esc(panel.verdict ? panel.verdict.label : '—') + '</span></div>' +
           /* The decision was recorded with a name and then never shown, so the page
              looked as though nobody had decided it. */
@@ -812,7 +812,7 @@
         (experimentView ? '</details>' : '</section>')
       : '<section class="wb-panel"><p class="wb-h">DGM decision</p>' +
         '<div class="gate2-readiness" data-rec="' + (panel.verdict && panel.verdict.key === 'advance' ? 'sandbox' : 'clarify') + '">' +
-          '<span class="gate2-rec-key">Evaluation position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +
+          '<span class="gate2-rec-key">Evaluation Position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +
           '<span class="gate2-rec-val">' + (panelReady
             ? ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored')
             : 'Not yet the panel\u2019s') + '</span>' +
