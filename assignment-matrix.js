@@ -21,9 +21,9 @@ const DEFAULT_MATRIX = {
      outside every category still needs an owner, so "other" asks the finance controller and the HR
      manager - the two function leaders who own money and people. */
   categories: {
-    workshop: { label: 'Workshop', seats: ['TLM', 'CIC'] },
-    operations: { label: 'Field and operations', seats: ['OUPSD'] },
-    digital: { label: 'Digital, data and AI', seats: ['DA'] },
+    workshop: { label: 'Workshop and continuous improvement', seats: ['TLM', 'CIC'] },
+    operations: { label: 'Field operations', seats: ['OUPSD'] },
+    digital: { label: 'Digital, data and automation', seats: ['DA'] },
     hse: { label: 'HSE and service quality', seats: ['OIC'] },
     other: { label: 'Other', seats: ['FC', 'HR'] }
   },
