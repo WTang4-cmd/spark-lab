@@ -709,6 +709,31 @@
   /* Submit For Evaluation. The record exists from the moment it is read; submitting it is a
      separate act, because it needs numbers the paragraph cannot give. Until it happens the idea is
      a draft and no seat is asked to score it. */
+
+  /* Measures people actually name. The list is a starting point rather than a closed vocabulary -
+     the field still takes anything typed - but it means nobody has to invent a spelling for
+     "First-Time Fix Rate" at the moment they submit an idea. Grouped because a finance
+     controller looking for Revenue and a rig supervisor looking for NPT are asking different
+     questions of the same box. */
+  var MEASURES = [
+    ['Finance', ['Revenue', 'Revenue Growth', 'Contribution Margin', 'EBIT', 'Operating Cost',
+      'Cost Per Unit', 'Cost Of Poor Quality', 'Inventory Value', 'Days Sales Outstanding (DSO)',
+      'Working Capital', 'Capex', 'Opex', 'Billing Cycle Time', 'Invoice Processing Time',
+      'Cash Collection', 'Purchase Order Cycle Time']],
+    ['Sales and Commercial', ['Win Rate', 'Order Intake', 'Backlog', 'Price Realization',
+      'Discount Leakage', 'Quote Turnaround Time', 'Proposal Cost', 'Lead Time',
+      'On-Time In-Full (OTIF)', 'Order-To-Cash Cycle', 'Customer Acquisition Cost',
+      'Customer Satisfaction (CSAT)', 'Net Promoter Score (NPS)', 'Market Share']],
+    ['Maintenance and Operations', ['Failure Rate', 'MTBF', 'MTTR', 'Unplanned Downtime',
+      'First-Time Fix Rate', 'Rework Rate', 'NPT (Non-Productive Time)', 'Flat Time',
+      'Planned Maintenance Compliance', 'Spare Parts Availability', 'Technician Utilisation',
+      'Job Cycle Time', 'Mobilisation Time', 'Calibration Success Rate', 'Equipment Availability']],
+    ['HSE and Sustainability', ['TRIR', 'LTIF', 'Recordable Incidents', 'Spill Volume',
+      'Flaring Volume', 'CO2e Emissions', 'Energy Consumption', 'HSE Observation Closure Rate']],
+    ['Digital and Data', ['Data Quality', 'Model Accuracy', 'Prediction Error',
+      'Automation Coverage', 'Manual Touchpoints', 'Cycle Time', 'Adoption', 'User Satisfaction']]
+  ];
+
   var ESTIMATE_UNITS = ['KUSD per year', 'Hours per year', 'Days per year', 'Percent',
     'Count per year', 'tCO2e per year'];
   var ESTIMATE_SOURCES = ['PBI Dashboard', 'Quest', 'Maximo', 'FDP', 'SAP', 'GAP', 'InTouch',
@@ -744,8 +769,11 @@
           '<select class="wb-select" id="ib-est-unit">' + opts + '</select></div>' +
         '<div class="ib-submit-field" id="ib-est-measure-row"' + (unit === 'Percent' ? '' : ' style="display:none"') + '>' +
           '<label class="wb-sub" for="ib-est-measure">Measure</label>' +
-          '<input class="wb-input" id="ib-est-measure" type="text" placeholder="What the percentage measures" ' +
-          'value="' + ui.esc(e.measure || '') + '"></div>' +
+          '<div class="ib-combo">' +
+            '<input class="wb-input" id="ib-est-measure" type="text" autocomplete="off" ' +
+              'placeholder="Search a measure" value="' + ui.esc(e.measure || '') + '">' +
+            '<div class="ib-combo-panel" id="ib-est-measure-list" hidden></div>' +
+          '</div></div>' +
         '<div class="ib-submit-field"><label class="wb-sub" for="ib-est-current">Current</label>' +
           '<input class="wb-input" id="ib-est-current" type="number" step="any" value="' +
           ui.esc(e.current == null ? '' : e.current) + '"></div>' +
@@ -773,6 +801,35 @@
       '<div class="ib-actions"><button class="btn btn-primary btn-sm" type="button" ' +
         'data-action="ib-submit-eval">Submit For Evaluation</button></div>' +
       '</section>';
+  }
+
+
+  /* The measure box is a search, not a list: typing filters both the names and the groups, and
+     anything typed survives. A closed vocabulary would be wrong the first time somebody measures
+     something new. */
+  function renderMeasureList(query) {
+    var host = document.getElementById('ib-est-measure-list');
+    if (!host) return;
+    var q = String(query || '').trim().toLowerCase();
+    var html = '';
+    MEASURES.forEach(function (group) {
+      var hits = group[1].filter(function (m) {
+        return !q || m.toLowerCase().indexOf(q) >= 0;
+      });
+      if (!hits.length) return;
+      html += '<div class="ib-combo-group">' + ui.esc(group[0]) + '</div>' +
+        hits.map(function (m) {
+          return '<button type="button" class="ib-combo-item" data-measure="' + ui.esc(m) + '">' +
+            ui.esc(m) + '</button>';
+        }).join('');
+    });
+    if (!html) html = '<div class="ib-combo-empty">No match. Type it as you name it - the field takes anything.</div>';
+    host.innerHTML = html;
+  }
+
+  function closeMeasureList() {
+    var host = document.getElementById('ib-est-measure-list');
+    if (host) host.hidden = true;
   }
 
   function renderWorkbench() {
@@ -1277,6 +1334,33 @@
 
   function initWorkbench() {
     /* the file picker inside the photos panel */
+    document.addEventListener('focusin', function (e) {
+      if (e.target && e.target.id === 'ib-est-measure') {
+        renderMeasureList(e.target.value);
+        var host = document.getElementById('ib-est-measure-list');
+        if (host) host.hidden = false;
+      }
+    });
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'ib-est-measure') {
+        renderMeasureList(e.target.value);
+        var host = document.getElementById('ib-est-measure-list');
+        if (host) host.hidden = false;
+      }
+    });
+    document.addEventListener('click', function (e) {
+      var item = e.target.closest ? e.target.closest('.ib-combo-item') : null;
+      if (item) {
+        var input = document.getElementById('ib-est-measure');
+        if (input) input.value = item.getAttribute('data-measure') || '';
+        closeMeasureList();
+        return;
+      }
+      if (!e.target.closest || !e.target.closest('.ib-combo')) closeMeasureList();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMeasureList();
+    });
     document.addEventListener('change', function (e) {
       /* Percent is the one unit where the label and the word "points" change, and where the
          question "of what?" has to be asked. Everything else is a quantity already. */
