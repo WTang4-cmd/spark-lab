@@ -854,7 +854,7 @@ function notifyPanelComplete(record) {
   });
   if (!dgm.length) return Promise.resolve(false);
   const body = [
-    'The panel has finished. This idea is ready for a Gate 1 decision.',
+    'The Foundry panel has finished. This idea is ready for a decision.',
     '',
     'Code        ' + record.code,
     'Title       ' + (record.title || '(no title)'),
@@ -868,7 +868,7 @@ function notifyPanelComplete(record) {
   ].join('\n');
   const html = mailer.layout({
     kicker: 'Ready for a decision',
-    paragraphs: ['The panel has finished. This idea is ready for a Gate 1 decision.'],
+    paragraphs: ['The Foundry panel has finished. This idea is ready for a decision.'],
     rows: [
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
@@ -897,13 +897,13 @@ function notifyNewIdea(record) {
     'Problem',
     (record.problem_statement || '(not recorded)'),
     '',
-    'It is waiting for Gate 1 assessments in the Foundry:',
+    'It is waiting for the Foundry panel to assess it:',
     'https://chg.portal.wec.slb.com/inbox.html?code=' + encodeURIComponent(record.code),
     ''
   ].join('\n');
   const html = mailer.layout({
     kicker: 'New submission',
-    paragraphs: ['An idea has been submitted and is waiting for Gate 1 assessments.'],
+    paragraphs: ['An idea has been submitted and is waiting for the Foundry panel to assess it.'],
     rows: [
       ['Code', record.code],
       ['Title', record.title || '(no title)'],
