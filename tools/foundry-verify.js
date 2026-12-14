@@ -54,8 +54,10 @@ SRV.stderr.on('data', () => {});
   // ---- Step 1 ----
   await val(`document.querySelector('[data-action="submit-idea"]').click()`); await sleep(500);
   check('modal opens', await val(`document.getElementById('idea-modal').classList.contains('is-open')`));
-  check('exactly ONE required input',
-    await val(`document.querySelectorAll('#foundry-intake input, #foundry-intake select, #foundry-intake textarea').length`)===1);
+  /* One text field and one choice: the paragraph, and who should assess it. Everything else is
+     derived, which is the point of the intake. */
+  check('one text field and one category choice',
+    await val(`document.querySelectorAll('#foundry-intake input, #foundry-intake select, #foundry-intake textarea').length`)===2);
   check('placeholder as specified',
     (await val(`document.getElementById('idea-text').getAttribute('placeholder')`)).indexOf('JSON') >= 0);
   check('muted example present', /nearly two hours compiling reports/.test(await val(`document.querySelector('.idea-example').textContent`)));
