@@ -1502,6 +1502,25 @@ function notifyNewIdea(record) {
       if (!found) return json(404, { error: 'No record with code ' + code });
         return json(200, { record: redactScores(found, whoNow.actor) });
     }
+    if (req.method === 'DELETE') {
+      /* Only the people who administer the panel may remove a record, and only with the reason the
+         audit will keep. A demo record is indistinguishable from a real one once it is written, so
+         deleting has to be a deliberate act by somebody accountable. */
+      const whoDel = resolveActor(req);
+      if (!canAdministerRoles(whoDel.actor)) {
+        return json(403, { error: 'not allowed',
+          detail: 'removing a record is an administrator action (DGM or coordinator)' });
+      }
+      return readBody().then((body) => {
+        const reason = String((body && body.reason) || '').trim();
+        if (!reason) return json(422, { error: 'a reason is required', detail: 'the audit keeps it' });
+        const out = store.deleteRecord(code, whoDel.actor);
+        if (out.error) return json(out.status || 400, out);
+        console.log(`${log} → 200 deleted ${code} by ${whoDel.actor}`);
+        return json(200, { deleted: code, title: out.removed && out.removed.title });
+      }).catch((e) => json(500, { error: 'could not delete: ' + e.message }));
+    }
+
     if (req.method === 'PATCH' || req.method === 'PUT') {
       return readBody().then((body) => {
         if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
