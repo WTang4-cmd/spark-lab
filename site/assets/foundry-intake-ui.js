@@ -1109,18 +1109,12 @@
         if (!rec || !rec.code) return;
 
 
+        /* Submitting now needs numbers the paragraph cannot give, so this step saves the draft and
+           hands over to the record, where Submit For Evaluation asks for them. */
         fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
-
-
           method: 'PATCH',
-
-
           headers: { 'content-type': 'application/json' },
-
-
-          body: JSON.stringify({ status: 'active' })
-
-
+          body: JSON.stringify({ status: 'draft' })
         }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
 
 
@@ -1142,7 +1136,9 @@
             state.brief.record = res.body.record || state.brief.record;
 
 
-            ui.toast('Submitted', rec.code + ' is in the Foundry queue for scoring.');
+            ui.toast('Saved', 'Open the record to submit it for evaluation.');
+            window.location.href = './inbox.html?code=' + encodeURIComponent(rec.code);
+            return;
 
 
             var closer = document.querySelector('[data-action="close-modal"]');
