@@ -111,7 +111,7 @@
   /* Who holds it and what moves it on, per stage. From the roles matrix the team agreed,
      not invented here. */
   var STAGE_OWNER = {
-    idea:         { who: 'Submitter', next: 'Scoring by the panel' },
+    idea:         { who: 'Submitter', next: 'Scoring in Foundry Evaluation' },
     /* The proposal is written before Gate 2, not after it: Gate 2 decides whether the
        experiment is worth admitting, and there is nothing to admit until the hypothesis,
        the minimum experiment, the baseline and the target exist. Readings come after
@@ -518,7 +518,7 @@
     $('#ib-legend').innerHTML = [
       { t: 'Colleagues submit', d: 'One free-text description, structured automatically' },
       { t: 'The panel scores', d: 'TDM, BLM, D&A Lead and Finance Controller score value, feasibility, effort, risk and confidence' },
-      { t: 'The DGM decides', d: 'Advance or park, with a reason — and can override the panel' }
+      { t: 'The DGM decides', d: 'Advance or park, with a reason — and can override Foundry Evaluation' }
     ].map(function (x) {
       return '<div class="reuse-step">' +
         '<i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></i>' +
@@ -547,7 +547,7 @@
     var parked = live.filter(function (r) { return r.stage === 'parked'; }).length;
     $('#inbox-kpis').innerHTML =
       kpi(total, 'Submissions', 'collected from colleagues', 'i-bulb', 'all') +
-      kpi(fresh, 'Awaiting Approval', 'not yet scored by the panel', 'i-hourglass', 'idea') +
+      kpi(fresh, 'Awaiting Approval', 'not yet scored in Foundry Evaluation', 'i-hourglass', 'idea') +
       kpi(done, 'Prioritised', 'advanced at Gate 1', 'i-check', 'prioritised') +
       kpi(parked, 'Parked', 'a recorded no is a healthy signal', 'i-box', 'parked');
   }
@@ -728,7 +728,7 @@
 
     var blindNote = blind && blind.blind
 
-        ? '<div class="ib-blind"><strong>Scores are hidden until the panel is complete.</strong> ' +
+        ? '<div class="ib-blind"><strong>Scores are hidden until Foundry Evaluation is complete.</strong> ' +
 
           'Waiting on ' + (blind.outstanding || []).join(', ') + '. ' +
 
@@ -741,15 +741,15 @@
 
     var scoringPanel =
       (experimentView
-        ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Panel scores ' +
+        ? '<details class="wb-panel ib-fold"><summary class="ib-fold-sum">Foundry Evaluation ' +
             '<span class="gate2-opt">' + (rec.scores || []).length + ' of 3 seats</span></summary>'
-        : '<section class="wb-panel"><p class="wb-h wb-h-row">Panel scores ' +
+        : '<section class="wb-panel"><p class="wb-h wb-h-row">Foundry Evaluation ' +
             '<span class="gate2-req">' +
               ((rec.scores || []).length ? (rec.scores || []).length + ' of 3 seats' : '0 of 3 seats') +
             '</span>' +
             '<details class="g2-help"><summary aria-label="Why scores are hidden">?</summary>' +
               '<p>Scores stay hidden until every assessing seat has scored, so nobody is anchored by ' +
-              'a number they saw first. Each assessor sees only their own until the panel is complete.</p>' +
+              'a number they saw first. Each assessor sees only their own until Foundry Evaluation is complete.</p>' +
             '</details></p>') +
       (rec.scores && rec.scores.length
         ? '<div class="ib-scorers">' + rec.scores.map(scoreRow).join('') + '</div>'
@@ -799,7 +799,7 @@
         (a.i2.scores && a.i2.scores.length && rec.__override
           ? '<p class="ib-override" style="margin-top:12px">Overridden by the DGM</p>' : '') +
         '<div class="assessment-rows" style="margin-top:14px">' +
-          '<div class="assessment-row"><span class="assessment-key">Panel average</span><span class="assessment-value">' + ui.esc(String(panel.average == null ? '—' : panel.average)) + ' of 5</span></div>' +
+          '<div class="assessment-row"><span class="assessment-key">Evaluation average</span><span class="assessment-value">' + ui.esc(String(panel.average == null ? '—' : panel.average)) + ' of 5</span></div>' +
           '<div class="assessment-row"><span class="assessment-key">Panel verdict</span><span class="assessment-value">' + ui.esc(panel.verdict ? panel.verdict.label : '—') + '</span></div>' +
           /* The decision was recorded with a name and then never shown, so the page
              looked as though nobody had decided it. */
@@ -812,7 +812,7 @@
         (experimentView ? '</details>' : '</section>')
       : '<section class="wb-panel"><p class="wb-h">DGM decision</p>' +
         '<div class="gate2-readiness" data-rec="' + (panel.verdict && panel.verdict.key === 'advance' ? 'sandbox' : 'clarify') + '">' +
-          '<span class="gate2-rec-key">Panel position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +
+          '<span class="gate2-rec-key">Evaluation position' + (panelReady ? '' : ' \u00b7 provisional') + '</span>' +
           '<span class="gate2-rec-val">' + (panelReady
             ? ui.esc(panel.verdict ? panel.verdict.label : 'Not yet scored')
             : 'Not yet the panel\u2019s') + '</span>' +
