@@ -533,6 +533,18 @@
     var rec = recordOf();
     var derived = derivedOf();
     var kpis = Array.isArray(rec.kpis) ? rec.kpis : [];
+    /* The Foundry estimate is the baseline until an experiment says otherwise: Current is what it
+       costs today, Expected is where it should end up. Carried in here so the panel confirms a number
+       it already agreed on, instead of retyping it from memory. */
+    if (!kpis.length && rec.estimate && rec.estimate.current != null) {
+      kpis = [{
+        name: rec.estimate.measure || 'The measure in the Foundry estimate',
+        unit: rec.estimate.unit || '',
+        baseline: rec.estimate.current,
+        target: rec.estimate.expected,
+        direction: 'up'
+      }];
+    }
     var exit = window.GateExit ? window.GateExit.check(rec, 'G2') : { ok: true, items: [] };
     var CAPEX_FLOOR = 5000;
     var capex = rec && rec.capex_usd != null ? Number(rec.capex_usd) : null;
