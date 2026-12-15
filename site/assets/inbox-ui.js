@@ -1026,6 +1026,11 @@
               '<span class="gate2-opt">structured record</span></summary>'
           : '<section class="wb-panel"><p class="wb-h">The submission ' +
               '<span class="gate2-req">structured record</span></p>') +
+          (editingProfile
+            ? '<div class="ib-element"><p class="wb-sub">Title</p>' +
+                '<input class="wb-input" id="ib-edit-title" maxlength="200" value="' +
+                ui.esc(rec.title || '') + '"></div>'
+            : '') +
           ELEMENTS.map(function (el) {
             var v = el.key === 'problem_statement' ? rec.problem_statement
               : (rec.derived || {})[el.key];
@@ -1131,6 +1136,9 @@
       corrections[k] = true;
       changed.push(k);
     });
+    var titleEl = document.getElementById('ib-edit-title');
+    var title = titleEl ? String(titleEl.value || '').trim() : '';
+    if (title && rec.title !== title) changed.push('title');
     var domEl = document.getElementById('ib-edit-domain');
     var typEl = document.getElementById('ib-edit-type');
     var dom = domEl ? domEl.value : null;
@@ -1144,6 +1152,8 @@
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(Object.assign(
         { derived: derived, problem_statement: mine.problem_statement || rec.problem_statement },
+        (document.getElementById('ib-edit-title') || {}).value
+          ? { title: String(document.getElementById('ib-edit-title').value).trim() } : {},
         (document.getElementById('ib-edit-domain') || {}).value
           ? { domain: document.getElementById('ib-edit-domain').value } : {},
         (document.getElementById('ib-edit-type') || {}).value
