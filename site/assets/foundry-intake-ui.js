@@ -286,6 +286,29 @@
     var tier = lv === 'High' ? '1' : lv === 'Medium' ? '2' : lv === 'Low' ? '3' : '0';
     return '<span class="level-chip" data-level="' + ui.esc(lv) + '" data-tier="' + tier + '">' + ui.esc(lv) + '</span>';
   }
+  function resetIntake() {
+    clearTimers();
+    /* The intake writes a draft the moment it reads the paragraph. Cancelling the review used to
+       leave that draft in the store with nothing pointing at it, which is why the same idea came
+       back on the next open. Withdrawing it is the author's own act; the server allows it for a
+       draft only. */
+    var rec = state.brief && state.brief.record;
+    var actor = window.SPARKLAB && window.SPARKLAB.identity && window.SPARKLAB.identity.actor;
+    if (rec && rec.code && rec.persisted && actor) {
+      fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({})
+      }).catch(function () {});
+    }
+    state.brief = null;
+    var ta = $('#idea-text');
+    if (ta) ta.value = '';
+    var st = $('#foundry-save-state');
+    if (st) { st.textContent = ''; st.removeAttribute('data-state'); }
+    step('#foundry-intake');
+  }
+
   function clearTimers() {
     state.timers.forEach(clearTimeout);
     state.timers = [];
@@ -761,6 +784,11 @@
       if (!closer) return;
       if (!document.getElementById('idea-modal')) return;
       if (state.brief) commitOpenEdits(state.brief);
+      /* Cancel closes the dialog and resets it. Before this the brief survived in memory, so
+         opening the modal again put the previous review back on screen and there was no way to
+         abandon it. A saved draft is a record and stays on the server; this only clears what was
+         on the screen. */
+      resetIntake();
     }, true);
 
     /* Choosing files stages them: each needs a caption before it can be added, and
@@ -777,6 +805,7 @@
       if (e.key !== 'Escape') return;
       if (!document.getElementById('idea-modal')) return;
       if (state.brief) commitOpenEdits(state.brief);
+      resetIntake();
     }, true);
     var form = $('#idea-form', modal);
     var textarea = $('#idea-text', modal);
