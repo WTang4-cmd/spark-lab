@@ -1169,7 +1169,12 @@
         return;
       }
       editingProfile = false;
-      if (out && out.record) state.rec = out.record;
+      /* state.current is what the workbench renders from; save used to replace state.rec only, so
+         the screen kept the old values until a reload. Both point at the saved record now. */
+      if (out && out.record) {
+        state.rec = out.record;
+        if (state.current && state.current.code === out.record.code) state.current = out.record;
+      }
       if (state.rec && out && out.record) {
         Object.keys(out.record).forEach(function (k) { state.rec[k] = out.record[k]; });
       }
