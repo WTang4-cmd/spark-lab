@@ -1452,9 +1452,8 @@ function notifyNewIdea(record) {
           return store.createRecord(body, actor).then((result) => {
             if (result && result.error) return json(422, { error: result.error, problems: result.problems });
             console.log(`${log} → 201 ${result.code}`);
-            /* After the answer, never before it: a slow relay must not slow a submission, and a
-               dead relay must not fail one. */
-            notifyNewIdea(result).catch(() => {});
+            /* No email here. The intake writes a draft as soon as it reads the paragraph; the
+               panel is asked to assess only when the author submits, which is a later step. */
             return json(201, { record: result });
           });
         }).catch((e) => json(500, { error: 'store failed: ' + e.message }));
@@ -2005,6 +2004,12 @@ function notifyNewIdea(record) {
             return json(404, { error: result.error });
           }
           console.log(`${log} → 200 ${code} (${(result.changed || []).join(',') || 'no change'})`);
+          /* The moment the author submits for evaluation: the seats the matrix asks for are told,
+             and only then. Not before the answer, and never at draft creation. */
+          if (result.record && result.record.status === 'active' &&
+              (result.changed || []).indexOf('status') >= 0) {
+            notifyNewIdea(result.record).catch(() => {});
+          }
           /* The same filter the read path uses, so a decision's response cannot leak the scores
              the panel is still blind to. */
           return json(200, Object.assign({}, result, { record: redactScores(result.record, actor) }));
