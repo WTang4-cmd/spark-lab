@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const store = require('./store.js');
+const exporter = require('./export.js');
 const mailer = require('./mailer');
 const ASSIGNMENT = require('./assignment-matrix');
 /* The same exit rules the browser uses. One implementation, so a greyed button and a
@@ -2230,6 +2231,29 @@ function notifyNewIdea(record) {
      who decided what, who may decide is not a secret. Writing is the DGM's, and
      every change is audited - a role grant with no record of who granted it is a
      privilege nobody can revoke with confidence. */
+  /* A complete copy of the data, for the administrator to keep somewhere else. One archive: the
+     record store, the roster, the audit trail, attachments and photographs. The session secret is
+     left out. */
+  if (pathname === '/api/v1/export') {
+    const whoExp = resolveActor(req);
+    if (!whoExp.actor || !canAdministerRoles(whoExp.actor)) {
+      return json(403, { error: 'not allowed', detail: 'exporting the data is an administrator action' });
+    }
+    if (req.method !== 'GET') return json(405, { error: 'GET only' });
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.writeHead(200, {
+      'content-type': 'application/gzip',
+      'content-disposition': 'attachment; filename="sparklab-data-' + stamp + '.tar.gz"',
+      'cache-control': 'no-store'
+    });
+    const stream = exporter.createExport(store.DATA_DIR);
+    stream.on('error', () => { try { res.end(); } catch (e) { /* the client went away */ } });
+    stream.pipe(res);
+    store.appendAudit({ at: new Date().toISOString(), action: 'data.exported',
+      by: whoExp.actor, code: null });
+    return;
+  }
+
   if (pathname === '/api/v1/roles') {
     const who = resolveActor(req);
     const json = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
