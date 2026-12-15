@@ -1524,13 +1524,19 @@ function notifyNewIdea(record) {
          audit will keep. A demo record is indistinguishable from a real one once it is written, so
          deleting has to be a deliberate act by somebody accountable. */
       const whoDel = resolveActor(req);
-      if (!canAdministerRoles(whoDel.actor)) {
+      const current = store.getRecord(code);
+      /* An author may withdraw their own draft: the intake writes a draft as soon as it reads the
+         paragraph, so cancelling that review left a record behind with no way to remove it. A
+         submitted record still needs an administrator, because somebody is already assessing it. */
+      const ownDraft = !!(current && current.status === 'draft' && current.created_by &&
+        whoDel.actor && String(current.created_by).toLowerCase() === String(whoDel.actor).toLowerCase());
+      if (!canAdministerRoles(whoDel.actor) && !ownDraft) {
         return json(403, { error: 'not allowed',
-          detail: 'removing a record is an administrator action (DGM or coordinator)' });
+          detail: 'removing a record is an administrator action (DGM or coordinator), or the author of a draft' });
       }
       return readBody().then((body) => {
         const reason = String((body && body.reason) || '').trim();
-        if (!reason) return json(422, { error: 'a reason is required', detail: 'the audit keeps it' });
+        if (!ownDraft && !reason) return json(422, { error: 'a reason is required', detail: 'the audit keeps it' });
         const out = store.deleteRecord(code, whoDel.actor);
         if (out.error) return json(out.status || 400, out);
         console.log(`${log} → 200 deleted ${code} by ${whoDel.actor}`);
