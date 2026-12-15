@@ -1028,7 +1028,7 @@
               '<span class="gate2-req">structured record</span></p>') +
           (editingProfile
             ? '<div class="ib-element"><p class="wb-sub">Title</p>' +
-                '<input class="wb-input" id="ib-edit-title" maxlength="200" value="' +
+                '<input class="wb-input" id="ib-edit-title" maxlength="120" value="' +
                 ui.esc(rec.title || '') + '"></div>'
             : '') +
           ELEMENTS.map(function (el) {
@@ -1159,7 +1159,15 @@
         (document.getElementById('ib-edit-type') || {}).value
           ? { type: document.getElementById('ib-edit-type').value } : {}
       ))
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (out) {
+    }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); }).then(function (res) {
+      var out = res.body;
+      if (!res.ok) {
+        /* A refused save used to fall through to the success toast: not-ok returned null, the
+           render happened anyway, and the screen said Saved. The server's own words are what a
+           person needs to see. */
+        ui.toast('Not saved', (out && (out.detail || out.error)) || 'the server refused it');
+        return;
+      }
       editingProfile = false;
       if (out && out.record) state.rec = out.record;
       if (state.rec && out && out.record) {
