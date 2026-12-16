@@ -798,3 +798,8 @@
   .select-field { flex: 1 1 45%; }
   .select-field select { width: 100%; }
 }
+
+/* Released cases: the record's own fields, no adoption numbers. */
+.case-card .product-body { padding-top: 18px; }
+.case-cat { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: none; color: #0014DC; }
+.case-card .product-name { font-size: 17px; line-height: 1.25; }
