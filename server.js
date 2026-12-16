@@ -2214,6 +2214,33 @@ function notifyNewIdea(record) {
     return json(405, { error: 'method not allowed' });
   }
 
+  /* Importing completed CI projects. Admin only, and one call: the ledger rows arrive at the last
+     stage, with their savings and their CI number, and no gate is asked to approve work that is
+     already done. Existing codes are refused, never overwritten. */
+  if (pathname === '/api/v1/import' && req.method === 'POST') {
+    const sendJson = (code, value) => send(res, code, JSON.stringify(value), { 'content-type': 'application/json' });
+    const whoImp = resolveActor(req);
+    if (!whoImp.actor || !canAdministerRoles(whoImp.actor)) {
+      return sendJson(403, { error: 'not allowed', detail: 'importing records is an administrator action' });
+    }
+    const readImportBody = () => new Promise((resolve) => {
+      const limit = 2 * 1024 * 1024;
+      let raw = '';
+      req.on('data', (c) => { raw += c; if (raw.length > limit) resolve({ error: 'payload too large', too_large: true }); });
+      req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch (e) { resolve({ error: 'body was not valid JSON' }); } });
+      req.on('error', () => resolve({ error: 'request stream failed' }));
+    });
+    return readImportBody().then((body) => {
+      if (body && body.error) return json(body.too_large ? 413 : 400, { error: body.error });
+      const list = Array.isArray(body && body.records) ? body.records : null;
+      if (!list) return sendJson(400, { error: 'records must be a list' });
+      return store.importRecords(list, whoImp.actor).then((out) => {
+        console.log(`${log} → 200 import: ${out.imported.length} added, ${out.refused.length} refused`);
+        return sendJson(200, out);
+      });
+    }).catch((e) => sendJson(500, { error: 'import failed: ' + e.message }));
+  }
+
   /* ---------------------------------------------------- roles, read/write --
      GET is what the inbox and the admin page already call: who am I, is this a
      panel seat, and who is on the panel. Two things were added without changing
