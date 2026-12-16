@@ -739,6 +739,10 @@
   var ESTIMATE_SOURCES = ['PBI Dashboard', 'Quest', 'Maximo', 'FDP', 'SAP', 'GAP', 'InTouch',
     'WEC Data Portal', 'ACE', 'Mimir', 'Cockpit'];
 
+  /* What has been typed into the Submit For Evaluation panel but not yet saved. A re-render
+     (another action on the page) used to wipe the numbers the submitter had just entered. */
+  var submitEstDraft = null;
+
   function submitPanel(rec) {
     if (!rec || rec.stage !== 'idea') return '';
     /* Submitted before the estimate existed: the numbers are still missing and the record cannot
@@ -746,7 +750,7 @@
        the estimate is fixed from that moment. */
     var backfill = rec.status === 'active' && !rec.estimate;
     if (rec.status === 'active' && rec.estimate) return '';
-    var e = rec.estimate || {};
+    var e = Object.assign({}, rec.estimate || {}, submitEstDraft || {});
     var unit = e.unit || 'KUSD per year';
     var opts = ESTIMATE_UNITS.map(function (u) {
       return '<option' + (unit === u ? ' selected' : '') + '>' + ui.esc(u) + '</option>';
@@ -813,6 +817,33 @@
   /* The measure box is a search, not a list: typing filters both the names and the groups, and
      anything typed survives. A closed vocabulary would be wrong the first time somebody measures
      something new. */
+  /* What the submitter said the idea would save, shown to whoever has to assess or decide it.
+     Current, Expected and the calculation method are the basis of the number; without them the
+     evaluator was looking at an idea with no arithmetic behind it. */
+  function estimateSummary(rec) {
+    if (!rec || !rec.estimate) return '';
+    var e = rec.estimate;
+    var isPct = e.unit === 'Percent';
+    var title = isPct ? 'Estimated Improvement' : 'Estimated Saving';
+    var saving = e.saving == null ? '—'
+      : ui.esc(e.saving) + (isPct ? ' points' : ' ' + ui.esc(e.unit || ''));
+    var rows = [];
+    rows.push(['Unit', e.unit || '—']);
+    if (isPct) rows.push(['Measure', e.measure || '—']);
+    rows.push(['Current', e.current == null ? '—' : String(e.current)]);
+    rows.push(['Expected', e.expected == null ? '—' : String(e.expected)]);
+    rows.push([title, saving]);
+    rows.push(['Calculation Method', e.method || '—']);
+    rows.push(['Source', e.source || '—']);
+    return '<section class="wb-panel" id="ib-estimate-panel">' +
+      '<p class="wb-h">Estimated Saving</p>' +
+      rows.map(function (r) {
+        return '<div class="assessment-row"><span class="assessment-key">' + ui.esc(r[0]) +
+          '</span><span class="assessment-value">' + ui.esc(r[1]) + '</span></div>';
+      }).join('') +
+      '</section>';
+  }
+
   function renderMeasureList(query) {
     var host = document.getElementById('ib-est-measure-list');
     if (!host) return;
@@ -1045,6 +1076,16 @@
               body + '</div>';
           }).join('') +
           (editingProfile
+            ? '<div class="ib-element"><p class="wb-sub">Priority</p>' +
+                '<select class="wb-select" id="ib-edit-priority">' +
+                  [['half-the-cost', 'Half The Cost'], ['double-the-value', 'Double The Value'],
+                   ['continuous-improvement', 'Continuous Improvement']].map(function (a) {
+                    return '<option value="' + a[0] + '"' + (rec.priority_id === a[0] ? ' selected' : '') +
+                      '>' + a[1] + '</option>';
+                  }).join('') +
+                '</select></div>'
+            : '') +
+          (editingProfile
             ? '<div class="ib-element"><p class="wb-sub">Business Line</p>' +
                 '<select class="wb-select" id="ib-edit-domain">' +
                   ['WCD', 'WCF', 'WCM', 'WCE'].map(function (d) {
@@ -1057,7 +1098,31 @@
                     return '<option value="' + t + '"' + (rec.type === t ? ' selected' : '') + '>' +
                       ui.esc(typeLabel(t)) + '</option>';
                   }).join('') +
-                '</select></div>'
+                '</select></div>' +
+              (function () {
+                var e = rec.estimate || {};
+                return '<div class="ib-element"><p class="wb-sub">Estimated Saving</p>' +
+                  '<div class="ib-submit-grid">' +
+                    '<div class="ib-submit-field"><label class="wb-sub" for="ib-edit-est-unit">Unit</label>' +
+                      '<select class="wb-select" id="ib-edit-est-unit">' +
+                        ESTIMATE_UNITS.map(function (u) {
+                          return '<option' + ((e.unit || 'KUSD per year') === u ? ' selected' : '') + '>' +
+                            ui.esc(u) + '</option>';
+                        }).join('') + '</select></div>' +
+                    '<div class="ib-submit-field"><label class="wb-sub" for="ib-edit-est-measure">Measure</label>' +
+                      '<input class="wb-input" id="ib-edit-est-measure" value="' + ui.esc(e.measure || '') + '"></div>' +
+                    '<div class="ib-submit-field"><label class="wb-sub" for="ib-edit-est-current">Current</label>' +
+                      '<input class="wb-input" id="ib-edit-est-current" type="number" step="any" value="' +
+                        ui.esc(e.current == null ? '' : e.current) + '"></div>' +
+                    '<div class="ib-submit-field"><label class="wb-sub" for="ib-edit-est-expected">Expected</label>' +
+                      '<input class="wb-input" id="ib-edit-est-expected" type="number" step="any" value="' +
+                        ui.esc(e.expected == null ? '' : e.expected) + '"></div>' +
+                    '<div class="ib-submit-field ib-submit-wide"><label class="wb-sub" for="ib-edit-est-method">Calculation Method</label>' +
+                      '<input class="wb-input" id="ib-edit-est-method" value="' + ui.esc(e.method || '') + '"></div>' +
+                    '<div class="ib-submit-field ib-submit-wide"><label class="wb-sub" for="ib-edit-est-source">Source</label>' +
+                      '<input class="wb-input" id="ib-edit-est-source" value="' + ui.esc(e.source || '') + '"></div>' +
+                  '</div></div>';
+              })()
             : '') +
           (editingProfile || canAttach(rec)
             ? '<div class="ib-actions">' +
@@ -1092,7 +1157,7 @@
           photosPanel(rec) +
 
         '</div><div>' +
-        submitPanel(rec) + scoringPanel + decisionPanel +
+        submitPanel(rec) + estimateSummary(rec) + scoringPanel + decisionPanel +
         '</div></div>';
   }
 
@@ -1145,6 +1210,31 @@
     var typ = typEl ? typEl.value : null;
     if (dom && rec.domain !== dom) changed.push('domain');
     if (typ && rec.type !== typ) changed.push('type');
+    var prioEl = document.getElementById('ib-edit-priority');
+    var prio = prioEl ? prioEl.value : null;
+    if (prio && rec.priority_id !== prio) changed.push('priority_id');
+
+    /* The estimate, while no seat has scored yet. It is the same shape the Submit For Evaluation
+       panel writes; the server computes the saving either way. */
+    var est = null;
+    var estUnitEl = document.getElementById('ib-edit-est-unit');
+    if (estUnitEl) {
+      est = {
+        unit: estUnitEl.value,
+        measure: ((document.getElementById('ib-edit-est-measure') || {}).value || '').trim(),
+        current: ((document.getElementById('ib-edit-est-current') || {}).value || '').trim(),
+        expected: ((document.getElementById('ib-edit-est-expected') || {}).value || '').trim(),
+        method: ((document.getElementById('ib-edit-est-method') || {}).value || '').trim(),
+        source: ((document.getElementById('ib-edit-est-source') || {}).value || '').trim()
+      };
+      var prev = rec.estimate || {};
+      if (String(prev.unit || '') !== est.unit || String(prev.current == null ? '' : prev.current) !== est.current ||
+          String(prev.expected == null ? '' : prev.expected) !== est.expected ||
+          String(prev.method || '') !== est.method || String(prev.source || '') !== est.source ||
+          String(prev.measure || '') !== est.measure) {
+        changed.push('estimate');
+      }
+    }
     if (!changed.length) { editingProfile = false; renderWorkbench(); return; }
     derived.field_corrections = corrections;
     fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
@@ -1157,7 +1247,10 @@
         (document.getElementById('ib-edit-domain') || {}).value
           ? { domain: document.getElementById('ib-edit-domain').value } : {},
         (document.getElementById('ib-edit-type') || {}).value
-          ? { type: document.getElementById('ib-edit-type').value } : {}
+          ? { type: document.getElementById('ib-edit-type').value } : {},
+        (document.getElementById('ib-edit-priority') || {}).value
+          ? { priority_id: document.getElementById('ib-edit-priority').value } : {},
+        changed.indexOf('estimate') >= 0 && est ? { estimate: est } : {}
       ))
     }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); }).then(function (res) {
       var out = res.body;
@@ -1371,6 +1464,10 @@
       }
     });
     document.addEventListener('input', function (e) {
+      if (e.target && /^ib-est-(measure|current|expected|method|source)$/.test(e.target.id)) {
+        submitEstDraft = submitEstDraft || {};
+        submitEstDraft[e.target.id.replace('ib-est-', '')] = e.target.value;
+      }
       if (e.target && e.target.id === 'ib-est-measure') {
         renderMeasureList(e.target.value);
         var host = document.getElementById('ib-est-measure-list');
@@ -1472,7 +1569,11 @@
               ui.toast('Not submitted', (out.body && (out.body.detail || out.body.error)) || 'refused');
               return;
             }
-            if (out.body.record) state.rec = out.body.record;
+            if (out.body.record) {
+              state.rec = out.body.record;
+              if (state.current && state.current.code === out.body.record.code) state.current = out.body.record;
+            }
+            submitEstDraft = null;
             ui.toast(alreadyActive ? 'Saved' : 'Submitted',
               alreadyActive ? 'The estimate is on the record.' : recNow.code + ' is with Foundry Evaluation.');
             renderWorkbench();
