@@ -1078,6 +1078,7 @@ module.exports = {
   DATA_DIR, RECORDS_FILE, AUDIT_FILE,
   STAGES, TRANSITIONS, STATUSES, TYPES, SENSITIVITY, PRIORITIES,
   createRecord,
+  importRecords,
   deleteRecord,
   addReading,
   addScore,
@@ -1091,3 +1092,64 @@ module.exports = {
   MAX_CAPTION_LENGTH, listRecords, getRecord, updateRecord,
   listAudit, appendAudit, stats, validateRecord, decisionQueue
 };
+
+/* ---------------------------------------------------------------------------
+   Importing finished CI projects.
+
+   The CI ledger has its own numbering (WECCI-CN-2026-001) and these projects are already done:
+   there is nothing for the gates to decide. They come in at the last stage, with their savings and
+   a pointer back to the ledger row, and no transitions through gates. The code is chosen by the
+   caller so the portal number matches the item number; a code that exists is refused, never
+   overwritten.
+   --------------------------------------------------------------------------- */
+function importRecords(list, actor) {
+  return serialise(() => {
+    const file = loadRecords();
+    const existing = new Set(file.records.map((r) => r.code));
+    const now = new Date().toISOString();
+    const done = [];
+    const refused = [];
+    (list || []).forEach((spec) => {
+      const code = String((spec && spec.code) || '').trim();
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(code)) { refused.push({ code, why: 'invalid code' }); return; }
+      if (existing.has(code)) { refused.push({ code, why: 'a record with that code exists' }); return; }
+      const title = String((spec && spec.title) || '').trim();
+      if (!title) { refused.push({ code, why: 'no title' }); return; }
+      const rec = {
+        id: crypto.randomUUID(),
+        code,
+        title,
+        problem_statement: String((spec && spec.problem_statement) || ('Completed CI project imported from the CHG WEC CI list.' + (spec && spec.ci_id ? ' Ledger ' + spec.ci_id + '.' : ''))),
+        stage: 'realised',
+        status: 'active',
+        type: String((spec && spec.type) || 'process'),
+        sensitivity: 'open',
+        maturity: 'unscored',
+        domain: spec && spec.domain ? String(spec.domain) : null,
+        owner_id: spec && spec.owner ? String(spec.owner) : null,
+        contributors: Array.isArray(spec && spec.contributors) ? spec.contributors : [],
+        tenets: [],
+        photos: [],
+        files: [],
+        categories: Array.isArray(spec && spec.categories) ? spec.categories : [],
+        source_text: spec && spec.source_text ? String(spec.source_text) : null,
+        imported: (spec && spec.imported) || null,
+        savings: (spec && spec.savings) || null,
+        stage_entered_at: now,
+        created_at: now,
+        updated_at: now,
+        created_by: actor || null,
+        transitions: [{
+          from: null, to: 'realised', gate: null, decided_by: actor || null,
+          reason: 'Imported: a completed CI project, recorded at the stage it reached', at: now
+        }]
+      };
+      file.records.push(rec);
+      existing.add(code);
+      done.push(code);
+    });
+    if (done.length) writeJsonAtomic(RECORDS_FILE, file);
+    done.forEach((code) => appendAudit({ at: now, action: 'record.imported', code, by: actor || null }));
+    return { imported: done, refused };
+  });
+}
