@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI attachment import · Spark Lab</title>
+<link rel="stylesheet" href="./assets/base.css?v=821ae86">
+<link rel="stylesheet" href="./assets/style.css?v=821ae86">
+<link rel="stylesheet" href="./assets/admin.css?v=821ae86">
+<style>
+  .ci-imp { max-width: 900px; margin: 40px auto; padding: 0 20px 60px; }
+  .ci-imp h1 { font-size: 30px; margin: 0 0 8px; }
+  .ci-imp p { color: #4b5563; }
+  .ci-imp .ci-card { background: #fff; border: 1px solid #e3eaf6; border-radius: 14px; padding: 22px 24px; margin-top: 18px; }
+  .ci-imp ul.log { margin: 14px 0 0; padding-left: 18px; font-size: 13px; }
+  .ci-imp ul.log li { margin: 3px 0; }
+  .ci-imp .ok { color: #166534; }
+  .ci-imp .skip { color: #92400e; }
+  .ci-imp .err { color: #991b1b; }
+  .ci-imp button { }
+  .ci-imp input[type=file] { margin: 10px 0 14px; }
+  .ci-imp .note { font-size: 12.5px; color: #6b7280; }
+</style>
+</head>
+<body>
+<main class="ci-imp">
+  <h1>Import CI attachments</h1>
+  <p>Choose the <strong>CHG WEC CI Projects</strong> folder. Each project folder is matched to the
+     record imported from the CI list; files larger than 18 MB or types Spark Lab cannot preview are
+     skipped and reported. Nothing is overwritten.</p>
+  <div class="ci-card">
+    <input type="file" id="ci-files" webkitdirectory multiple>
+    <button class="btn btn-primary btn-sm" type="button" id="ci-go" disabled>Upload attachments</button>
+    <p class="note" id="ci-state">Pick the folder to begin.</p>
+    <ul class="log" id="ci-log"></ul>
+  </div>
+</main>
+<script src="./assets/ci-attachments.js?v=20261216"></script>
+</body>
+</html>
