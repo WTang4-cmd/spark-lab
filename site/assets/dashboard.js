@@ -164,6 +164,44 @@
     bars(document.getElementById('dh-line'), lineRows, 'No business lines configured.');
     document.getElementById('dh-line-note').textContent =
       'Counted from ' + n + ' record' + (n === 1 ? '' : 's') + '. A line with zero is shown rather than hidden.';
+
+    /* Solution: what kind of work. Imported CI records carry it; older records do not. */
+    var bySolution = countBy(rows, function (r) {
+      return r.solution || '(not recorded)';
+    });
+    var solutionRows = Object.keys(bySolution).sort(function (a, b) { return bySolution[b] - bySolution[a]; })
+      .map(function (k) { return { label: k, value: bySolution[k] }; });
+    bars(document.getElementById('dh-solution'), solutionRows, 'No records in this filter.');
+    document.getElementById('dh-solution-note').textContent =
+      'Counted from ' + n + ' record' + (n === 1 ? '' : 's') + '.';
+
+    /* Saving: only the numbers the records actually carry. Imported CI projects have a 2026 and a
+       2027 figure; nothing is extrapolated. */
+    var sum26 = 0, sum27 = 0, withSaving = 0;
+    rows.forEach(function (r) {
+      var sv = r.savings;
+      if (!sv) return;
+      sum26 += Number(sv.year_2026_total) || 0;
+      sum27 += Number(sv.year_2027) || 0;
+      withSaving += 1;
+    });
+    var fmt = function (v) { return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+    document.getElementById('dh-saving').innerHTML =
+      '<div class="dh-saving-row"><b>' + fmt(sum26) + '</b><span>KUSD saved in 2026</span></div>' +
+      '<div class="dh-saving-row"><b>' + fmt(sum27) + '</b><span>KUSD expected in 2027</span></div>';
+    document.getElementById('dh-saving-note').textContent =
+      withSaving + ' of ' + n + ' record' + (n === 1 ? '' : 's') + ' carry a saving figure.';
+
+    /* The five records with the largest 2026 saving. */
+    var topRows = rows.filter(function (r) { return r.savings && Number(r.savings.year_2026_total); })
+      .sort(function (a, b) { return Number(b.savings.year_2026_total) - Number(a.savings.year_2026_total); })
+      .slice(0, 5)
+      .map(function (r) {
+        return { label: r.title || r.code, value: Number(r.savings.year_2026_total) };
+      });
+    bars(document.getElementById('dh-top'), topRows, 'No record carries a saving figure.');
+    document.getElementById('dh-top-note').textContent =
+      topRows.length ? 'KUSD in 2026, from the records with a saving figure.' : '';
   }
 
   /* ------------------------------------------------------------------ boot */
