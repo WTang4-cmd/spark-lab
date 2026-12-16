@@ -1080,6 +1080,20 @@
     record.derived.expected_time_savings = payload.expected_time_savings || 'Not stated';
     record.derived.provider = 'supplied';
     record.derived._supplied = adopted;
+
+    /* The alignment is a keyed field on the record (priority_id), not a derived label. Ace sends
+       it in the key form ("half-the-cost") and this used to ignore it, so the record kept whatever
+       the sentence engine had guessed - which is how a Half The Cost idea was filed as Double The
+       Value. Both spellings are accepted. */
+    var ALIGN = {
+      'half-the-cost': 'half-the-cost', 'Half The Cost': 'half-the-cost',
+      'double-the-value': 'double-the-value', 'Double The Value': 'double-the-value',
+      'continuous-improvement': 'continuous-improvement', 'Continuous Improvement': 'continuous-improvement'
+    };
+    if (payload.strategic_alignment && ALIGN[String(payload.strategic_alignment).trim()]) {
+      record.priority_id = ALIGN[String(payload.strategic_alignment).trim()];
+      record.derived.strategic_alignment = record.priority_id;
+    }
     return true;
   }
 
