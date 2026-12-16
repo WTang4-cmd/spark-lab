@@ -903,6 +903,10 @@ function notifyNewIdea(record) {
   const matrix = ASSIGNMENT.load(store.DATA_DIR);
   const seats = ASSIGNMENT.seatsFor(record, matrix);
   const audience = addressesForSeats(seats.concat(['COORD']));
+  /* The submitter is copied. They asked to be told their idea went in, and without this they
+     learned it only by asking. */
+  const submitter = addressOf(record.created_by);
+  if (submitter && audience.indexOf(submitter) < 0) audience.push(submitter);
   const body = [
     'A new idea was submitted to Spark Lab.',
     '',
