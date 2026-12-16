@@ -61,8 +61,8 @@ window.SPARKLAB_DATA = {
 
   /* --- Strategic priorities (Plane 1). --- */
   priorities: [
+    { key: 'continuous-improvement', title: 'Touch Every Well', measure: 'Incremental impact at scale',   value: '18K',     unit: 'hours saved' },
     { key: 'half-the-cost',        title: 'Half The Cost',        measure: 'Step-change efficiency',            value: '-$4.2M',  unit: 'validated' },
-    { key: 'double-the-value',     title: 'Double The Value',     measure: 'More production. Better outcomes.', value: '+$12.7M', unit: 'revenue enabled' },
-    { key: 'continuous-improvement', title: 'Continuous Improvement', measure: 'Incremental impact at scale',   value: '18K',     unit: 'hours saved' }
+    { key: 'double-the-value',     title: 'Double The Value',     measure: 'More production. Better outcomes.', value: '+$12.7M', unit: 'revenue enabled' }
   ]
 };
