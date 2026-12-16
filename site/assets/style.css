@@ -784,9 +784,11 @@
 .hero-figures .metric-label {
   display: block;
   margin-top: 0;
-  font-size: 11px;
+  /* 11px grey was read as a footnote. The label is what the number means. */
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
-  color: var(--ink-500, #4b5563);
+  color: var(--ink-700, #1f2937);
   flex: 1 1 auto;
 }
 .hero-figures .metric-delta {
