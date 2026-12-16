@@ -89,7 +89,20 @@
   fetch('./api/v1/records', { headers: { accept: 'application/json' } })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (payload) {
-      ROWS = ((payload && payload.records) || []).filter(function (r) {
+      if (!payload || !Array.isArray(payload.records)) {
+        /* Not signed in: the API answers 401. Show no demo products and no fake numbers - ask for a
+           sign-in instead. A visitor without an account should not see the four demo solutions
+           presented as the catalogue. */
+        ['#featured', '#ranking', '#categories'].forEach(function (sel) {
+          var sec = $(sel);
+          if (sec) sec.style.display = 'none';
+        });
+        var g = $('#product-grid');
+        if (g) g.innerHTML = '<div class="glass empty-state" style="grid-column:1/-1">' +
+          'Sign in with your SLB account to see the released cases.</div>';
+        return;
+      }
+      ROWS = payload.records.filter(function (r) {
         return r.stage === 'realised' || r.stage === 'deployed';
       });
       if (!ROWS.length) return;
