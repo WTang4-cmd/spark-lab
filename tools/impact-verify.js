@@ -91,7 +91,7 @@ const check = (n, p, d) => results.push({ n, p, d });
     eng.contractKeys.join(',') === 'products_total,products_pilot,hours_saved,cost_reduction,revenue_enabled',
     eng.contractKeys.join(','));
   check('value per priority covers the three strategic priorities',
-    eng.prioLabels.join(' | ') === 'Half The Cost | Double The Value | Continuous Improvement', eng.prioLabels.join(' | '));
+    eng.prioLabels.join(' | ') === 'Touch Every Well | Half The Cost | Double The Value', eng.prioLabels.join(' | '));
   check('priority shares sum to 100%', eng.prioShareSumsToOne === true);
   check('priority value is labelled with its basis, not presented as realised benefit',
     eng.allAttributed === true);
