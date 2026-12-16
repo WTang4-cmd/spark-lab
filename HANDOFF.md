@@ -7,6 +7,23 @@ places where time gets lost.
 
 ---
 
+## 0. Before any Azure command — set the subscription
+
+Every new Cloud Shell session starts on the wrong subscription. Nothing below works until this
+line has been run in that session; the Azure CLI does not remember it between sessions.
+
+```bash
+az account set --subscription "cn101830-p-wcd-bsys-30907"
+az account show --query id -o tsv   # must print 9594704f-0552-42ac-9500-69a7918e96d0
+```
+
+Then, if the error is `AuthorizationFailed`, the Contributor activation (PIM) has expired — it
+lasts 4–8 hours and is granted on the resource group `rg-30907-prd-vm`, not on the subscription.
+
+---
+
+---
+
 ## 1. What this is
 
 An innovation operating system for **CHG Well Construction** at SLB. An idea enters as
@@ -300,6 +317,20 @@ so its name matters: use whatever the AD team uses for this pattern rather than 
    the OIDC secret and the session secret.
 
 ## 11. Next steps, in order
+
+### Access today (15 Dec)
+
+The VM runs and the portal is live. **Use Azure Cloud Shell, not CyberArk PSM SSH** — PSM still
+does not paste and still drops the session, and nothing about the service needs a shell session.
+
+```bash
+az vm run-command invoke -g rg-30907-prd-vm -n azr30907prdap01 \
+  --command-id RunShellScript --scripts "cd /opt/sparklab && git pull && systemctl restart sparklab"
+```
+
+Cloud Shell was tried on 5 Dec and failed because `waagent` was not answering; it answers now, so
+the earlier note about it is obsolete. Raise no further FireFlow for port 22 unless a real
+interactive session is needed.
 
 ### Where the deployment actually is (5 Dec)
 
