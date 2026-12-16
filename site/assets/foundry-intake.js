@@ -112,7 +112,7 @@
   var ALIGNMENTS = (window.SPARKLAB_CATALOG && window.SPARKLAB_CATALOG.ALIGNMENTS) || [
     { key: 'half-the-cost',          label: 'Half The Cost',          note: 'Step-change efficiency' },
     { key: 'double-the-value',       label: 'Double The Value',       note: 'More production. Better outcomes.' },
-    { key: 'continuous-improvement', label: 'Continuous Improvement', note: 'Incremental impact at scale' }
+    { key: 'continuous-improvement', label: 'Touch Every Well', note: 'Incremental impact at scale' }
   ];
 
   /* Business Line vocabulary is owned by catalog-data.js — reused, never re-invented. */
@@ -1088,7 +1088,8 @@
     var ALIGN = {
       'half-the-cost': 'half-the-cost', 'Half The Cost': 'half-the-cost',
       'double-the-value': 'double-the-value', 'Double The Value': 'double-the-value',
-      'continuous-improvement': 'continuous-improvement', 'Continuous Improvement': 'continuous-improvement'
+      'continuous-improvement': 'continuous-improvement', 'Continuous Improvement': 'continuous-improvement',
+      'Touch Every Well': 'continuous-improvement'
     };
     if (payload.strategic_alignment && ALIGN[String(payload.strategic_alignment).trim()]) {
       record.priority_id = ALIGN[String(payload.strategic_alignment).trim()];
