@@ -182,7 +182,7 @@ SRV.stderr.on('data', () => {});
     String(pickerFor('complexity')) === 'High,Medium,Low' &&
     String(pickerFor('risk')) === 'High,Medium,Low');
   check('strategic alignment offers the three real priorities',
-    String(pickerFor('strategic_alignment')) === 'Half The Cost,Double The Value,Continuous Improvement',
+    String(pickerFor('strategic_alignment')) === 'Touch Every Well,Half The Cost,Double The Value',
     String(pickerFor('strategic_alignment')));
   check('the stage picker offers the three real engines, not an invented fourth',
     String(pickerFor('suggested_stage')) === 'Foundry,Sandbox,Cognitive Studio',
