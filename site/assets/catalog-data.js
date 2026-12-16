@@ -118,6 +118,18 @@ window.SPARKLAB_CATALOG = (function () {
      carries, so these need no special casing. */
   const ALIGNMENTS = [
     {
+      key: 'continuous-improvement',
+      label: 'Touch Every Well',
+      note: 'Incremental impact at scale.',
+      description: 'Enable a culture of experimentation, learning and incremental innovation across '
+        + 'every level of the organization.',
+      definition: 'Build a culture where every employee continuously identifies, tests and scales better '
+        + 'ways of working.',
+      focus: ['Lessons learned', 'Operational excellence', 'Standardization', 'Quality improvement',
+        'Knowledge reuse'],
+      metrics: ['Ideas submitted', 'Ideas validated', 'Adoption rate', 'Repeatability']
+    },
+    {
       key: 'half-the-cost',
       label: 'Half The Cost',
       note: 'Step-change efficiency',
@@ -140,18 +152,6 @@ window.SPARKLAB_CATALOG = (function () {
       focus: ['Customer-facing digital solutions', 'Engineering optimization', 'Performance improvement',
         'Operational intelligence', 'Competitive differentiation'],
       metrics: ['Revenue enabled', 'Customer value', 'Service quality', 'Operational performance']
-    },
-    {
-      key: 'continuous-improvement',
-      label: 'Continuous Improvement',
-      note: 'Incremental impact at scale.',
-      description: 'Enable a culture of experimentation, learning and incremental innovation across '
-        + 'every level of the organization.',
-      definition: 'Build a culture where every employee continuously identifies, tests and scales better '
-        + 'ways of working.',
-      focus: ['Lessons learned', 'Operational excellence', 'Standardization', 'Quality improvement',
-        'Knowledge reuse'],
-      metrics: ['Ideas submitted', 'Ideas validated', 'Adoption rate', 'Repeatability']
     }
   ];
 
