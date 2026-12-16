@@ -242,7 +242,7 @@
       options: ['High', 'Medium', 'Low', 'Unknown'] },
     { key: 'expected_time_savings',     label: 'Expected Time Savings',     kind: 'stat', icon: 'i-hourglass' },
     { key: 'strategic_alignment',       label: 'Strategic Alignment',       kind: 'tag', icon: 'i-target',
-      options: ['Half The Cost', 'Double The Value', 'Continuous Improvement'] },
+      options: ['Touch Every Well', 'Half The Cost', 'Double The Value'] },
     { key: 'suggested_business_line',   label: 'Suggested Business Line',   kind: 'line', icon: 'i-building' },
     { key: 'suggested_stage',           label: 'Suggested Innovation Stage', kind: 'tag', icon: 'i-timeline',
       options: ['Foundry', 'Sandbox', 'Cognitive Studio'] },
@@ -256,7 +256,8 @@
   var ALIGNMENT_KEYS = {
     'Half The Cost': 'half-the-cost',
     'Double The Value': 'double-the-value',
-    'Continuous Improvement': 'continuous-improvement'
+    'Continuous Improvement': 'continuous-improvement',
+    'Touch Every Well': 'continuous-improvement'
   };
 
   /* The Executive Assessment: what a reader needs to decide what happens next.
