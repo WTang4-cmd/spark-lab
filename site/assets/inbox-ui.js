@@ -1078,8 +1078,8 @@
           (editingProfile
             ? '<div class="ib-element"><p class="wb-sub">Priority</p>' +
                 '<select class="wb-select" id="ib-edit-priority">' +
-                  [['half-the-cost', 'Half The Cost'], ['double-the-value', 'Double The Value'],
-                   ['continuous-improvement', 'Continuous Improvement']].map(function (a) {
+                  [['continuous-improvement', 'Touch Every Well'], ['half-the-cost', 'Half The Cost'],
+                   ['double-the-value', 'Double The Value']].map(function (a) {
                     return '<option value="' + a[0] + '"' + (rec.priority_id === a[0] ? ' selected' : '') +
                       '>' + a[1] + '</option>';
                   }).join('') +
