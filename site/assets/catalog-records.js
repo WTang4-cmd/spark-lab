@@ -86,9 +86,7 @@
     });
   }
 
-  fetch('./api/v1/records', { headers: { accept: 'application/json' } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (payload) {
+  function apply(payload) {
       if (!payload || !Array.isArray(payload.records)) {
         /* Not signed in: the API answers 401. Show no demo products and no fake numbers - ask for a
            sign-in instead. A visitor without an account should not see the four demo solutions
@@ -148,6 +146,19 @@
         fresh.addEventListener('input', function () { state.q = fresh.value; render(); });
       }
       render();
-    })
-    .catch(function () { /* the demo catalog stays if the store cannot be reached */ });
+  }
+
+  /* catalog.js boots its own render when the icon sprite is ready; that promise resolves after
+     this file has fetched. Registering here puts our render after theirs, so the demo cards cannot
+     land on top of the real ones. */
+  var ui = window.SPARKLAB && window.SPARKLAB.ui;
+  var go = function () {
+    fetch('./api/v1/records', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(apply)
+      .catch(function () { /* the demo catalog stays if the store cannot be reached */ });
+  };
+  if (ui && ui.iconsReady && ui.iconsReady.then) ui.iconsReady.then(go, go);
+  else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+  else go();
 })();
