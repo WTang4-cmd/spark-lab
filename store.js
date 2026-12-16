@@ -280,7 +280,11 @@ function listRecords(filter) {
     records: out.map((r) => ({
       id: r.id, code: r.code, title: r.title, stage: r.stage, status: r.status,
       priority_id: r.priority_id, type: r.type, domain: r.domain || null,
-      created_at: r.created_at, updated_at: r.updated_at, created_by: r.created_by || null
+      created_at: r.created_at, updated_at: r.updated_at, created_by: r.created_by || null,
+      /* What the dashboard groups by: the solution and the saving a record carries. */
+      solution: (r.imported && r.imported.solution) || null,
+      savings: r.savings || null,
+      owner_id: r.owner_id || null
     }))
   };
 }
