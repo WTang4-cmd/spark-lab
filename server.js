@@ -752,8 +752,18 @@ function redactScores(record, actor) {
 
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(url.pathname);
+  /* A request target that is not a URL - "//" and a malformed percent-encoding both occur, from
+     scanners and from a browser - used to throw here, outside any promise, and take the whole
+     process down. Eleven restarts in one morning came from exactly that. Refuse the request, do
+     not die. */
+  let url, pathname;
+  try {
+    url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    pathname = decodeURIComponent(url.pathname);
+  } catch (e) {
+    try { send(res, 400, 'Bad request', { 'content-type': 'text/plain' }); } catch (e2) { /* socket gone */ }
+    return;
+  }
   const log = `${new Date().toISOString()} ${req.method} ${pathname}`;
 
   // --- sign-in -------------------------------------------------------------
@@ -1446,7 +1456,7 @@ function notifyNewIdea(record) {
       return send(res, 405, 'Method Not Allowed', { 'content-type': 'text/plain' });
     }
 
-    const codeOf = () => decodeURIComponent(pathname.replace('/api/v1/records', '').replace(/^\//, ''));
+    const codeOf = () => { try { return decodeURIComponent(pathname.replace('/api/v1/records', '').replace(/^\//, '')); } catch (e) { return ''; } };
     /* refuse anything that is not a plain record code — the code reaches the store */
     const safeCode = (c) => /^[A-Za-z0-9._-]{1,64}$/.test(c);
 
