@@ -603,7 +603,7 @@
         '<h3 class="ib-title">' + ui.esc(r.title) + '</h3>' +
         '<p class="ib-problem">' + ui.esc(r.problem_statement || 'No problem statement recorded.') + '</p>' +
         '<div class="ib-meta">' +
-          '<span>' + ui.esc(r.created_by || 'unattributed') + '</span>' +
+          '<span>' + ui.esc(r.owner_id || r.created_by || 'unattributed') + '</span>' +
           '<span>' + ui.esc(alignmentLabel(r.priority_id)) + '</span>' +
           '<span>' + (age === null ? '—' : age + 'd old') + '</span></div>' +
         '<div class="ib-progress"><span class="ib-sla" data-state="' + (overdue ? 'overdue' : 'ok') + '">' +
@@ -1139,7 +1139,12 @@
               '<p class="ib-scorer-note">' + ui.esc(rec.source_text) + '</p></details>'
             : '') +
           '<div class="assessment-rows" style="margin-top:16px">' +
-            '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' + ui.esc(rec.created_by || 'not recorded') + '</span></div>' +
+            '<div class="assessment-row"><span class="assessment-key">Submitted by</span><span class="assessment-value">' +
+              ui.esc((rec.imported && rec.owner_id) || rec.created_by || 'not recorded') + '</span></div>' +
+            ((rec.imported && rec.created_by)
+              ? '<div class="assessment-row"><span class="assessment-key">Imported by</span><span class="assessment-value">' +
+                ui.esc(rec.created_by) + '</span></div>'
+              : '') +
             '<div class="assessment-row"><span class="assessment-key">Priority</span><span class="assessment-value">' + ui.esc(alignmentLabel(rec.priority_id)) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Type</span><span class="assessment-value">' + ui.esc(typeLabel(rec.type)) + '</span></div>' +
             '<div class="assessment-row"><span class="assessment-key">Business Line</span><span class="assessment-value">' +
