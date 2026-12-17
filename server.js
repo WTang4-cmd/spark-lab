@@ -781,7 +781,7 @@ const server = http.createServer((req, res) => {
   if (pathname === '/auth/callback') {
     if (!oidc) return send(res, 404, 'Not Found', { 'content-type': 'text/plain' });
     return oidc.handleCallback(req, url.searchParams).then((out) => {
-      console.log(`${log} → signed in as ${out.actor}`);
+      console.log(`${log} → signed in as ${out.actor} (session cookie ${out.cookie.length} bytes)`);
       res.writeHead(302, {
         location: '/',
         'set-cookie': [out.cookie, out.clearTransient],
