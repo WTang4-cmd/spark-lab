@@ -10,13 +10,16 @@
 window.SPARKLAB_DATA = {
 
   /* --- Impact dashboard (PlanE 5). Every metric is a derived projection. --- */
+  /* Fallback only. The figures come from /api/v1/projections/homepage, which counts the record
+     store; these placeholders keep the tiles the right shape until it answers and never invent a
+     number. */
   impact: [
-    { key: 'ideas_submitted',   value: 234,   display: '234',   label: 'Ideas Submitted',     icon: 'i-bulb',    delta: '+38 this quarter' },
-    { key: 'projects_validated', value: 56,   display: '56',    label: 'Projects Validated',  icon: 'i-check',   delta: '+11 this quarter' },
-    { key: 'products_deployed', value: 32,    display: '32',    label: 'Products Deployed',   icon: 'i-rocket',  delta: '+6 this quarter' },
-    { key: 'hours_saved',       value: 18000, display: '18K',   label: 'Hours Saved',         icon: 'i-clock',   delta: 'finance validated' },
-    { key: 'cost_reduction',    value: 4200000, display: '$4.2M', label: 'Cost Reduction',    icon: 'i-dollar',  delta: 'Half The Cost' },
-    { key: 'revenue_enabled',   value: 12700000, display: '$12.7M', label: 'Revenue Enabled', icon: 'i-chart',   delta: 'Double The Value' }
+    { key: 'ideas_submitted',   value: 0, display: '\u2014', label: 'Ideas Submitted',  icon: 'i-bulb',    delta: 'from the record store' },
+    { key: 'projects_realised', value: 0, display: '\u2014', label: 'Projects Realised', icon: 'i-check',  delta: 'from the record store' },
+    { key: 'cost_reduction',    value: 0, display: '\u2014', label: 'Cost Reduction',   icon: 'i-dollar', delta: 'from the record store' },
+    { key: 'saving_2027',       value: 0, display: '\u2014', label: 'Savings 2027',     icon: 'i-chart',  delta: 'from the record store' },
+    { key: 'business_lines',    value: 0, display: '\u2014', label: 'Business Lines',   icon: 'i-building', delta: 'from the record store' },
+    { key: 'owners',            value: 0, display: '\u2014', label: 'Owners',           icon: 'i-users',  delta: 'from the record store' }
   ],
 
   /* --- Catalog preview (approved homepage grid) ------------------------
