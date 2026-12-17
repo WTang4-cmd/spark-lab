@@ -272,6 +272,15 @@ function createOidc(config, dataDir) {
     const actor = email ? String(email).split('@')[0] : (claims.sub || null);
     if (!actor) throw new Error('the id_token carried no usable name');
 
+    /* The whole group list does not fit in a session cookie: a colleague in a hundred groups
+       produced a Set-Cookie header of several kilobytes, and nginx refused the response with
+       "upstream sent too big header" - a 502 at the callback that no one else saw. The door only
+       checks the groups named in SPARKLAB_ALLOWED_GROUPS, so only those are kept. */
+    const allowed = String(process.env.SPARKLAB_ALLOWED_GROUPS || '')
+      .split(',').map((g) => g.trim().toLowerCase()).filter(Boolean);
+    const groups = Array.isArray(claims.groups)
+      ? claims.groups.filter((g) => allowed.indexOf(String(g).toLowerCase()) >= 0)
+      : [];
     const session = sign({
       sub: claims.sub,
       email,
@@ -279,7 +288,7 @@ function createOidc(config, dataDir) {
       actor,
       /* Group membership, when the application is configured to emit it. The portal decides who
          may come in from this, rather than from "has a corporate email", which everybody has. */
-      groups: Array.isArray(claims.groups) ? claims.groups : [],
+      groups,
       exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
     });
 
