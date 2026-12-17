@@ -628,7 +628,9 @@ function resolveActor(req) {
   if (basic) return { actor: basic, source: 'basic-auth' };
   return { actor: null, source: 'none' };
 }
-const LIVE_PROJECTION = process.env.LIVE_PROJECTION === '1';
+/* Live by default: the homepage numbers come from the record store. The stub-off switch stays for
+   tests and for a deliberately seeded preview. */
+const LIVE_PROJECTION = process.env.LIVE_PROJECTION !== '0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -1055,63 +1057,54 @@ function notifyNewIdea(record) {
       return send(res, 204, '');
     }
 
-    /* §5.4: "the numbers on the glass are not content - they are a read model."
-       So the projection is derived from records that actually exist. A metric with
-       no validated observation keeps its seeded contract figure and says so,
-       rather than silently reporting zero. */
+    /* §5.4: the numbers on the glass are a read model, derived from records that exist.
+       The six figures are the six this store can actually count: how many ideas, how many
+       reached the end, what the savings are for 2026 and 2027, how many business lines and
+       how many owners. Nothing is seeded - a figure printed here is a count or a sum of the
+       records below it. */
     const all = store.listRecords({});
     const full = all.records.map((r) => store.getRecord(r.code)).filter(Boolean);
-    /* A validated benefit counts toward the glass only when the record has passed Gate 6.
-       The condition used to be `benefit_case.validated_by` alone, so a case still sitting at
-       "deployed" - or one whose author had simply typed a name into that field - was added to
-       the DGM's number before anyone signed it. */
     const withBenefit = full.filter((r) => r.stage === 'realised' &&
       r.benefit_case && r.benefit_case.validated_by);
     const sumBy = (type) => withBenefit
       .filter((r) => r.benefit_case.value_type === type)
       .reduce((a, r) => a + (Number(r.benefit_case.actual_value) || 0), 0);
-    const cost = sumBy('cost_reduction');
-    const revenue = sumBy('revenue_enablement');
-    const hours = sumBy('hours_saved');
-    const deployed = full.filter((r) => r.release).length;
+    const benefitCost = sumBy('cost_reduction');
+    /* CI projects keep their savings in KUSD; the glass is in USD, like the labels it prints. */
+    const kusd = (r, year) => Number((r.savings && r.savings[year]) || 0) || 0;
+    const save26 = full.reduce((a, r) => a + kusd(r, 'year_2026_total'), 0) * 1000;
+    const save27 = full.reduce((a, r) => a + kusd(r, 'year_2027'), 0) * 1000;
+    const carrying26 = full.filter((r) => kusd(r, 'year_2026_total') > 0).length;
+    const carrying27 = full.filter((r) => kusd(r, 'year_2027') > 0).length;
+    const cost = benefitCost + save26;
+    const realised = full.filter((r) => r.stage === 'deployed' || r.stage === 'realised').length;
+    const lines = new Set(full.map((r) => r.domain).filter(Boolean)).size;
+    const owners = new Set(full.map((r) => r.owner_id).filter(Boolean)).size;
 
     const fmtMoney = (v) => v >= 1e6 ? '$' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
       : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + v;
-    const fmtHours = (v) => v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(v);
 
-    const SEEDED = {
-      ideas_submitted:    { value: 234,     display: '234',    delta: '+38 this quarter' },
-      projects_validated: { value: 56,      display: '56',     delta: '+11 this quarter' },
-      products_deployed:  { value: 32,      display: '32',     delta: '+6 this quarter' },
-      hours_saved:        { value: 18000,   display: '18K',    delta: 'finance validated' },
-      cost_reduction:     { value: 4200000, display: '$4.2M',  delta: 'finance validated' },
-      revenue_enabled:    { value: 12700000, display: '$12.7M', delta: 'attributed to deployments' }
-    };
-    const observed = {
-      ideas_submitted:   full.length ? { value: full.length, display: String(full.length), delta: 'submitted to this portal' } : null,
-      products_deployed: deployed ? { value: deployed, display: String(deployed), delta: 'released from this portal' } : null,
-      hours_saved:       hours ? { value: hours, display: fmtHours(hours), delta: withBenefit.length + ' validated case(s)' } : null,
-      cost_reduction:    cost ? { value: cost, display: fmtMoney(cost), delta: withBenefit.length + ' validated case(s)' } : null,
-      revenue_enabled:   revenue ? { value: revenue, display: fmtMoney(revenue), delta: withBenefit.length + ' validated case(s)' } : null
-    };
     const meta = [
-      { key: 'ideas_submitted',    label: 'Ideas Submitted',    icon: 'i-bulb' },
-      { key: 'projects_validated', label: 'Projects Validated', icon: 'i-check' },
-      { key: 'products_deployed',  label: 'Products Deployed',  icon: 'i-rocket' },
-      { key: 'hours_saved',        label: 'Hours Saved',        icon: 'i-clock' },
-      { key: 'cost_reduction',     label: 'Cost Reduction',     icon: 'i-dollar' },
-      { key: 'revenue_enabled',    label: 'Revenue Enabled',    icon: 'i-chart' }
+      { key: 'ideas_submitted',  label: 'Ideas Submitted',  icon: 'i-bulb' },
+      { key: 'projects_realised', label: 'Projects Realised', icon: 'i-check' },
+      { key: 'cost_reduction',   label: 'Cost Reduction',   icon: 'i-dollar' },
+      { key: 'saving_2027',      label: 'Savings 2027',     icon: 'i-chart' },
+      { key: 'business_lines',   label: 'Business Lines',   icon: 'i-building' },
+      { key: 'owners',           label: 'Owners',           icon: 'i-users' }
     ];
+    const figures = {
+      ideas_submitted:  { value: full.length, display: String(full.length), delta: 'submitted to this portal' },
+      projects_realised: { value: realised, display: String(realised), delta: 'at the final stage' },
+      cost_reduction:   { value: cost, display: fmtMoney(cost), delta: carrying26 + ' record' + (carrying26 === 1 ? '' : 's') + ' with a 2026 saving' },
+      saving_2027:      { value: save27, display: fmtMoney(save27), delta: carrying27 + ' record' + (carrying27 === 1 ? '' : 's') + ' with a 2027 saving' },
+      business_lines:   { value: lines, display: String(lines), delta: 'named on a record' },
+      owners:           { value: owners, display: String(owners), delta: 'each with at least one record' }
+    };
     const model = {
       generatedAt: new Date().toISOString(),
-      source: withBenefit.length ? 'record-store' : 'projection-stub',
-      observed_count: withBenefit.length,
-      impact: meta.map((m) => {
-        const o = observed[m.key];
-        const base = o || SEEDED[m.key];
-        return { key: m.key, value: base.value, display: base.display, label: m.label,
-          icon: m.icon, delta: base.delta, basis: o ? 'observed' : 'seeded' };
-      })
+      source: 'record-store',
+      observed_count: full.length,
+      impact: meta.map((m) => Object.assign({ key: m.key, label: m.label, icon: m.icon, basis: 'observed' }, figures[m.key]))
     };
     return send(res, 200, JSON.stringify(model), { 'content-type': 'application/json' });
   }
