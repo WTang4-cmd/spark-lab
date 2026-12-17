@@ -992,6 +992,7 @@
         if (ckey === 'suggested_business_line') current.record.derived.business_line_corrected = true;
         renderFields(current);
         persist(current);
+        pushEdits(current);
         ui.toast('Field corrected', labelFor(ckey) + ' set to "' + cval + '" by the submitter.');
         return;
       }
@@ -1024,6 +1025,7 @@
               '<button class="foundry-adjust" type="button" data-action="edit-record-title">Edit title</button>';
           }
           persist(brief);
+          pushEdits(brief);
           renderResult(brief, false);
           ui.toast(changed ? 'Title corrected' : 'No change',
             changed ? 'Saved as \u201c' + next + '\u201d.' : 'The title was already \u201c' + next + '\u201d.');
@@ -1141,10 +1143,12 @@
 
         /* Submitting now needs numbers the paragraph cannot give, so this step saves the draft and
            hands over to the record, where Submit For Evaluation asks for them. */
+        commitOpenEdits(state.brief);
         fetch('./api/v1/records/' + encodeURIComponent(rec.code), {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ status: 'draft' })
+          body: JSON.stringify({ status: 'draft', title: rec.title,
+            derived: rec.derived || {}, priority_id: rec.priority_id || null })
         }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
 
 
