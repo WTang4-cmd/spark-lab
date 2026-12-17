@@ -25,7 +25,7 @@ before or after the JSON. No markdown fences. No extra keys.
   "expected_time_savings": "...",
   "strategic_alignment": "half-the-cost | double-the-value | continuous-improvement",
   "suggested_business_line": "WCD | WCF | WCM | WCE",
-  "suggested_stage": "Foundry | Sandbox | Cognitive Studio | Deployment",
+  "suggested_stage": "Foundry",
   "complexity": "High | Medium | Low | Unknown",
   "risk": "High | Medium | Low | Unknown"
 }
@@ -36,6 +36,7 @@ Never invent a figure. If the paragraph contains no number, expected_time_saving
 "Unknown". A wrong number on this record is worse than an empty one, because someone will ask
 where it came from.
 Do not add commentary, caveats, confidence scores or alternative options.
+suggested_stage — always "Foundry". A paragraph describes a new idea, and a new idea enters the Foundry; Sandbox, Cognitive Studio and Deployment are stages the record earns at a gate, never something a paragraph can claim.
 If the paragraph is written in Chinese, write the field values in English.
 Enum values are case-sensitive and must match the list exactly.
 Keep every field to one to three sentences.
