@@ -801,9 +801,13 @@
   color: var(--ink-700, #1f2937);
 }
 .hero-figures .metric-delta {
-  flex: 0 0 100%;
-  margin: 2px 0 0;
-  font-size: 10px;
+  /* flex-basis 100% was for the old row layout, where it forced a line break. In the column it
+     made the delta 100% of the tile height, so the content overflowed and the number was clipped
+     at the top of the card. */
+  flex: 0 0 auto;
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
 }
 /* Two columns once the third would be squeezed: the numbers drop under the stack rather than
    becoming a column two characters wide. Moved up from 1080 - at 1100-1200 the three columns
