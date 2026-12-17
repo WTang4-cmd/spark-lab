@@ -52,6 +52,19 @@
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload)
     }).then(function (res) {
+      if (res.status === 404) {
+        /* The code on this draft is not in the store - a browser draft left from another dataset, or
+           a draft that was deleted while this tab stayed open. This used to leave the edit in the
+           browser only, which looked like a save and lost the idea from everybody else's view.
+           Re-create it and keep the corrected fields. */
+        var st0 = document.getElementById('foundry-save-state');
+        if (st0) {
+          st0.textContent = 'That draft is not in the store — saving it as a new draft';
+          st0.setAttribute('data-state', 'pending');
+        }
+        saveToServer(brief);
+        return false;
+      }
       if (!res.ok) throw new Error('server said ' + res.status);
       var st = document.getElementById('foundry-save-state');
       if (st) { st.textContent = 'Corrections saved'; st.setAttribute('data-state', 'saved'); }
@@ -149,7 +162,7 @@
       derived: d
     };
 
-    fetch('./api/v1/records', {
+    return fetch('./api/v1/records', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload)
@@ -167,6 +180,7 @@
       if (codeEl) codeEl.textContent = saved.code + ' · saved';
       setState('Saved as ' + saved.code, 'saved');
       persist(brief);
+      return saved.code;
     }).catch(function (err) {
       /* Keep the draft and be explicit: the idea is NOT lost, but it is not shared */
       setState('Not saved — kept in this browser only', 'failed');
@@ -1149,10 +1163,22 @@
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ status: 'draft', title: rec.title,
             derived: rec.derived || {}, priority_id: rec.priority_id || null })
-        }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+        }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); })
 
 
           .then(function (res) {
+
+
+            if (!res.ok && res.status === 404) {
+              /* The draft is gone from the store (deleted, or a browser draft from another dataset).
+                 Create it again with what is on screen, then open the new record - the correction
+                 is not lost and CIC can find it. */
+              ui.toast('Saving as a new draft', 'That draft was no longer in the store.');
+              saveToServer(state.brief).then(function (newCode) {
+                if (newCode) window.location.href = './inbox.html?code=' + encodeURIComponent(newCode);
+              });
+              return;
+            }
 
 
             if (!res.ok) {
