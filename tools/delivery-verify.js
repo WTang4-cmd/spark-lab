@@ -179,11 +179,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---------------- the §5.4 payoff, over HTTP ----------------
   const proj0 = await (await fetch(base + '/api/v1/projections/homepage')).json();
-  check('with no observations the contract figures are reported as seeded',
-    proj0.impact.every((r) => r.basis === 'seeded'), JSON.stringify(proj0.impact.map((r) => r.basis)));
-  check('the seeded projection still shows the approved contract values',
-    proj0.impact.filter((r) => r.key === 'cost_reduction')[0].display === '$4.2M',
-    proj0.impact.filter((r) => r.key === 'cost_reduction')[0].display);
+  check('with no records every figure is an observed zero, not a seeded number',
+    proj0.impact.every((r) => r.basis === 'observed') && proj0.impact.filter((r) => r.key === 'cost_reduction')[0].display === '$0',
+    JSON.stringify(proj0.impact.map((r) => r.basis + ':' + r.display)));
 
   const created = (await (await fetch(base + '/api/v1/records', {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -245,13 +243,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const proj1 = await (await fetch(base + '/api/v1/projections/homepage')).json();
   const cost1 = proj1.impact.filter((r) => r.key === 'cost_reduction')[0];
   const ideas1 = proj1.impact.filter((r) => r.key === 'ideas_submitted')[0];
-  const rev1 = proj1.impact.filter((r) => r.key === 'revenue_enabled')[0];
+  const rev1 = proj1.impact.filter((r) => r.key === 'saving_2027')[0];
   check('a validated benefit becomes an observation rather than a seeded figure',
     cost1.basis === 'observed', cost1.basis);
   check('the observed figure is the measured value, not the target',
     cost1.value === 380000, String(cost1.value));
-  check('a metric with no observation keeps its seeded contract value and stays labelled',
-    rev1.basis === 'seeded' && rev1.display === '$12.7M', rev1.basis + '/' + rev1.display);
+  check('a figure the store cannot measure is a real zero, not a seeded number',
+    rev1.basis === 'observed' && rev1.value === 0 && rev1.display === '$0', rev1.basis + '/' + rev1.value + '/' + rev1.display);
   check('the submission count is observed from the real store',
     ideas1.basis === 'observed' && ideas1.value === 1, ideas1.basis + '/' + ideas1.value);
   check('the projection reports how many validated cases it used',
