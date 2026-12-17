@@ -2430,7 +2430,24 @@ function notifyNewIdea(record) {
     return serveFile(res, path.join(ROOT, 'delivery.html'));
   }
 
-  if (pathname === '/admin' || pathname === '/admin/') {
+  if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
+    /* The page opens the roster, record removal, import and export. The server refuses those
+       writes to anyone but the DGM and the coordinator; the page should not open for everyone
+       else either. */
+    const adminViewer = resolveActor(req);
+    /* A deployment without identity has no one to ask; the page stays reachable for local work and
+       for the suites. With sign-in on, it is the DGM's and the coordinator's. */
+    if (REQUIRE_AUTH && (!adminViewer.actor || !canAdministerRoles(adminViewer.actor))) {
+      console.log(`${log} → 403 admin page for ${adminViewer.actor || 'anonymous'}`);
+      res.writeHead(403, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end('<!doctype html><meta charset="utf-8"><title>Not authorised</title>' +
+        '<div style="font-family:system-ui;max-width:34rem;margin:18vh auto;padding:0 1.5rem">' +
+        '<p style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#1d4ed8">Spark Lab</p>' +
+        '<h1 style="font-size:1.6rem;margin:.4rem 0 1rem">The administration page is for the DGM and the coordinator</h1>' +
+        '<p style="line-height:1.6;color:#374151">You are signed in as <b>' +
+        escapeHtml(adminViewer.actor || 'unknown') + '</b>.</p>' +
+        '<p style="margin-top:1.5rem"><a href="/" style="color:#1d4ed8">Back to Spark Lab</a></p></div>');
+    }
     return serveFile(res, path.join(ROOT, 'admin.html'));
   }
 
