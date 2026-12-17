@@ -364,8 +364,11 @@
   /* Suggested starting layer. A high-complexity idea needs a built product, so it
      points at Cognitive Studio; everything else starts in the Sandbox. This is a
      suggestion for the Foundry panel, not a routing decision (§7 Gate 1). */
+  /* A paragraph is always a new idea, so the only stage it can enter is the Foundry. The earlier
+     rule mapped complexity to Sandbox or Cognitive Studio, which meant every Ace record proposed
+     a stage the record could not have reached - the gates decide those, not a paragraph. */
   function stageOf(complexity) {
-    return complexity === 'High' ? 'Cognitive Studio' : 'Sandbox';
+    return 'Foundry';
   }
   var TITLES = {
     reporting: 'Automated operational reporting',
@@ -1062,6 +1065,10 @@
     if (payload.title && String(payload.title).trim()) {
       record.title = String(payload.title).trim();
       adopted.push('title');
+    }
+    /* Ace sometimes still says Sandbox; a fresh paragraph is a Foundry idea. */
+    if (record.derived.suggested_stage && record.derived.suggested_stage !== 'Foundry') {
+      record.derived.suggested_stage = 'Foundry';
     }
     if (!adopted.length) return false;
 
