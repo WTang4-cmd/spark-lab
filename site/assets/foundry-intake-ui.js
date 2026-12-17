@@ -229,6 +229,7 @@
         idea_text: brief.ideaText || brief.record.source_text || '',
         title: brief.record.title,
         title_corrected: !!brief.record.title_corrected,
+        persisted: !!brief.record.persisted,
         derived: brief.record.derived,
         priority_id: brief.record.priority_id
       };
@@ -732,7 +733,12 @@
 
   function renderResult(brief, progressive) {
     state.brief = brief;
-    $('#foundry-record-code').textContent = brief.record.code + ' · draft';
+    /* Until the server has answered with a code, the number on screen is a client-side placeholder
+       from a hash - it is not a record and PATCHing it answers 404. Say so rather than showing a
+       code that looks real. */
+    $('#foundry-record-code').textContent = brief.record.persisted
+      ? brief.record.code + ' · draft'
+      : 'Not saved yet · in this browser only';
     $('#foundry-record-title').textContent = brief.record.title;
 
     var host = $('#foundry-fields');
@@ -905,6 +911,7 @@
         })[0];
         rebuilt.record.title = newest.title;
         rebuilt.record.title_corrected = !!newest.title_corrected;
+        rebuilt.record.persisted = !!newest.persisted;
         rebuilt.record.priority_id = newest.priority_id;
         rebuilt.record.derived = newest.derived;
         renderResult(rebuilt, false);
