@@ -362,6 +362,10 @@ function updateRecord(code, patch, actor, opts) {
          record is the spine (§5.2.1) and the homepage contract is a read model
          over it (§5.4). Keeping them only in the browser would mean the numbers
          on the glass could never become real. */
+      /* Gate evidence: Gate 4's productisation, Gate 5's deployment. The gate-exit check already
+         read them from the request, but the merge below dropped them, so an approval moved the
+         record and the evidence it was decided on was never stored on it. */
+      'productisation', 'deployment',
       'benefit_case', 'release', 'decision', 'decided_by', 'reason', 'gate', 'tenets', 'estimate',
         /* The six-page document, when somebody pasted one in. It is authored text, so unlike
            readings and experiments it is editable: the author owns it and may rewrite it. */
