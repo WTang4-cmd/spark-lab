@@ -382,7 +382,10 @@
     /* Only send when the code is a record code. A gate screen driven with a made-up
        code has no record to write to, and a request that must 404 only puts noise in
        the console - the browser logs the 404 itself, so it cannot be caught here. */
-    if (!/^SLB-[A-Za-z0-9]+-[A-Za-z0-9]+-\d{4}$/.test(String(code))) return Promise.resolve(null);
+    /* The code format is SLB-<region>-<unit>-<year>-<n> (SLB-WEC-CHG-2026-0001). The old check assumed
+       SLB-<WC>-<year>-<n>, so every current record code failed it and the decision was never sent - the
+       page said 'the record did not move' while the server never saw a request. */
+    if (!/^SLB-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*-\d{4}(?:-\d+)?$/.test(String(code))) return Promise.resolve(null);
     var body = {
       gate: entry.transition.gate,
       reason: entry.transition.reason,
