@@ -10,7 +10,7 @@
   var G3 = window.SPARKLAB_GATE3;
   var C = window.SPARKLAB_CATALOG;
   var ui = window.SPARKLAB.ui;
-  if (!G || !P || !ui) return;
+  if (!G || !ui) return;
 
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
@@ -28,29 +28,47 @@
       (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') + '</article>';
   }
 
-  /* Gate 4 reviews what Gate 3 validated. */
-  function queueItems() {
-    var validated = P.experiments().filter(function (e) {
-      var v = G3 && G3.forCode(e.code);
-      return v && v.decision === 'validate';
-    });
-    /* Seed the queue so the surface is demonstrable before real validations exist */
-    var seeds = P.seedExperiments().filter(function (e) {
-      return !validated.some(function (v) { return v.code === e.code; });
-    }).slice(0, 3).map(function (e) { return Object.assign({}, e, { __seed: true }); });
+  /* Gate 4 reviews what Gate 3 validated — and that is a record's stage, not a draft that lives
+     in this browser. The queue is the records at `validated` (and `productising`, so a decision
+     that has already been taken stays visible). */
+  var RECORDS = [];
 
-    return validated.concat(seeds).map(function (e) {
-      var draft = G.forCode(e.code) || {};
+  function loadRecords() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch('./api/v1/records', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (payload) {
+        if (!payload || !Array.isArray(payload.records)) return;
+        var wanted = payload.records.filter(function (r) {
+          return r.stage === 'validated' || r.stage === 'productising';
+        });
+        return Promise.all(wanted.map(function (r) {
+          return fetch('./api/v1/records/' + encodeURIComponent(r.code), { headers: { accept: 'application/json' } })
+            .then(function (x) { return x.ok ? x.json() : null; })
+            .then(function (b) { return b && b.record; })
+            .catch(function () { return null; });
+        })).then(function (list) { RECORDS = list.filter(Boolean); });
+      })
+      .catch(function () { RECORDS = []; });
+  }
+
+  function queueItems() {
+    return RECORDS.filter(function (rec) {
+      return rec.stage === 'validated' || rec.stage === 'productising';
+    }).map(function (rec) {
+      var draft = Object.assign({ type: rec.type || 'digital_product' }, rec.productisation || {});
       var a = G.assess(draft, {});
+      var rejected = !!(rec.decision && rec.decision.G4_rejected);
       return {
-        code: e.code, name: e.name, isExample: !!e.isExample || !!e.__seed,
-        business_line: e.business_line, alignment: e.alignment,
-        hypothesis: e.hypothesis, scope: e.business_scope_label, duration: e.duration_label,
+        code: rec.code, name: rec.title, isExample: false,
+        business_line: rec.domain, alignment: rec.priority_id,
+        hypothesis: rec.hypothesis || '',
+        scope: (rec.derived && (rec.derived.business_scope || rec.derived.scope)) || '',
+        duration: (rec.derived && rec.derived.duration) || '',
         draft: draft, assessment: a,
-        state: draft.approved ? 'productising'
-          : a.can_productise ? 'ready'
-          : (draft.decision && !draft.approved) ? 'rejected'
-          : 'incomplete'
+        state: rec.stage === 'productising' ? 'productising'
+          : rejected ? 'rejected'
+          : a.can_productise ? 'ready' : 'incomplete'
       };
     });
   }
@@ -89,10 +107,14 @@
   function renderQueue() {
     var list = queueItems();
     var shown = state.filter === 'all' ? list : list.filter(function (x) { return x.state === state.filter; });
-    $('#g4-note').innerHTML =
-      '<strong>Example entries</strong> are seeded so this surface can be demonstrated before real validations exist. ' +
-      'Gate 4 enforces two things: <strong>an AI model carries a current model card</strong> and ' +
-      '(no productisation without DPM registration) — they are gates, not reminders.';
+    var allCount = queueItems().length;
+    $('#g4-note').innerHTML = allCount
+      ? '<strong>' + allCount + (allCount === 1 ? ' record' : ' records') + '</strong> came out of the Sandbox; ' +
+        (allCount === 1 ? 'it is' : 'they are') + ' waiting at Gate 4. Gate 4 enforces two things: ' +
+        '<strong>an AI model carries a current model card</strong> ' +
+        'and (no productisation without DPM registration) — they are gates, not reminders.'
+      : 'No record has reached Gate 4 yet. A record appears here when its stage is <strong>validated</strong> — ' +
+        'that is what Gate 3 produces.';
 
     if (!shown.length) { $('#gate4-grid').innerHTML = '<p class="sbx-note">Nothing with that state.</p>'; return; }
 
@@ -627,6 +649,10 @@
   }
 
   function boot() {
+    loadRecords().then(bootNow, bootNow);
+  }
+
+  function bootNow() {
     var code = new URLSearchParams(window.location.search).get('e');
     if (!code) {
       renderLegend(); renderKpis(); renderFilters(); renderQueue();
@@ -645,7 +671,6 @@
       renderLegend(); renderKpis(); return;
     }
     state.item = found;
-    state.exp = P.bySlugOrCode(code);
     document.body.classList.add('is-workbench');
     section.setAttribute('aria-labelledby', 'g4-name');
     section.innerHTML =
