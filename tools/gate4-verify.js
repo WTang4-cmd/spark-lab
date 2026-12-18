@@ -168,6 +168,19 @@ const check = (n, p, d) => results.push({ n, p, d });
     dec.rejected.product === null || dec.rejected.product === undefined, JSON.stringify(dec.rejected.product));
 
   // ---------------- page ----------------
+  /* The queue now comes from the record store rather than from seeded examples. Put one validated
+     record there for the page to show (the store accepts a stage on create). */
+  await fetch(BASE + '/api/v1/records', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      title: 'Gate 4 page fixture', problem_statement: 'p', priority_id: 'half-the-cost',
+      categories: ['digital'], stage: 'validated',
+      productisation: { type: 'digital_product',
+        business_case: { baseline_value: '8', target_value: '2', unit: 'h' },
+        architecture_note: 'one process', components: ['solver'], interfaces: ['records api'],
+        guardrails: ['checklists'], tcc: { classification: 'requested', dpm_id: 'DPM-1' } }
+    })
+  });
   await send('Page.navigate', { url: BASE + '/gate4' }); await sleep(3000);
   check('route /gate4 serves Cognitive Studio', /Should we build it for real/.test(await val(`document.body.textContent`)));
   check('the queue renders cards', await val(`document.querySelectorAll('#gate4-grid .gate3-card').length`) >= 1,
