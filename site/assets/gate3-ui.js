@@ -11,7 +11,7 @@
   var P = window.SPARKLAB_SANDBOX_PILOT;
   var C = window.SPARKLAB_CATALOG;
   var ui = window.SPARKLAB.ui;
-  if (!G || !P || !ui) return;
+  if (!G || !ui) return;
 
   var $ = function (s) { return document.querySelector(s); };
   var state = { filter: 'all', code: null, exp: null };
@@ -29,21 +29,69 @@
     '</article>';
   }
 
-  /* Experiments that have finished running are what Gate 3 reviews. */
+  /* Gate 3 reviews what the Sandbox produced. That is a record (its experiments and readings),
+     not an experiment kept in this browser. */
+  var RECORDS = [];
+
+  function loadRecords() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch('./api/v1/records', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (payload) {
+        if (!payload || !Array.isArray(payload.records)) return;
+        var wanted = payload.records.filter(function (r) {
+          return r.stage === 'sandbox' || r.stage === 'validated';
+        });
+        return Promise.all(wanted.map(function (r) {
+          return fetch('./api/v1/records/' + encodeURIComponent(r.code), { headers: { accept: 'application/json' } })
+            .then(function (x) { return x.ok ? x.json() : null; })
+            .then(function (b) { return b && b.record; })
+            .catch(function () { return null; });
+        })).then(function (list) { RECORDS = list.filter(Boolean); });
+      })
+      .catch(function () { RECORDS = []; });
+  }
+
+  function fromRecord(rec) {
+    var exps = Array.isArray(rec.experiments) ? rec.experiments : [];
+    var closed = exps.filter(function (e) { return e && e.closed_at; }).pop() || exps.slice().pop() || null;
+    var runs = (closed && Array.isArray(closed.runs)) ? closed.runs : [];
+    var kpis = Array.isArray(rec.kpis) ? rec.kpis : [];
+    var readings = Array.isArray(rec.readings) ? rec.readings : [];
+    var before = {}, after = {};
+    kpis.forEach(function (k) {
+      before[k.name] = k.baseline;
+      var mine = readings.filter(function (r) { return r && r.kpi_id === k.id; });
+      if (mine.length) after[k.name] = mine[mine.length - 1].value;
+    });
+    var d = rec.derived || {};
+    var experiment = {
+      code: rec.code, name: rec.title, business_line: rec.domain, alignment: rec.priority_id,
+      hypothesis: rec.hypothesis || '',
+      smallest_experiment: (closed && closed.smallest_experiment) || d.smallest_experiment || '',
+      business_scope_label: d.business_scope || '',
+      duration_label: d.duration || ''
+    };
+    var validation = {
+      test_runs: runs, metrics_before: before, metrics_after: after,
+      reproducibility: d.reproducibility || {},
+      peer_review_state: d.peer_review_state || 'not_reviewed'
+    };
+    return { experiment: experiment, validation: validation };
+  }
+
   function queueItems() {
-    return P.experiments().map(function (e) {
-      var v = G.forCode(e.code) || {};
-      var a = G.assess(e, v);
+    return RECORDS.map(function (rec) {
+      var parts = fromRecord(rec);
+      var a = G.assess(parts.experiment, parts.validation);
       return {
-        code: e.code, name: e.name, isExample: e.isExample,
-        business_line: e.business_line, alignment: e.alignment,
-        scope: e.business_scope_label, duration: e.duration_label,
-        hypothesis: e.hypothesis, smallest: e.smallest_experiment,
-        validation: v, assessment: a,
-        decided: v.decision === 'validate',
-        state: v.decision === 'validate' ? 'validated'
-          : v.decision === 'rerun' ? 'rerun'
-          : v.decision === 'reopen' ? 'reopen'
+        code: rec.code, name: rec.title, isExample: false, exp: parts.experiment, rec: rec,
+        business_line: rec.domain, alignment: rec.priority_id,
+        scope: parts.experiment.business_scope_label, duration: parts.experiment.duration_label,
+        hypothesis: rec.hypothesis || '', smallest: parts.experiment.smallest_experiment,
+        validation: parts.validation, assessment: a,
+        decided: rec.stage === 'validated',
+        state: rec.stage === 'validated' ? 'validated'
           : a.recommendation.key === 'validated' ? 'ready' : 'incomplete'
       };
     });
@@ -98,11 +146,10 @@
   function renderQueue() {
     var list = queueItems();
     var shown = state.filter === 'all' ? list : list.filter(function (x) { return x.state === state.filter; });
-    var examples = list.filter(function (x) { return x.isExample; }).length;
-
-    $('#g3-note').innerHTML =
-      (examples ? '<strong>Example experiments.</strong> ' + examples + ' of these are seeded samples so the validation queue can be ' +
-        'demonstrated before real pilots finish. Validations you record are stored for this session only. ' : '') +
+    $('#g3-note').innerHTML = (list.length
+        ? '<strong>' + list.length + (list.length === 1 ? ' result' : ' results') + '</strong> came out of the Sandbox' +
+          (list.length === 1 ? ' and is' : ' and are') + ' waiting at Gate 3. '
+        : 'No pilot has reached Gate 3 yet. A result appears here when its record is at stage <strong>sandbox</strong>. ') +
       'Gate 3 enforces one thing: a result cannot reach <em>validated</em> unless somebody else could repeat it, ' +
       'however good the outcome looks.';
 
@@ -176,7 +223,6 @@
         '<td><code>' + ui.esc(r.params_hash || '—') + '</code></td>' +
         '<td><span class="level-chip" data-tier="' + (r.outcome === 'passed' ? '1' : r.outcome === 'failed' ? '3' : '2') + '">' + ui.esc(r.outcome || '—') + '</span></td>' +
         '<td>' + ui.esc(String(r.duration || '—')) + 's</td>' +
-        '<td><button class="sbx-remove" type="button" data-action="g3-del-run" data-run="' + i + '">Remove</button></td>' +
       '</tr>';
     }).join('') : '<tr><td colspan="4" class="g3-empty">No run recorded</td></tr>';
 
@@ -296,10 +342,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-metric-after]'), function (i) {
       after[i.getAttribute('data-metric-after')] = i.value;
     });
+    var prevV = (state.item.validation || {});
     return {
       test_runs: runs,
-      metrics_before: (state.item.validation || {}).metrics_before || {},
-      metrics_after: after,
+      metrics_before: prevV.metrics_before || {},
+      metrics_after: Object.assign({}, prevV.metrics_after || {}, after),
       reproducibility: {
         where: ($('#g3-where') || {}).value || '',
         how: ($('#g3-how') || {}).value || ''
@@ -336,7 +383,19 @@
         state.item.validation = v;
         state.item.assessment = G.assess(state.exp, v);
         renderWorkbench();
-        ui.toast('Evidence saved', 'Reproducibility and runs recorded for ' + state.item.code + '.');
+        /* The record is where evidence has to live: a reproducibility note kept in sessionStorage
+           is not something a second reviewer can read. Merged into record.derived. */
+        var rec = state.item.rec || {};
+        var derived = Object.assign({}, rec.derived || {}, {
+          reproducibility: v.reproducibility, peer_review_state: v.peer_review_state
+        });
+        fetch('./api/v1/records/' + encodeURIComponent(state.item.code), {
+          method: 'PATCH', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ derived: derived })
+        }).then(function (r) {
+          if (r.ok) { rec.derived = derived; ui.toast('Evidence saved', 'Reproducibility recorded on ' + state.item.code + '.'); }
+          else ui.toast('Saved here only', 'The record refused the evidence (' + r.status + ').');
+        }).catch(function () { ui.toast('Saved here only', 'The server did not answer.'); });
         return;
       }
       if (a === 'g3-del-run') {
@@ -363,12 +422,33 @@
         state.item.decided = res.decision === 'validate';
         ui.toast(res.decision_label, res.decided_by + ' and ' + res.reviewed_by + ' · ' + res.reason.slice(0, 70));
         renderWorkbench();
+        /* A validation is a stage move on the record (sandbox -> validated, gate G3). The server
+           checks the exit conditions itself, so its refusal is shown rather than swallowed. */
+        if (res.decision === 'validate') {
+          fetch('./api/v1/records/' + encodeURIComponent(state.item.code), {
+            method: 'PATCH', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ stage: 'validated', gate: 'G3', reason: res.reason, decision: res })
+          }).then(function (r) { return r.json().then(function (b) { return { ok: r.ok, status: r.status, b: b }; }); })
+            .then(function (out) {
+              if (out.ok) {
+                state.item.rec = out.b.record || state.item.rec;
+                ui.toast('Record validated', state.item.code + ' is now at validated.');
+              } else {
+                ui.toast('The record kept it in the sandbox',
+                  (out.b && (out.b.detail || out.b.error)) || ('server said ' + out.status));
+              }
+            }).catch(function () { ui.toast('The record did not answer', 'The validation is recorded in this browser only.'); });
+        }
         return;
       }
     });
   }
 
   function boot() {
+    loadRecords().then(bootNow, bootNow);
+  }
+
+  function bootNow() {
     var code = new URLSearchParams(window.location.search).get('e');
     if (!code) {
       renderLegend(); renderKpis(); renderFilters(); renderQueue();
@@ -390,17 +470,7 @@
       return;
     }
     state.item = found;
-    state.exp = P.bySlugOrCode(code);
-    /* offer the experiment's own readings as the before/after starting point */
-    if (!found.validation.metrics_before) {
-      var readings = (state.exp && state.exp.readings) || {};
-      found.validation = G.save(code, Object.assign({ metrics_before: {}, metrics_after: {} }, found.validation));
-      Object.keys(readings).forEach(function (k) {
-        found.validation.metrics_before[k] = found.validation.metrics_before[k] || 'baseline';
-        found.validation.metrics_after[k] = readings[k];
-      });
-      found.validation = G.save(code, found.validation);
-    }
+    state.exp = found.exp;
     found.assessment = G.assess(state.exp, found.validation);
     document.body.classList.add('is-workbench');
     section.setAttribute('aria-labelledby', 'g3-name');
