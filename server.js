@@ -1070,6 +1070,7 @@ function notifyNewIdea(record) {
       .filter((r) => r.benefit_case.value_type === type)
       .reduce((a, r) => a + (Number(r.benefit_case.actual_value) || 0), 0);
     const benefitCost = sumBy('cost_reduction');
+    const benefitHours = sumBy('hours_saved');
     /* CI projects keep their savings in KUSD; the glass is in USD, like the labels it prints. */
     const kusd = (r, year) => Number((r.savings && r.savings[year]) || 0) || 0;
     const save26 = full.reduce((a, r) => a + kusd(r, 'year_2026_total'), 0) * 1000;
@@ -1083,11 +1084,14 @@ function notifyNewIdea(record) {
 
     const fmtMoney = (v) => v >= 1e6 ? '$' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
       : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + v;
+    const fmtHours = (v) => v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(v * 10) / 10);
+    const benefitCasesHours = withBenefit.filter((r) => r.benefit_case.value_type === 'hours_saved').length;
 
     const meta = [
       { key: 'ideas_submitted',  label: 'Ideas Submitted',  icon: 'i-bulb' },
       { key: 'projects_realised', label: 'Projects Realised', icon: 'i-check' },
       { key: 'cost_reduction',   label: 'Cost Reduction',   icon: 'i-dollar' },
+      { key: 'hours_saved',      label: 'Hours Saved',      icon: 'i-clock' },
       { key: 'saving_2027',      label: 'Savings 2027',     icon: 'i-chart' },
       { key: 'business_lines',   label: 'Business Lines',   icon: 'i-building' },
       { key: 'owners',           label: 'Owners',           icon: 'i-users' }
@@ -1096,6 +1100,7 @@ function notifyNewIdea(record) {
       ideas_submitted:  { value: full.length, display: String(full.length), delta: 'submitted to this portal' },
       projects_realised: { value: realised, display: String(realised), delta: 'at the final stage' },
       cost_reduction:   { value: cost, display: fmtMoney(cost), delta: carrying26 + ' record' + (carrying26 === 1 ? '' : 's') + ' with a 2026 saving' },
+      hours_saved:      { value: benefitHours, display: fmtHours(benefitHours), delta: benefitCasesHours + ' validated benefit case' + (benefitCasesHours === 1 ? '' : 's') },
       saving_2027:      { value: save27, display: fmtMoney(save27), delta: carrying27 + ' record' + (carrying27 === 1 ? '' : 's') + ' with a 2027 saving' },
       business_lines:   { value: lines, display: String(lines), delta: 'named on a record' },
       owners:           { value: owners, display: String(owners), delta: 'each with at least one record' }
