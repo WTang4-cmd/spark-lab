@@ -28,23 +28,68 @@
       (note ? '<span class="kpi-note">' + ui.esc(note) + '</span>' : '') + '</article>';
   }
 
-  /* Products come from Gate 4 approvals; where none exist yet, seeded entries let
-     the surfaces be demonstrated. */
+  /* Products in delivery are records that Gate 4 approved: stage productising, then deployed or
+     realised as Gates 5 and 6 move them. Nothing is seeded and nothing comes from sessionStorage. */
+  var RECORDS = [];
+
+  function loadRecords() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch('./api/v1/records', { headers: { accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (payload) {
+        if (!payload || !Array.isArray(payload.records)) return;
+        var wanted = payload.records.filter(function (r) {
+          return r.stage === 'productising' || r.stage === 'deployed' || r.stage === 'realised';
+        });
+        return Promise.all(wanted.map(function (r) {
+          return fetch('./api/v1/records/' + encodeURIComponent(r.code), { headers: { accept: 'application/json' } })
+            .then(function (x) { return x.ok ? x.json() : null; })
+            .then(function (b) { return b && b.record; })
+            .catch(function () { return null; });
+        })).then(function (list) { RECORDS = list.filter(Boolean); });
+      })
+      .catch(function () { RECORDS = []; });
+  }
+
+  function byCode(code) {
+    return RECORDS.filter(function (r) { return r.code === code; })[0] || null;
+  }
+
+  /* Gate 5 reviews products in production; a deployed one stays in the list with its badge. */
   function products() {
-    var approved = [];
-    if (G4) {
-      var map = G4.readProductisations();
-      Object.keys(map).forEach(function (k) {
-        if (map[k].approved && map[k].product) {
-          approved.push({ code: k, name: map[k].product.name || k, product: map[k].product, live: true });
-        }
-      });
-    }
-    var seeds = P ? P.seedExperiments().slice(0, 4).map(function (e) {
-      return { code: e.code, name: e.name, product: null, live: false,
-        business_line: e.business_line, alignment: e.alignment };
-    }).filter(function (s) { return !approved.some(function (a) { return a.code === s.code; }); }) : [];
-    return approved.concat(seeds).slice(0, 6);
+    return RECORDS.filter(function (r) {
+      return r.stage === 'productising' || r.stage === 'deployed';
+    }).map(function (r) {
+      var p = r.productisation || {};
+      return {
+        code: r.code, name: r.title, live: true, rec: r, draft: p,
+        product: { name: r.title, tcc_classification: (p.tcc && p.tcc.classification) || null }
+      };
+    });
+  }
+
+  /* Gate 6 reviews what Gate 5 released. */
+  function released() {
+    return RECORDS.filter(function (r) {
+      return r.stage === 'deployed';
+    }).map(function (r) {
+      var v = (r.release && r.release.version) ? ' v' + r.release.version : '';
+      return { code: r.code, name: r.title + v, live: true, rec: r };
+    });
+  }
+
+  /* The draft on screen: session edits win while the page is open, otherwise the record. */
+  function draft5(code) {
+    var local = G5.forCode(code);
+    if (local) return local;
+    var r = byCode(code);
+    return (r && r.deployment) || {};
+  }
+  function draft6(code) {
+    var local = G6.forCode(code);
+    if (local) return local;
+    var r = byCode(code);
+    return (r && r.benefit_case) || {};
   }
 
   function renderLegend() {
@@ -59,14 +104,14 @@
   }
 
   function renderKpis() {
-    var list = products();
-    var deployed = G5.deployedCount();
-    var realised = Object.keys(G6.readBenefits()).filter(function (k) { return G6.readBenefits()[k].realised; }).length;
+    var inDelivery = RECORDS.filter(function (r) { return r.stage === 'productising'; }).length;
+    var deployed = RECORDS.filter(function (r) { return r.stage === 'deployed' || r.stage === 'realised'; }).length;
+    var withCase = RECORDS.filter(function (r) { return r.stage === 'realised' && r.benefit_case && r.benefit_case.validated_by; });
     $('#delivery-kpis').innerHTML =
-      kpi(list.length, 'Products In Delivery', 'approved for build', 'i-cube') +
+      kpi(inDelivery, 'Products In Delivery', 'approved for build', 'i-cube') +
       kpi(deployed, 'Deployed', 'released and running', 'i-rocket') +
-      kpi(realised, 'Benefits Realised', 'finance-validated', 'i-dollar') +
-      kpi(G6.observations().length, 'Real Observations', 'feeding the homepage contract', 'i-trend-up');
+      kpi(withCase.length, 'Benefits Realised', 'finance-validated', 'i-dollar') +
+      kpi(withCase.length, 'Real Observations', 'feeding the homepage contract', 'i-trend-up');
   }
 
   function evidenceStrip(assess) {
@@ -81,20 +126,21 @@
   /* --------------------------------------------------------------- queue ---- */
   function renderG5Queue() {
     var list = products();
-    $('#dl-g5-note').innerHTML =
-      'Examples are seeded so the surface can be demonstrated. A product can only be approved for ' +
-      'deployment when somebody is named as accountable for running it, there is a way to take it ' +
-      'back out, and the trade classification is registered.';
+    $('#dl-g5-note').innerHTML = (list.length
+        ? '<strong>' + list.length + (list.length === 1 ? ' product' : ' products') + '</strong> in production. '
+        : 'No product has been approved for build yet. A product appears here when Gate 4 has moved its record to <strong>productising</strong>. ') +
+      'A product can only be approved for deployment when somebody is named as accountable for running it, ' +
+      'there is a way to take it back out, and the trade classification is registered.';
 
     $('#dl-g5-grid').innerHTML = list.map(function (it, i) {
-      var d = G5.forCode(it.code) || {};
+      var d = draft5(it.code);
       var a = G5.assess(d, {});
       var badge = d.approved ? { t: 'validated', l: 'Deployed' }
         : a.can_deploy ? { t: 'validated', l: 'Ready To Deploy' }
         : { t: 'running', l: 'Not Ready' };
       return '<article class="gate3-card reveal" data-delay="' + (i % 4) + '">' +
         '<div class="gate2-card-top"><span class="exp-code">' + ui.esc(it.code) + '</span>' +
-          (it.live ? '<span class="exp-flag">Live</span>' : '<span class="exp-flag">Example</span>') + '</div>' +
+          '<span class="exp-flag">Live</span></div>' +
         '<h3 class="exp-name">' + ui.esc(it.name) + '</h3>' +
         '<div class="gate2-meta">' + ui.esc((it.product && it.product.tcc_classification) || 'tcc not set') +
           ' · ' + ui.esc(a.ops_facing ? 'ops-facing' : 'not ops-facing') + '</div>' +
@@ -115,27 +161,22 @@
   }
 
   function renderG6Queue() {
-    var released = Object.keys(G5.readReleases()).filter(function (k) { return G5.readReleases()[k].approved; });
-    var list = released.length ? released.map(function (k) {
-      var r = G5.readReleases()[k];
-      return { code: k, name: (r.release && r.release.version ? k + ' v' + r.release.version : k), live: true };
-    }) : products().slice(0, 3).map(function (p) { return { code: p.code, name: p.name, live: false }; });
+    var list = released();
 
-    $('#dl-g6-note').innerHTML = released.length
+    $('#dl-g6-note').innerHTML = list.length
       ? 'A benefit case can only be raised against a released product. <strong>I5</strong> requires Finance validation before the value is ' +
         'reported — and a validated case becomes a real observation behind the homepage numbers.'
-      : '<strong>No product has been released yet</strong>, so there is nothing to realise. The entries below are examples showing what the ' +
-        'benefit case will capture: a measured baseline and actual, the method, adoption, and Finance validation.';
+      : '<strong>No product has been released yet</strong>, so there is nothing to realise. A record appears here when Gate 5 has moved it to <strong>deployed</strong>.';
 
     $('#dl-g6-grid').innerHTML = list.map(function (it, i) {
-      var c = G6.forCode(it.code) || {};
+      var c = draft6(it.code);
       var a = G6.assess(c, {});
       var badge = c.realised ? { t: 'validated', l: 'Benefit Realised' }
         : a.can_realise ? { t: 'validated', l: 'Ready To Realise' }
         : { t: 'running', l: 'Not Yet Realised' };
       return '<article class="gate3-card reveal" data-delay="' + (i % 4) + '">' +
         '<div class="gate2-card-top"><span class="exp-code">' + ui.esc(it.code) + '</span>' +
-          (it.live ? '<span class="exp-flag">Live</span>' : '<span class="exp-flag">Example</span>') + '</div>' +
+          '<span class="exp-flag">Live</span></div>' +
         '<h3 class="exp-name">' + ui.esc(it.name) + '</h3>' +
         '<div class="gate2-status"><span class="exp-outcome" data-outcome="' + badge.t + '">' + ui.esc(badge.l) + '</span>' +
           (a.i5_satisfied ? '<span class="gate2-sla" data-sla="closed">I5 satisfied</span>'
@@ -162,7 +203,7 @@
   /* ---------------------------------------------------------- G5 workbench -- */
   function renderG5Workbench(code) {
     var it = products().filter(function (p) { return p.code === code; })[0] || { code: code, name: code, product: null };
-    var d = G5.forCode(code) || {};
+    var d = draft5(code);
     var a = G5.assess(d, {});
     var decided = !!d.decision;
 
@@ -265,7 +306,7 @@
 
   /* ---------------------------------------------------------- G6 workbench -- */
   function renderG6Workbench(code) {
-    var c = G6.forCode(code) || {};
+    var c = draft6(code);
     var a = G6.assess(c, {});
     var decided = !!c.realised;
     var adoption = c.adoption || {};
@@ -397,8 +438,11 @@
       if (act.indexOf('dl-') !== 0) return;
 
       if (act === 'dl-g5-save') {
-        G5.save(code, readG5()); renderG5Workbench(code);
-        ui.toast('Readiness saved', 'Gate 5 evidence recorded for ' + code + '.');
+        var d5 = G5.save(code, readG5()); renderG5Workbench(code);
+        patchRecord(code, { deployment: d5 }).then(function (out) {
+          if (out && out.ok) ui.toast('Readiness saved', 'Gate 5 evidence recorded for ' + code + '.');
+          else ui.toast('Saved here only', 'The record refused the readiness evidence (' + ((out && out.status) || 'no answer') + ').');
+        });
         return;
       }
       if (act === 'dl-g5-deploy') {
@@ -422,8 +466,11 @@
         return;
       }
       if (act === 'dl-g6-save') {
-        G6.save(code, readG6()); renderG6Workbench(code);
-        ui.toast('Case saved', 'Gate 6 evidence recorded for ' + code + '.');
+        var c6 = G6.save(code, readG6()); renderG6Workbench(code);
+        patchRecord(code, { benefit_case: c6 }).then(function (out) {
+          if (out && out.ok) ui.toast('Case saved', 'Gate 6 evidence recorded for ' + code + '.');
+          else ui.toast('Saved here only', 'The record refused the benefit case (' + ((out && out.status) || 'no answer') + ').');
+        });
         return;
       }
       if (act === 'dl-g6-realise') {
@@ -509,6 +556,10 @@
   }
 
   function boot() {
+    loadRecords().then(bootNow, bootNow);
+  }
+
+  function bootNow() {
     var q = new URLSearchParams(window.location.search);
     renderLegend(); renderKpis();
 
