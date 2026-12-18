@@ -17,6 +17,7 @@ window.SPARKLAB_DATA = {
     { key: 'ideas_submitted',   value: 0, display: '\u2014', label: 'Ideas Submitted',  icon: 'i-bulb',    delta: 'from the record store' },
     { key: 'projects_realised', value: 0, display: '\u2014', label: 'Projects Realised', icon: 'i-check',  delta: 'from the record store' },
     { key: 'cost_reduction',    value: 0, display: '\u2014', label: 'Cost Reduction',   icon: 'i-dollar', delta: 'from the record store' },
+    { key: 'hours_saved',       value: 0, display: '\u2014', label: 'Hours Saved',      icon: 'i-clock',  delta: 'from the record store' },
     { key: 'saving_2027',       value: 0, display: '\u2014', label: 'Savings 2027',     icon: 'i-chart',  delta: 'from the record store' },
     { key: 'business_lines',    value: 0, display: '\u2014', label: 'Business Lines',   icon: 'i-building', delta: 'from the record store' },
     { key: 'owners',            value: 0, display: '\u2014', label: 'Owners',           icon: 'i-users',  delta: 'from the record store' }
