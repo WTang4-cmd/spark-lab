@@ -156,7 +156,13 @@
     fetch('./api/v1/records', { headers: { accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(apply)
-      .catch(function () { /* the demo catalog stays if the store cannot be reached */ });
+      .catch(function (e) {
+        /* Say it out loud. Swallowing this left the demo products on screen with no hint that the
+           real cards had failed to render. */
+        if (window.console && console.error) console.error('catalog-records:', e);
+        var rc = $('#result-count');
+        if (rc) rc.textContent = 'The released cases could not be loaded (' + ((e && e.message) || 'error') + ').';
+      });
   };
   if (ui && ui.iconsReady && ui.iconsReady.then) ui.iconsReady.then(go, go);
   else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
