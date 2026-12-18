@@ -72,6 +72,9 @@
   flex-direction: column;
   gap: 18px;
   padding: 6px 0 10px;
+  /* The three cards end level with the numbers column beside them; the rail stretches to the
+     height of the hero row and the cards divide it evenly. */
+  align-self: stretch;
 }
 /* vertical connectors between layers */
 .layer-stack .connector {
@@ -85,6 +88,7 @@
 .layer {
   position: relative;
   z-index: 1;
+  flex: 1 1 0;
   display: grid;
   grid-template-columns: 158px minmax(0, 1fr);
   gap: 16px;
@@ -919,3 +923,13 @@
   vertical-align: -4px;
 }
 .wb-h-row .g2-help { margin-left: 6px; }
+
+/* The whole layer card is the link; the arrow and title sit above the overlay. */
+.layer-link {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.layer-link:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.55); outline-offset: 3px; }
