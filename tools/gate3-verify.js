@@ -158,6 +158,17 @@ const check = (n, p, d) => results.push({ n, p, d });
     JSON.stringify(dec.good.transition.evidence_refs));
 
   // ---------------- page ----------------
+  /* The queue now comes from the record store rather than from seeded examples. Put four records
+     at validated there so the page has cards to render (the store accepts a stage on create). */
+  for (let n = 1; n <= 4; n++) {
+    await fetch(BASE + '/api/v1/records', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Gate 3 page fixture ' + n, problem_statement: 'p',
+        priority_id: 'half-the-cost', categories: ['digital'], stage: 'validated',
+        hypothesis: 'H', owner_id: 'WTang4',
+        kpis: [{ id: 'k1', name: 'Time', unit: 'h', baseline: 8, target: 2, direction: 'down' }] })
+    });
+  }
   await send('Page.navigate', { url: BASE + '/gate3' }); await sleep(3000);
   check('route /gate3 serves the validation queue', /Validation review/.test(await val(`document.body.textContent`)));
   check('the queue renders one card per experiment',
@@ -170,7 +181,8 @@ const check = (n, p, d) => results.push({ n, p, d });
   check('the rule is stated on the page, in plain words',
     /cannot reach .*validated.* unless somebody else could repeat it/i.test(await val(`document.getElementById('g3-note').textContent`)),
     (await val(`document.getElementById('g3-note').textContent`) || '').slice(0, 100));
-  check('example experiments are flagged', /Example experiments/.test(await val(`document.getElementById('g3-note').textContent`)));
+  check('the note counts the results the record store holds',
+    /came out of the Sandbox/.test(await val(`document.getElementById('g3-note').textContent`)));
   check('KPIs render four cards', await val(`document.querySelectorAll('#gate3-kpis .kpi-card').length`) === 4);
 
   const first = await val(`(document.querySelector('.gate3-card .exp-code')||{}).textContent`);
